@@ -90,10 +90,14 @@ export function BeatWorkbenchPanel({
     { id: 3, kind: "press", pad: "A1", label: "snare", noteLabel: "Eb2", velocity: 112 },
   ]);
 
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const paintingRef = useRef<{ trackIdx: number; value: string } | null>(null);
   const colRefs = useRef<Record<number, HTMLElement[]>>({});
   const activeStepRef = useRef<number | null>(null);
   const nextLogId = useRef(10);
+
+  const totalSteps = Math.max(16, tracks[0]?.symbols.length ?? 16);
+  const bars = totalSteps >= 64 ? 4 : totalSteps >= 32 ? 2 : 1;
 
   // Imperative 60fps playhead highlight over Step Grid
   useEffect(() => {
@@ -106,8 +110,19 @@ export function BeatWorkbenchPanel({
       }
       activeStepRef.current = nextStep;
       if (nextStep === null) return;
-      for (const el of colRefs.current[nextStep] ?? []) {
+      const targets = colRefs.current[nextStep] ?? [];
+      for (const el of targets) {
         el.classList.add("playhead");
+      }
+
+      const scroller = scrollerRef.current;
+      const firstCell = targets[0];
+      if (scroller && firstCell && scroller.scrollWidth > scroller.clientWidth && !paintingRef.current) {
+        const left =
+          firstCell.getBoundingClientRect().left - scroller.getBoundingClientRect().left + scroller.scrollLeft;
+        if (left < scroller.scrollLeft + 150 || left > scroller.scrollLeft + scroller.clientWidth - 40) {
+          scroller.scrollLeft = Math.max(0, left - 160);
+        }
       }
     };
 
@@ -303,20 +318,22 @@ export function BeatWorkbenchPanel({
         </div>
 
         {/* Right: Authentic KOII Studio Pattern Editor (Grid + Text) */}
-        <div className="rounded-[4px] border-[1.5px] border-te-ink bg-paper p-3 shadow-te-sm lg:col-span-8">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-paper-3 pb-2.5">
+        <div className="te-panel p-3.5 lg:col-span-8">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-te-ink/10 pb-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-[3px] border border-te-ink bg-white px-2.5 py-0.5 font-mono text-xs font-bold text-te-ink">
+              <span className="rounded-[5px] border border-te-ink/15 bg-white px-2.5 py-0.5 font-mono text-xs font-bold text-te-ink">
                 {patternName}
               </span>
-              <span className="font-mono text-[10px] text-te-muted">1 BAR · 1/16</span>
+              <span className="font-mono text-[10px] text-te-muted">
+                {bars} {bars > 1 ? "BARS" : "BAR"} · 1/16
+              </span>
             </div>
 
-            <div className="flex items-center gap-1 rounded-[3px] border border-te-ink bg-paper-2 p-0.5 font-mono text-[11px] font-bold">
+            <div className="flex items-center gap-1 rounded-[6px] border border-te-ink/15 bg-paper-2 p-0.5 font-mono text-[11px] font-bold">
               <button
                 type="button"
                 onClick={() => setEditorSubTab("grid")}
-                className={`rounded-[2px] px-2.5 py-0.5 cursor-pointer ${
+                className={`rounded-[4px] px-2.5 py-0.5 cursor-pointer ${
                   editorSubTab === "grid" ? "bg-te-ink text-paper" : "text-te-ink-2 hover:text-te-ink"
                 }`}
               >
@@ -325,7 +342,7 @@ export function BeatWorkbenchPanel({
               <button
                 type="button"
                 onClick={() => setEditorSubTab("text")}
-                className={`rounded-[2px] px-2.5 py-0.5 cursor-pointer ${
+                className={`rounded-[4px] px-2.5 py-0.5 cursor-pointer ${
                   editorSubTab === "text" ? "bg-te-ink text-paper" : "text-te-ink-2 hover:text-te-ink"
                 }`}
               >
@@ -335,7 +352,7 @@ export function BeatWorkbenchPanel({
           </div>
 
           {/* Tempo + Swing + Brush Bar */}
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-[3px] border border-paper-3 bg-paper-2 px-2.5 py-1.5 text-xs">
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-te-ink/10 bg-paper-2 px-2.5 py-1.5 text-xs">
             <div className="flex flex-wrap items-center gap-3">
               <label className="inline-flex items-center gap-1.5">
                 <span className="font-num text-[10px] font-bold uppercase tracking-[0.06em] text-te-muted">
@@ -350,7 +367,7 @@ export function BeatWorkbenchPanel({
                     const n = Number(e.currentTarget.value);
                     if (Number.isFinite(n)) onChangeBpm(Math.max(40, Math.min(240, Math.round(n))));
                   }}
-                  className="w-14 rounded-[2px] border border-te-ink bg-white px-1.5 py-0.5 font-num text-xs font-bold text-te-ink"
+                  className="w-14 rounded-[4px] border border-te-ink/20 bg-white px-1.5 py-0.5 font-num text-xs font-bold text-te-ink"
                 />
               </label>
 
@@ -381,8 +398,10 @@ export function BeatWorkbenchPanel({
                     type="button"
                     title={locale === "zh-CN" ? b.titleZh : b.titleEn}
                     onClick={() => setBrush(b.symbol)}
-                    className={`min-w-6 rounded-[2px] border border-te-ink px-1.5 py-0.5 font-mono text-[11px] font-bold cursor-pointer ${
-                      brush === b.symbol ? "bg-te-ink text-paper" : "bg-paper text-te-ink hover:bg-white"
+                    className={`min-w-6 rounded-[4px] border px-1.5 py-0.5 font-mono text-[11px] font-bold cursor-pointer ${
+                      brush === b.symbol
+                        ? "border-te-ink/25 bg-te-ink text-paper"
+                        : "border-te-ink/15 bg-paper text-te-ink hover:bg-white"
                     }`}
                   >
                     {b.label}
@@ -393,20 +412,20 @@ export function BeatWorkbenchPanel({
           </div>
 
           {editorSubTab === "grid" ? (
-            <div className="step-grid-wrap thin-scroll mt-3">
-              <div className="step-grid" style={{ "--steps": 16 } as React.CSSProperties}>
+            <div ref={scrollerRef} className="step-grid-wrap thin-scroll mt-3">
+              <div className="step-grid" data-bars={bars} style={{ "--steps": totalSteps } as React.CSSProperties}>
                 <div className="step-grid-row step-grid-header">
                   <div className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-te-muted">
                     {locale === "zh-CN" ? "声部 TRACK" : "TRACK"}
                   </div>
                   <div className="step-cells">
-                    {Array.from({ length: 16 }, (_, step) => (
+                    {Array.from({ length: totalSteps }, (_, step) => (
                       <div
                         key={`h-${step + 1}`}
                         ref={(el) => registerCol(step, el)}
                         className={cellClasses(".", step)}
                       >
-                        {step % 4 === 0 ? `1.${Math.floor(step / 4) + 1}` : ""}
+                        {step % 4 === 0 ? `${Math.floor(step / 16) + 1}.${Math.floor((step % 16) / 4) + 1}` : ""}
                       </div>
                     ))}
                   </div>
@@ -429,11 +448,23 @@ export function BeatWorkbenchPanel({
                         <button
                           type="button"
                           onClick={() => {
-                            getDemoSynth().trigger(track.role, 112, track.note ?? 36);
+                            const firstIdx = track.symbols.findIndex((s) => velocityFromSymbol(s) > 0);
+                            const n = (firstIdx >= 0 ? track.notes?.[firstIdx] : undefined) ?? track.note ?? 36;
+                            const chord = (firstIdx >= 0 ? track.chords?.[firstIdx] : undefined) ?? undefined;
+                            const durSteps = (firstIdx >= 0 ? track.durations?.[firstIdx] : undefined) ?? undefined;
+                            const stepSec = 60 / Math.max(40, bpm) / 4;
+                            getDemoSynth().trigger(
+                              track.role,
+                              112,
+                              n,
+                              track.pad,
+                              durSteps ? durSteps * stepSec : undefined,
+                              chord,
+                            );
                             demoBus.emitNote({
                               pad: track.pad,
                               role: track.role,
-                              note: track.note ?? 36,
+                              note: n,
                               velocity: 112,
                               on: true,
                               kind: "play",
@@ -452,11 +483,14 @@ export function BeatWorkbenchPanel({
                       <div className="step-cells">
                         {track.symbols.map((sym, stepIdx) => {
                           const vel = velocityFromSymbol(sym);
+                          const stepNote = track.notes?.[stepIdx];
+                          const noteTag = vel > 0 && typeof stepNote === "number" ? ` · ${noteName(stepNote)}` : "";
                           return (
                             <button
                               key={`${track.id}-${stepIdx + 1}`}
                               ref={(el) => registerCol(stepIdx, el)}
                               type="button"
+                              title={`${track.name} ${Math.floor(stepIdx / 16) + 1}.${Math.floor((stepIdx % 16) / 4) + 1}${noteTag}`}
                               aria-label={`${track.name} step ${stepIdx + 1}: ${sym}`}
                               onPointerDown={(ev) => {
                                 ev.preventDefault();

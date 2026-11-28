@@ -92,6 +92,7 @@ export async function renderPatternToWavBlob(
   master.connect(comp).connect(offline.destination);
   const noise = createWhiteNoiseBuffer(offline);
 
+  const stepSec = 60 / Math.max(40, bpm) / 4;
   const soloed = tracks.some((t) => t.solo);
   for (const tr of tracks) {
     if (tr.muted) continue;
@@ -102,7 +103,11 @@ export async function renderPatternToWavBlob(
       const vel = velocityFromSymbol(sym);
       if (vel <= 0) continue;
       const start = times[s] ?? 0;
-      scheduleVoiceOnContext(offline, master, noise, tr.role, vel, tr.note, start, customBuf);
+      const stepNote = tr.notes?.[s] ?? tr.note;
+      const stepChord = tr.chords?.[s] ?? undefined;
+      const durSteps = tr.durations?.[s] ?? undefined;
+      const stepDur = durSteps ? durSteps * stepSec : undefined;
+      scheduleVoiceOnContext(offline, master, noise, tr.role, vel, stepNote, start, customBuf, stepDur, stepChord);
     }
   }
 
@@ -160,15 +165,26 @@ export function exportPatternToMidiBlob(
     if (tr.muted) continue;
     if (soloed && !tr.solo) continue;
     const ch = DRUM_ROLES.has(tr.role) ? 9 : 0; // MIDI ch10 (idx 9) for drums, ch1 for pitched
-    const note = Math.max(0, Math.min(127, tr.note ?? 36));
+    const fallbackNote = Math.max(0, Math.min(127, tr.note ?? 36));
     for (let s = 0; s < totalSteps; s++) {
       const sym = tr.symbols[s] ?? ".";
       const vel = velocityFromSymbol(sym);
       if (vel <= 0) continue;
       const startTick = stepTicks[s] ?? s * stepTicksBase;
-      const dur = Math.round(stepTicksBase * 0.85);
-      events.push({ tick: startTick, data: [0x90 | ch, note, vel] });
-      events.push({ tick: startTick + dur, data: [0x80 | ch, note, 0] });
+      const durSteps = tr.durations?.[s] ?? 1;
+      const dur = Math.round(stepTicksBase * durSteps * 0.88);
+      const chord = tr.chords?.[s];
+      if (chord && chord.length > 0) {
+        for (const cn of chord) {
+          const note = Math.max(0, Math.min(127, cn));
+          events.push({ tick: startTick, data: [0x90 | ch, note, vel] });
+          events.push({ tick: startTick + dur, data: [0x80 | ch, note, 0] });
+        }
+      } else {
+        const note = Math.max(0, Math.min(127, tr.notes?.[s] ?? fallbackNote));
+        events.push({ tick: startTick, data: [0x90 | ch, note, vel] });
+        events.push({ tick: startTick + dur, data: [0x80 | ch, note, 0] });
+      }
     }
   }
 

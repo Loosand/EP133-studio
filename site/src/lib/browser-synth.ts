@@ -73,6 +73,46 @@ function playTone(
   oscillator.stop(start + decay + 0.05);
 }
 
+function playSustainedTone(
+  context: BaseAudioContext,
+  dest: AudioNode,
+  type: OscillatorType,
+  hz: number,
+  level: number,
+  duration: number,
+  start: number,
+  filterHz?: number,
+  detuneCents = 0,
+): void {
+  const dur = Math.max(0.05, duration);
+  const atk = Math.min(0.008, dur * 0.15);
+  const rel = Math.min(0.06, Math.max(0.02, dur * 0.25));
+  const osc = context.createOscillator();
+  osc.type = type;
+  osc.frequency.setValueAtTime(Math.max(20, hz), start);
+  if (detuneCents !== 0) osc.detune.setValueAtTime(detuneCents, start);
+
+  const gain = context.createGain();
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.linearRampToValueAtTime(Math.max(0.002, level), start + atk);
+  const sustainEnd = Math.max(start + atk + 0.01, start + dur - rel * 0.35);
+  gain.gain.setValueAtTime(Math.max(0.002, level * 0.92), sustainEnd);
+  gain.gain.exponentialRampToValueAtTime(0.0001, sustainEnd + rel);
+
+  if (filterHz) {
+    const filter = context.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(filterHz, start);
+    filter.Q.value = 0.7;
+    osc.connect(filter).connect(gain).connect(dest);
+  } else {
+    osc.connect(gain).connect(dest);
+  }
+
+  osc.start(start);
+  osc.stop(sustainEnd + rel + 0.03);
+}
+
 /**
  * Shared deterministic scheduler used by both real-time AudioContext and offline WAV OfflineAudioContext.
  */
@@ -85,6 +125,8 @@ export function scheduleVoiceOnContext(
   note: number | undefined,
   start: number,
   customBuffer?: AudioBuffer,
+  durationSec?: number,
+  chord?: readonly number[],
 ): void {
   const level = Math.max(0.05, (Math.max(1, Math.min(127, velocity)) / 127) ** 1.3);
 
@@ -100,7 +142,8 @@ export function scheduleVoiceOnContext(
 
   switch (role) {
     case "kick":
-      playTone(context, dest, "sine", 155, 46, level, 0.42, start, 0.09);
+      playTone(context, dest, "sine", 155, 46, level, 0.4, start, 0.085);
+      playTone(context, dest, "triangle", 520, 110, level * 0.28, 0.022, start, 0.018);
       break;
     case "snare":
       playNoise(context, dest, noiseBuf, "bandpass", 1900, level * 0.9, 0.2, start, 0.7);
@@ -137,34 +180,106 @@ export function scheduleVoiceOnContext(
       playTone(context, dest, "sine", 430, 260, level * 0.8, 0.17, start, 0.08);
       break;
     case "bass": {
+      const hz = midiToHz(note ?? 36);
+      const dur = Math.max(0.14, (durationSec ?? 0.36) * 0.95);
       const osc = context.createOscillator();
       osc.type = "sawtooth";
-      osc.frequency.value = midiToHz(note ?? 36);
+      osc.frequency.setValueAtTime(hz, start);
       const filter = context.createBiquadFilter();
       filter.type = "lowpass";
-      filter.frequency.setValueAtTime(1100, start);
-      filter.frequency.exponentialRampToValueAtTime(220, start + 0.3);
-      osc.connect(filter).connect(makeEnv(context, dest, level * 0.6, 0.5, start));
+      filter.Q.value = 1.6;
+      filter.frequency.setValueAtTime(1250, start);
+      filter.frequency.exponentialRampToValueAtTime(230, start + Math.min(0.32, dur));
+      osc.connect(filter).connect(makeEnv(context, dest, level * 0.52, dur, start));
       osc.start(start);
-      osc.stop(start + 0.55);
+      osc.stop(start + dur + 0.05);
+      playSustainedTone(context, dest, "sine", hz, level * 0.45, dur, start);
       break;
     }
     case "keys": {
+      const notes =
+        chord && chord.length > 0 ? chord : [note ?? 60, (note ?? 60) + 4, (note ?? 60) + 7];
+      const dur = Math.max(0.45, (durationSec ?? 0.7) * 1.05);
+      const voiceGain = (level * 0.46) / Math.sqrt(Math.max(1, notes.length));
+      for (const midi of notes) {
+        const hz = midiToHz(midi);
+        const osc1 = context.createOscillator();
+        osc1.type = "triangle";
+        osc1.frequency.setValueAtTime(hz, start);
+
+        const osc2 = context.createOscillator();
+        osc2.type = "sine";
+        osc2.frequency.setValueAtTime(hz, start);
+        osc2.detune.setValueAtTime(6, start);
+
+        const filter = context.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.Q.value = 0.7;
+        filter.frequency.setValueAtTime(2200, start);
+        filter.frequency.exponentialRampToValueAtTime(680, start + Math.min(0.45, dur));
+
+        const env = context.createGain();
+        env.gain.setValueAtTime(0.0001, start);
+        env.gain.linearRampToValueAtTime(voiceGain, start + 0.012);
+        env.gain.setValueAtTime(voiceGain * 0.85, start + Math.max(0.04, dur * 0.65));
+        env.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(env).connect(dest);
+        osc1.start(start);
+        osc2.start(start);
+        osc1.stop(start + dur + 0.04);
+        osc2.stop(start + dur + 0.04);
+      }
+      break;
+    }
+    case "arp": {
       const hz = midiToHz(note ?? 60);
-      playTone(context, dest, "triangle", hz, hz, level * 0.35, 0.7, start);
-      playTone(context, dest, "triangle", hz * 1.004, hz * 1.004, level * 0.25, 0.7, start);
-      playTone(context, dest, "triangle", hz * 1.498, hz * 1.498, level * 0.18, 0.6, start);
+      const dur = Math.max(0.09, Math.min(0.42, durationSec ?? 0.22));
+      const osc1 = context.createOscillator();
+      osc1.type = "sawtooth";
+      osc1.frequency.setValueAtTime(hz, start);
+
+      const osc2 = context.createOscillator();
+      osc2.type = "triangle";
+      osc2.frequency.setValueAtTime(hz * 2, start);
+
+      const mix2 = context.createGain();
+      mix2.gain.value = 0.28;
+
+      const filter = context.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.Q.value = 1.6;
+      filter.frequency.setValueAtTime(3400, start);
+      filter.frequency.exponentialRampToValueAtTime(420, start + Math.min(0.28, dur));
+
+      osc1.connect(filter);
+      osc2.connect(mix2).connect(filter);
+      filter.connect(makeEnv(context, dest, level * 0.34, dur, start));
+      osc1.start(start);
+      osc2.start(start);
+      osc1.stop(start + dur + 0.04);
+      osc2.stop(start + dur + 0.04);
       break;
     }
     case "chipBass": {
       const hz = midiToHz(note ?? 36);
-      playTone(context, dest, "triangle", hz, hz, level * 0.65, 0.24, start);
-      playTone(context, dest, "square", hz * 2, hz * 2, level * 0.15, 0.12, start);
+      const dur = Math.max(0.09, (durationSec ?? 0.2) * 0.9);
+      playSustainedTone(context, dest, "triangle", hz, level * 0.68, dur, start);
+      playSustainedTone(context, dest, "square", hz * 2, level * 0.1, Math.min(0.14, dur), start, 850);
+      break;
+    }
+    case "chipHarmony": {
+      const hz = midiToHz(note ?? 60);
+      const dur = Math.max(0.08, (durationSec ?? 0.22) * 0.9);
+      playSustainedTone(context, dest, "square", hz, level * 0.2, dur, start, 2500);
       break;
     }
     case "chipLead": {
       const hz = midiToHz(note ?? 64);
-      playTone(context, dest, "square", hz, hz, level * 0.28, 0.18, start);
+      const dur = Math.max(0.08, (durationSec ?? 0.22) * 0.92);
+      playSustainedTone(context, dest, "square", hz, level * 0.28, dur, start, 4600);
       break;
     }
     case "coin":
@@ -304,12 +419,30 @@ export class BrowserSynth {
     }
   }
 
-  trigger(role: string, velocity: number, note?: number, padId?: string): void {
+  trigger(
+    role: string,
+    velocity: number,
+    note?: number,
+    padId?: string,
+    durationSec?: number,
+    chord?: readonly number[],
+  ): void {
     this.enable();
     if (!this.enabled || !this.context || !this.output || !this.noise) return;
     const now = this.context.currentTime + 0.005;
     const customBuf = padId ? this.customSamples.get(padId)?.buffer : undefined;
-    scheduleVoiceOnContext(this.context, this.output, this.noise, role, velocity, note, now, customBuf);
+    scheduleVoiceOnContext(
+      this.context,
+      this.output,
+      this.noise,
+      role,
+      velocity,
+      note,
+      now,
+      customBuf,
+      durationSec,
+      chord,
+    );
   }
 
   triggerCustomSynth({ engine, pitchHz, decay, cutoff, drive, velocity = 112 }: CustomSynthParams): void {

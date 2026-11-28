@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { getDemoSynth } from "@/lib/browser-synth";
 import type { Locale } from "@/lib/content";
 import { demoBus, type DemoTrack, serializePatternText, velocityFromSymbol } from "@/lib/demo-studio";
+import { noteName } from "@/lib/ep133-device";
 import type { SavedLibraryItem } from "@/lib/use-demo-sequencer";
 import { webMidiManager } from "@/lib/web-midi";
 
@@ -317,8 +318,19 @@ export function StudioBeatPanel({
                         <button
                           type="button"
                           onClick={() => {
-                            const n = track.note ?? 36;
-                            getDemoSynth().trigger(track.role, 112, n, track.pad);
+                            const firstIdx = track.symbols.findIndex((s) => velocityFromSymbol(s) > 0);
+                            const n = (firstIdx >= 0 ? track.notes?.[firstIdx] : undefined) ?? track.note ?? 36;
+                            const chord = (firstIdx >= 0 ? track.chords?.[firstIdx] : undefined) ?? undefined;
+                            const durSteps = (firstIdx >= 0 ? track.durations?.[firstIdx] : undefined) ?? undefined;
+                            const stepSec = 60 / Math.max(40, bpm) / 4;
+                            getDemoSynth().trigger(
+                              track.role,
+                              112,
+                              n,
+                              track.pad,
+                              durSteps ? durSteps * stepSec : undefined,
+                              chord,
+                            );
                             webMidiManager.sendNote(n, 112, 110, 0);
                             demoBus.emitNote({
                               pad: track.pad,
@@ -374,11 +386,14 @@ export function StudioBeatPanel({
                       <div className="step-cells">
                         {track.symbols.map((sym, stepIdx) => {
                           const vel = velocityFromSymbol(sym);
+                          const stepNote = track.notes?.[stepIdx];
+                          const noteTag = vel > 0 && typeof stepNote === "number" ? ` · ${noteName(stepNote)}` : "";
                           return (
                             <button
                               key={`${track.id}-${stepIdx + 1}`}
                               ref={(el) => registerCol(stepIdx, el)}
                               type="button"
+                              title={`${track.name} ${Math.floor(stepIdx / 16) + 1}.${Math.floor((stepIdx % 16) / 4) + 1}${noteTag}`}
                               aria-label={`${track.name} step ${stepIdx + 1}: ${sym}`}
                               onPointerDown={(ev) => {
                                 ev.preventDefault();

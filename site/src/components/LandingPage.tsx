@@ -7,6 +7,7 @@ import {
   CopyIcon,
   ExternalLinkIcon,
   GlobeIcon,
+  InfoIcon,
   SparklesIcon,
   TerminalIcon,
 } from "lucide-react";
@@ -412,21 +413,21 @@ export function LandingPage() {
         </section>
 
         {/* Setup for Any MCP Agent */}
-        <section id="setup" className="mx-auto max-w-6xl space-y-5 px-4 py-14 sm:px-6 lg:py-16">
+        <section id="setup" className="mx-auto max-w-6xl space-y-4 px-4 py-14 sm:px-6 lg:py-16">
           <div className="max-w-2xl space-y-1.5">
             <h2 className="text-2xl font-extrabold tracking-tight text-te-ink sm:text-3xl">{copy.setup.title}</h2>
             <p className="text-sm text-te-ink-2">{copy.setup.desc}</p>
           </div>
 
-          <div className="overflow-hidden rounded-lg border border-te-ink/14 bg-paper shadow-te-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-te-ink/10 px-4">
-              <div className="flex flex-wrap items-center gap-4">
+          <div>
+            <div className="overflow-hidden rounded-[4px] border border-te-ink/14 bg-white">
+              <div className="flex flex-wrap items-center gap-5 border-b border-te-ink/10 bg-white px-4">
                 {copy.setup.clients.map((cl, idx) => (
                   <button
                     key={cl.id}
                     type="button"
                     onClick={() => setActiveClient(idx)}
-                    className={`-mb-px border-b-2 py-2.5 text-xs transition-colors cursor-pointer ${
+                    className={`-mb-px border-b-2 py-2.5 font-mono text-xs transition-colors cursor-pointer ${
                       activeClient === idx
                         ? "border-te-ink font-semibold text-te-ink"
                         : "border-transparent font-medium text-te-muted hover:text-te-ink"
@@ -437,35 +438,33 @@ export function LandingPage() {
                 ))}
               </div>
 
-              <button
-                type="button"
-                onClick={() => void handleCopy()}
-                className="inline-flex items-center gap-1.5 rounded-[5px] border border-te-ink/14 bg-paper px-2.5 py-1 font-mono text-[11px] font-medium text-te-ink transition-colors hover:bg-paper-2 cursor-pointer"
-              >
-                {copied ? <CheckIcon className="size-3 text-te-orange" /> : <CopyIcon className="size-3" />}
-                <span>{copied ? copy.setup.copied : copy.setup.copy}</span>
-              </button>
+              <div className="flex items-start justify-between gap-4 bg-[#f7f6f2] px-4 py-4 sm:px-5">
+                {currentClient.id === "agent-prompt" ? (
+                  <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-[13.5px] leading-7 text-te-ink select-all">
+                    {currentClient.code}
+                  </p>
+                ) : (
+                  <pre className="min-w-0 flex-1 whitespace-pre-wrap break-words font-mono text-[13px] leading-6 text-te-ink select-all">
+                    <code>{currentClient.code}</code>
+                  </pre>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => void handleCopy()}
+                  aria-label={copied ? copy.setup.copied : copy.setup.copy}
+                  title={copied ? copy.setup.copied : copy.setup.copy}
+                  className="mt-0.5 shrink-0 rounded-[4px] p-1.5 text-te-muted transition-colors hover:bg-te-ink/6 hover:text-te-ink cursor-pointer"
+                >
+                  {copied ? <CheckIcon className="size-4 text-good" /> : <CopyIcon className="size-4" />}
+                </button>
+              </div>
             </div>
 
-            {currentClient.id === "agent-prompt" ? (
-              <div className="px-5 py-5 sm:px-6 sm:py-6">
-                <p className="whitespace-pre-wrap break-words text-[15px] leading-[1.85] text-te-ink select-all">
-                  {currentClient.code}
-                </p>
-                <p className="mt-4 border-t border-te-ink/8 pt-3 text-xs text-te-muted">
-                  {currentClient.note}
-                </p>
-              </div>
-            ) : (
-              <div>
-                <p className="border-b border-te-ink/10 bg-paper-2/40 px-5 py-2.5 text-xs text-te-muted">
-                  {currentClient.note}
-                </p>
-                <pre className="whitespace-pre-wrap break-words bg-[#191817] px-5 py-4 font-mono text-[12.5px] leading-6 text-[#eceae4]">
-                  <code>{currentClient.code}</code>
-                </pre>
-              </div>
-            )}
+            <div className="mt-3 flex items-start gap-2.5 rounded-[4px] border border-dashed border-te-ink/18 bg-white/80 px-4 py-3 text-xs leading-relaxed text-te-ink-2">
+              <InfoIcon className="mt-0.5 size-4 shrink-0 text-te-blue" />
+              <span>{currentClient.note}</span>
+            </div>
           </div>
         </section>
       </main>

@@ -1040,7 +1040,7 @@ export function HeroEp133Unit({
 
         {/* Preset Switcher Pills */}
         <div className="flex flex-wrap items-center gap-1.5">
-          {DEMO_PRESETS.slice(0, 3).map((p) => (
+          {DEMO_PRESETS.filter((p) => ["tetris", "turkish", "canon", "boombap"].includes(p.id)).map((p) => (
             <button
               key={p.id}
               type="button"

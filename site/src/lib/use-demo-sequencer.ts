@@ -92,6 +92,7 @@ export function useDemoSequencer() {
 
       const list = tracksRef.current;
       const hasSolo = list.some((t) => t.solo);
+      const stepSec = 60 / Math.max(40, bpmRef.current) / 4;
 
       for (const tr of list) {
         if (tr.muted) continue;
@@ -99,9 +100,17 @@ export function useDemoSequencer() {
         const sym = tr.symbols[idx] ?? ".";
         const vel = velocityFromSymbol(sym);
         if (vel > 0) {
-          const note = tr.note ?? 36;
-          synth.trigger(tr.role, vel, note, tr.pad);
-          webMidiManager.sendNote(note, vel, 100, 0);
+          const note = tr.notes?.[idx] ?? tr.note ?? 36;
+          const chord = tr.chords?.[idx] ?? undefined;
+          const durSteps = tr.durations?.[idx] ?? undefined;
+          const durSec = durSteps ? durSteps * stepSec : undefined;
+          synth.trigger(tr.role, vel, note, tr.pad, durSec, chord);
+          const midiMs = Math.round((durSec ?? 0.12) * 1000);
+          if (chord && chord.length > 0) {
+            for (const cn of chord) webMidiManager.sendNote(cn, vel, midiMs, 0);
+          } else {
+            webMidiManager.sendNote(note, vel, midiMs, 0);
+          }
           demoBus.emitNote({
             pad: tr.pad,
             role: tr.role,
@@ -162,10 +171,23 @@ export function useDemoSequencer() {
       prev.map((tr) => {
         const out: string[] = [];
         const src = tr.symbols.length > 0 ? tr.symbols : Array<string>(16).fill(".");
+        const srcLen = src.length;
         for (let i = 0; i < nextLen; i++) {
-          out.push(src[i % src.length] ?? ".");
+          out.push(src[i % srcLen] ?? ".");
         }
-        return { ...tr, symbols: out };
+        const notes = tr.notes
+          ? Array.from({ length: nextLen }, (_, i) => tr.notes?.[i % srcLen] ?? null)
+          : undefined;
+        const durations = tr.durations
+          ? Array.from({ length: nextLen }, (_, i) => tr.durations?.[i % srcLen] ?? null)
+          : undefined;
+        const chords = tr.chords
+          ? Array.from({ length: nextLen }, (_, i) => {
+              const c = tr.chords?.[i % srcLen];
+              return c ? [...c] : null;
+            })
+          : undefined;
+        return { ...tr, symbols: out, notes, durations, chords };
       }),
     );
   }, []);
@@ -251,7 +273,13 @@ export function useDemoSequencer() {
       name: cleanName,
       bpm,
       swing,
-      tracks: tracks.map((t) => ({ ...t, symbols: [...t.symbols] })),
+      tracks: tracks.map((t) => ({
+        ...t,
+        symbols: [...t.symbols],
+        notes: t.notes ? [...t.notes] : undefined,
+        durations: t.durations ? [...t.durations] : undefined,
+        chords: t.chords ? t.chords.map((c) => (c ? [...c] : null)) : undefined,
+      })),
       updatedAt: Date.now(),
     };
     const next = [item, ...library.filter((x) => x.name !== cleanName)].slice(0, 12);
@@ -262,7 +290,15 @@ export function useDemoSequencer() {
     setPatternName(item.name);
     setBpm(item.bpm);
     setSwing(item.swing);
-    setTracks(item.tracks.map((t) => ({ ...t, symbols: [...t.symbols] })));
+    setTracks(
+      item.tracks.map((t) => ({
+        ...t,
+        symbols: [...t.symbols],
+        notes: t.notes ? [...t.notes] : undefined,
+        durations: t.durations ? [...t.durations] : undefined,
+        chords: t.chords ? t.chords.map((c) => (c ? [...c] : null)) : undefined,
+      })),
+    );
   }, []);
 
   const deleteFromLibrary = useCallback(

@@ -64,8 +64,11 @@ export function InteractiveWorkbench({
     { id: "guide", labelZh: "图鉴 Atlas", labelEn: "Guide Atlas" },
   ];
 
-  const barBeat = `1.${Math.floor(currentStep / 4) + 1}`;
-  const progressPct = playing ? Math.round(((currentStep + 1) / 16) * 100) : 0;
+  const totalSteps = Math.max(16, tracks[0]?.symbols.length ?? 16);
+  const bar = Math.floor(currentStep / 16) + 1;
+  const beat = Math.floor((currentStep % 16) / 4) + 1;
+  const barBeat = `${bar}.${beat}`;
+  const progressPct = playing ? Math.round(((currentStep + 1) / totalSteps) * 100) : 0;
 
   return (
     <div className="te-card overflow-hidden bg-ground">
