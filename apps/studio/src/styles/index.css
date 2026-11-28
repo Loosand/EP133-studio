@@ -1,0 +1,82 @@
+@layer ui-sdk;
+@import "tailwindcss";
+@import "@ep133/ui/tokens.css";
+@import "@ep133/hardware/ep133.css";
+@import "./beat.css";
+@import "./song.css";
+@source "../../../../packages/ui/src";
+@source "../../../../packages/hardware/src";
+
+@theme {
+  --font-num: "DIN Alternate", Bahnschrift, "D-DIN", "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+  --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --shadow-te: 5px 5px 0 var(--color-te-ink);
+  --shadow-te-key: 0 2px 0 var(--color-te-ink);
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    min-height: 100%;
+    color-scheme: light;
+  }
+
+  body {
+    background-color: var(--color-ground);
+    background-image: radial-gradient(var(--color-ground-dot) 1px, transparent 1.4px);
+    background-size: 16px 16px;
+    color: var(--color-te-ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+}
+
+.font-num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes np-stripe {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 16px 0;
+  }
+}
+
+.np-fill-active {
+  background-color: var(--color-te-orange);
+  background-image: repeating-linear-gradient(-45deg, var(--color-te-orange) 0 4px, #ff7d4d 4px 8px);
+  background-size: 16px 16px;
+  animation: np-stripe 0.8s linear infinite;
+}
+
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-paper-3) transparent;
+}
+
+@media (min-width: 1100px) and (min-height: 600px) {
+  [data-studio-shell] {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  [data-studio-shell] > main > [data-slot="tabs-panel"]:not([hidden]) {
+    display: flex;
+    flex: 1 1 0%;
+    min-height: 0;
+  }
+
+  [data-studio-shell] .view-grid {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow: auto;
+    align-content: start;
+  }
+}

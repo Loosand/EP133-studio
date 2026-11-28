@@ -1,0 +1,160 @@
+import { PlainButton } from "@ep133/ui/button";
+import { cn } from "@ep133/ui/cn";
+import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronRightIcon, EyeOffIcon } from "lucide-react";
+import type * as React from "react";
+import type { ModuleId, ModuleSpan } from "@/stores/layout-store";
+
+export interface ModuleCardProps {
+  id: ModuleId;
+  index: string;
+  title: string;
+  subtitle?: string;
+  span: ModuleSpan;
+  collapsed?: boolean;
+  editing?: boolean;
+  canMoveUp?: boolean;
+  canMoveDown?: boolean;
+  headerRight?: React.ReactNode;
+  className?: string;
+  bodyClassName?: string;
+  onMove?: (dir: -1 | 1) => void;
+  onSpanChange?: (span: ModuleSpan) => void;
+  onToggleCollapse?: () => void;
+  onHide?: () => void;
+  children: React.ReactNode;
+}
+
+const SPAN_CLASS: Record<ModuleSpan, string> = {
+  1: "col-span-12 min-[900px]:col-span-5 xl:col-span-4",
+  2: "col-span-12 min-[900px]:col-span-7 xl:col-span-8",
+  3: "col-span-12",
+};
+
+export function ModuleCard({
+  id,
+  index,
+  title,
+  subtitle,
+  span,
+  collapsed = false,
+  editing = false,
+  canMoveUp = true,
+  canMoveDown = true,
+  headerRight,
+  className,
+  bodyClassName,
+  onMove,
+  onSpanChange,
+  onToggleCollapse,
+  onHide,
+  children,
+}: ModuleCardProps) {
+  return (
+    <section
+      data-module={id}
+      data-span={span}
+      data-collapsed={collapsed ? "true" : undefined}
+      className={cn(
+        "flex min-h-0 min-w-0 flex-col rounded-[4px] border-[1.5px] border-te-ink bg-paper shadow-te",
+        SPAN_CLASS[span],
+        editing && "outline-2 outline-dashed outline-te-orange/70 outline-offset-2",
+        className,
+      )}
+    >
+      <header className="flex min-h-[34px] shrink-0 items-center justify-between gap-2 border-b-[1.5px] border-te-ink bg-paper-2 px-3 py-1.5">
+        <div className="flex min-w-0 items-center gap-2" title={subtitle}>
+          <span className="font-mono text-[10px] font-bold tracking-[0.06em] text-te-orange">{index}</span>
+          <h2 className="truncate font-mono text-[11px] font-bold uppercase tracking-[0.07em] text-te-ink">
+            {title}
+          </h2>
+          {editing && subtitle ? (
+            <span className="hidden truncate text-[11px] text-te-muted sm:inline">{subtitle}</span>
+          ) : null}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          {!editing ? headerRight : null}
+          {editing ? (
+            <fieldset
+              className="m-0 flex items-center gap-1 border-0 p-0"
+              aria-label={`Layout controls for ${title}`}
+            >
+              <PlainButton
+                type="button"
+                aria-label="Move module earlier"
+                disabled={!canMoveUp}
+                onClick={() => onMove?.(-1)}
+                className="inline-flex size-5 items-center justify-center rounded-[2px] border border-te-ink bg-paper text-te-ink hover:bg-white disabled:opacity-35"
+              >
+                <ArrowUpIcon className="size-3" aria-hidden="true" />
+              </PlainButton>
+              <PlainButton
+                type="button"
+                aria-label="Move module later"
+                disabled={!canMoveDown}
+                onClick={() => onMove?.(1)}
+                className="inline-flex size-5 items-center justify-center rounded-[2px] border border-te-ink bg-paper text-te-ink hover:bg-white disabled:opacity-35"
+              >
+                <ArrowDownIcon className="size-3" aria-hidden="true" />
+              </PlainButton>
+              {([1, 2, 3] as const).map((cols) => (
+                <PlainButton
+                  key={cols}
+                  type="button"
+                  aria-label={`Set width to ${cols} of 3 columns`}
+                  aria-pressed={span === cols}
+                  onClick={() => onSpanChange?.(cols)}
+                  className={cn(
+                    "h-5 rounded-[2px] border border-te-ink px-1.5 font-mono text-[10px] font-semibold",
+                    span === cols ? "bg-te-orange text-te-ink" : "bg-paper text-te-ink-2 hover:bg-white",
+                  )}
+                >
+                  {cols}
+                </PlainButton>
+              ))}
+              <PlainButton
+                type="button"
+                aria-label={collapsed ? "Expand module" : "Collapse module"}
+                aria-pressed={collapsed}
+                onClick={() => onToggleCollapse?.()}
+                className="inline-flex size-5 items-center justify-center rounded-[2px] border border-te-ink bg-paper text-te-ink hover:bg-white"
+              >
+                {collapsed ? (
+                  <ChevronRightIcon className="size-3" aria-hidden="true" />
+                ) : (
+                  <ChevronDownIcon className="size-3" aria-hidden="true" />
+                )}
+              </PlainButton>
+              <PlainButton
+                type="button"
+                aria-label={`Hide ${title}`}
+                onClick={() => onHide?.()}
+                className="inline-flex size-5 items-center justify-center rounded-[2px] border border-te-ink bg-paper text-te-ink hover:bg-te-red hover:text-paper"
+              >
+                <EyeOffIcon className="size-3" aria-hidden="true" />
+              </PlainButton>
+            </fieldset>
+          ) : (
+            onToggleCollapse && (
+              <PlainButton
+                type="button"
+                aria-label={collapsed ? `Expand ${title}` : `Collapse ${title}`}
+                aria-expanded={!collapsed}
+                onClick={onToggleCollapse}
+                className="inline-flex size-5 items-center justify-center rounded-[2px] text-te-muted hover:bg-paper-3 hover:text-te-ink"
+              >
+                {collapsed ? (
+                  <ChevronRightIcon className="size-3.5" aria-hidden="true" />
+                ) : (
+                  <ChevronDownIcon className="size-3.5" aria-hidden="true" />
+                )}
+              </PlainButton>
+            )
+          )}
+        </div>
+      </header>
+
+      {!collapsed && <div className={cn("min-h-0 flex-1 overflow-auto p-3", bodyClassName)}>{children}</div>}
+    </section>
+  );
+}
