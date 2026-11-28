@@ -2,6 +2,11 @@
 
 import { BotIcon, CheckCircle2Icon, PlayIcon, RadioIcon, SparklesIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Button } from "@ep133/ui/button";
+import { Input, Textarea } from "@ep133/ui/input";
+import { SegmentedControl, SegmentedControlItem } from "@ep133/ui/segmented-control";
+import { Slider } from "@ep133/ui/slider";
+import { Panel } from "@ep133/ui/surface";
 import { getDemoSynth } from "@/lib/browser-synth";
 import type { Locale } from "@/lib/content";
 import {
@@ -12,7 +17,7 @@ import {
   serializePatternText,
   velocityFromSymbol,
 } from "@/lib/demo-studio";
-import { DEFAULT_PAD_KIT, noteName } from "@/lib/ep133-device";
+import { DEFAULT_PAD_KIT, noteName } from "@ep133/core/device";
 
 const BRUSHES = [
   { symbol: "cycle", label: "↻", titleZh: "点击循环切换力度", titleEn: "Cycle hit velocity" },
@@ -99,7 +104,6 @@ export function BeatWorkbenchPanel({
   const totalSteps = Math.max(16, tracks[0]?.symbols.length ?? 16);
   const bars = totalSteps >= 64 ? 4 : totalSteps >= 32 ? 2 : 1;
 
-  // Imperative 60fps playhead highlight over Step Grid
   useEffect(() => {
     const updatePlayhead = (nextStep: number | null) => {
       if (nextStep === activeStepRef.current) return;
@@ -129,7 +133,6 @@ export function BeatWorkbenchPanel({
     return demoBus.onStep(updatePlayhead);
   }, []);
 
-  // Capture live note traffic in compact MIDI I/O monitor
   useEffect(() => {
     return demoBus.onNote((ev: DemoNoteEvent) => {
       if (!ev.on) return;
@@ -205,7 +208,7 @@ export function BeatWorkbenchPanel({
   return (
     <div className="space-y-3">
       {isGuide ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[3px] border-[1.5px] border-te-ink bg-te-orange-soft/75 px-3 py-1.5 text-xs text-te-ink">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[5px] border border-te-orange/35 bg-te-orange-soft/65 px-3 py-1.5 text-xs text-te-ink">
           <span className="flex items-center gap-1.5 font-medium">
             <SparklesIcon className="size-3.5 text-te-orange shrink-0" />
             {locale === "zh-CN"
@@ -218,13 +221,13 @@ export function BeatWorkbenchPanel({
       <div className="grid gap-3 lg:grid-cols-12">
         {/* Left: AI Agent MCP Console + Bidirectional MIDI Monitor */}
         <div className="space-y-3 lg:col-span-4">
-          <div className="rounded-[4px] border-[1.5px] border-te-ink bg-paper p-3 shadow-te-sm">
+          <Panel className="p-3">
             <div className="flex items-center justify-between gap-2 border-b border-paper-3 pb-2">
               <div className="flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-[0.06em] text-te-ink">
                 <BotIcon className="size-3.5 text-te-orange" />
                 {locale === "zh-CN" ? "AI Agent MCP 协同台" : "AI Agent MCP Console"}
               </div>
-              <span className="rounded-[2px] bg-te-ink px-1.5 py-0.5 font-mono text-[9px] font-bold text-paper">
+              <span className="rounded-[3px] bg-te-ink px-1.5 py-0.5 font-mono text-[9px] font-bold text-paper">
                 MCP STDIO
               </span>
             </div>
@@ -244,10 +247,10 @@ export function BeatWorkbenchPanel({
                     key={p.id}
                     type="button"
                     onClick={() => runAgentPrompt(p.id)}
-                    className={`w-full rounded-[3px] border px-2.5 py-1.5 text-left text-[11px] transition-colors cursor-pointer ${
+                    className={`w-full rounded-[5px] border px-2.5 py-1.5 text-left text-[11px] transition-colors cursor-pointer ${
                       isSelected
-                        ? "border-te-ink bg-te-orange-soft/60 text-te-ink font-semibold"
-                        : "border-te-ink/35 bg-paper-2/70 text-te-ink-2 hover:border-te-ink hover:bg-white"
+                        ? "border-te-orange/55 bg-te-orange-soft/60 text-te-ink font-semibold"
+                        : "border-te-ink/14 bg-paper-2/70 text-te-ink-2 hover:border-te-ink/30 hover:bg-white"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1">
@@ -264,7 +267,7 @@ export function BeatWorkbenchPanel({
               })}
             </div>
 
-            <div className="mt-2.5 rounded-[3px] border border-te-ink bg-[#151516] p-2 font-mono text-[10px] text-paper">
+            <div className="mt-2.5 rounded-[5px] border border-te-ink bg-[#151516] p-2 font-mono text-[10px] text-paper">
               {agentLogs.map((line, i) => (
                 <div key={`${i}-${line}`} className="flex items-start gap-1.5 leading-snug">
                   <CheckCircle2Icon className="mt-0.5 size-2.5 shrink-0 text-good" />
@@ -272,32 +275,34 @@ export function BeatWorkbenchPanel({
                 </div>
               ))}
             </div>
-          </div>
+          </Panel>
 
           {/* Live Bidirectional MIDI Monitor */}
-          <div className="rounded-[4px] border-[1.5px] border-te-ink bg-paper p-3 shadow-te-sm">
+          <Panel className="p-3">
             <div className="flex items-center justify-between gap-2 border-b border-paper-3 pb-2">
               <div className="flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-[0.06em] text-te-ink">
                 <RadioIcon className="size-3.5 text-te-blue" />
                 {locale === "zh-CN" ? "双向 MIDI 监视器" : "Bidirectional MIDI"}
               </div>
-              <button
+              <Button
                 type="button"
+                variant="subtle"
+                size="xs"
                 onClick={simulateHwTap}
-                className="rounded-[2px] border border-te-ink bg-te-blue/15 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-te-ink hover:bg-te-blue/30 cursor-pointer"
+                className="h-auto bg-te-blue/15 px-1.5 py-0.5 text-[9.5px]"
               >
                 {locale === "zh-CN" ? "模拟真机拍垫" : "Simulate HW Tap"}
-              </button>
+              </Button>
             </div>
 
             <div className="mt-2 space-y-1 font-mono text-[10px]">
               {midiRows.map((row) => (
                 <div
                   key={row.id}
-                  className="flex items-center justify-between rounded-[2px] bg-paper-2/70 px-2 py-1"
+                  className="flex items-center justify-between rounded-[3px] bg-paper-2/70 px-2 py-1"
                 >
                   <span
-                    className={`rounded-[2px] px-1 py-0.5 text-[8.5px] font-bold ${
+                    className={`rounded-[3px] px-1 py-0.5 text-[8.5px] font-bold ${
                       row.kind === "press"
                         ? "bg-te-blue text-paper"
                         : "bg-te-orange text-te-ink"
@@ -314,11 +319,11 @@ export function BeatWorkbenchPanel({
                 </div>
               ))}
             </div>
-          </div>
+          </Panel>
         </div>
 
         {/* Right: Authentic KOII Studio Pattern Editor (Grid + Text) */}
-        <div className="te-panel p-3.5 lg:col-span-8">
+        <Panel className="p-3.5 lg:col-span-8">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-te-ink/10 pb-2.5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-[5px] border border-te-ink/15 bg-white px-2.5 py-0.5 font-mono text-xs font-bold text-te-ink">
@@ -329,26 +334,15 @@ export function BeatWorkbenchPanel({
               </span>
             </div>
 
-            <div className="flex items-center gap-1 rounded-[6px] border border-te-ink/15 bg-paper-2 p-0.5 font-mono text-[11px] font-bold">
-              <button
-                type="button"
-                onClick={() => setEditorSubTab("grid")}
-                className={`rounded-[4px] px-2.5 py-0.5 cursor-pointer ${
-                  editorSubTab === "grid" ? "bg-te-ink text-paper" : "text-te-ink-2 hover:text-te-ink"
-                }`}
-              >
-                {locale === "zh-CN" ? "网格 Grid" : "Grid"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setEditorSubTab("text")}
-                className={`rounded-[4px] px-2.5 py-0.5 cursor-pointer ${
-                  editorSubTab === "text" ? "bg-te-ink text-paper" : "text-te-ink-2 hover:text-te-ink"
-                }`}
-              >
-                {locale === "zh-CN" ? "音符记号 Text" : "Notation"}
-              </button>
-            </div>
+            <SegmentedControl
+              value={editorSubTab}
+              onValueChange={(v) => {
+                if (v === "grid" || v === "text") setEditorSubTab(v);
+              }}
+            >
+              <SegmentedControlItem value="grid">{locale === "zh-CN" ? "网格 Grid" : "Grid"}</SegmentedControlItem>
+              <SegmentedControlItem value="text">{locale === "zh-CN" ? "音符记号 Text" : "Notation"}</SegmentedControlItem>
+            </SegmentedControl>
           </div>
 
           {/* Tempo + Swing + Brush Bar */}
@@ -358,55 +352,52 @@ export function BeatWorkbenchPanel({
                 <span className="font-num text-[10px] font-bold uppercase tracking-[0.06em] text-te-muted">
                   BPM
                 </span>
-                <input
+                <Input
                   type="number"
                   min={40}
                   max={240}
-                  value={Math.round(bpm)}
+                  value={String(Math.round(bpm))}
                   onChange={(e) => {
                     const n = Number(e.currentTarget.value);
                     if (Number.isFinite(n)) onChangeBpm(Math.max(40, Math.min(240, Math.round(n))));
                   }}
-                  className="w-14 rounded-[4px] border border-te-ink/20 bg-white px-1.5 py-0.5 font-num text-xs font-bold text-te-ink"
+                  className="w-14 px-1.5 py-0.5 font-num font-bold"
                 />
               </label>
 
-              <label className="inline-flex items-center gap-1.5">
+              <div className="inline-flex items-center gap-2">
                 <span className="font-num text-[10px] font-bold uppercase tracking-[0.06em] text-te-muted">
                   SWING
                 </span>
-                <input
-                  type="range"
+                <Slider
                   min={50}
                   max={75}
                   value={Math.round(swing)}
-                  onChange={(e) => onChangeSwing(Number(e.currentTarget.value))}
-                  className="w-20 accent-te-orange cursor-pointer"
+                  onValueChange={onChangeSwing}
+                  aria-label="Swing"
+                  className="w-20"
                 />
                 <span className="font-num text-xs font-bold text-te-ink">{Math.round(swing)}%</span>
-              </label>
+              </div>
             </div>
 
             {editorSubTab === "grid" ? (
-              <div className="flex items-center gap-1">
-                <span className="mr-1 font-mono text-[9.5px] font-bold uppercase text-te-muted">
+              <div className="flex items-center gap-1.5">
+                <span className="font-mono text-[9.5px] font-bold uppercase text-te-muted">
                   {locale === "zh-CN" ? "画笔" : "BRUSH"}
                 </span>
-                {BRUSHES.map((b) => (
-                  <button
-                    key={b.symbol}
-                    type="button"
-                    title={locale === "zh-CN" ? b.titleZh : b.titleEn}
-                    onClick={() => setBrush(b.symbol)}
-                    className={`min-w-6 rounded-[4px] border px-1.5 py-0.5 font-mono text-[11px] font-bold cursor-pointer ${
-                      brush === b.symbol
-                        ? "border-te-ink/25 bg-te-ink text-paper"
-                        : "border-te-ink/15 bg-paper text-te-ink hover:bg-white"
-                    }`}
-                  >
-                    {b.label}
-                  </button>
-                ))}
+                <SegmentedControl value={brush} onValueChange={(v) => v && setBrush(v)}>
+                  {BRUSHES.map((b) => (
+                    <SegmentedControlItem
+                      key={b.symbol}
+                      value={b.symbol}
+                      title={locale === "zh-CN" ? b.titleZh : b.titleEn}
+                      className="min-w-6 px-1.5 text-[11px]"
+                    >
+                      {b.label}
+                    </SegmentedControlItem>
+                  ))}
+                </SegmentedControl>
               </div>
             ) : null}
           </div>
@@ -523,7 +514,7 @@ export function BeatWorkbenchPanel({
             </div>
           ) : (
             <div className="mt-3 space-y-2">
-              <pre className="pattern-textarea overflow-x-auto">{patternText}</pre>
+              <Textarea variant="notation" readOnly value={patternText} />
               <p className="font-mono text-[10.5px] text-te-muted">
                 {locale === "zh-CN"
                   ? "所有格子改动会实时同步生成上方严格记号文本，Agent 与音乐人共用同一份可读源码。"
@@ -531,7 +522,7 @@ export function BeatWorkbenchPanel({
               </p>
             </div>
           )}
-        </div>
+        </Panel>
       </div>
     </div>
   );

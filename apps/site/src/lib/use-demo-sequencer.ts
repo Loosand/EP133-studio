@@ -10,7 +10,7 @@ import {
   serializePatternText,
   velocityFromSymbol,
 } from "@/lib/demo-studio";
-import { parsePatternNotation } from "@/lib/pattern-parser";
+import { parsePatternNotation } from "@ep133/core/pattern-parser";
 import { webMidiManager } from "@/lib/web-midi";
 
 export interface SavedLibraryItem {

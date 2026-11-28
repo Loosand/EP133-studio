@@ -3,6 +3,7 @@
 import { GripHorizontalIcon, XIcon } from "lucide-react";
 import { memo, useEffect, useLayoutEffect, useRef } from "react";
 import { HeroEp133Unit, type HeroEp133UnitProps } from "@/components/HeroEp133Unit";
+import { Button } from "@ep133/ui/button";
 
 const MemoHeroEp133Unit = memo(HeroEp133Unit);
 
@@ -160,15 +161,17 @@ export function FloatingHardwareWindow({
           <kbd className="rounded-[3px] border border-white/15 bg-white/10 px-1.5 py-0.5 font-mono text-[9.5px] text-white/75">
             K
           </kbd>
-          <button
+          <Button
             type="button"
+            variant="ghost-dark"
+            size="icon-sm"
             onClick={onClose}
             aria-label="Close hardware window"
             title={unitProps.locale === "zh-CN" ? "关闭（记住偏好，可随时按 K 重开）" : "Close (saved; press K anytime)"}
-            className="rounded-[4px] p-1 text-white/70 transition-colors hover:bg-white/15 hover:text-white cursor-pointer"
+            className="size-6 rounded-[4px]"
           >
             <XIcon className="size-3.5" />
-          </button>
+          </Button>
         </div>
       </div>
 

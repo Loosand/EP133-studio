@@ -1,0 +1,57 @@
+@layer ui-sdk;
+@import "tailwindcss";
+@import "@ep133/ui/tokens.css";
+@import "@ep133/hardware/ep133.css";
+@import "../styles/ep133.css";
+@source "../../../../packages/ui/src";
+@source "../../../../packages/hardware/src";
+
+@theme {
+  --color-ground: #eceae3;
+  --color-ground-dot: rgba(35, 31, 32, 0.085);
+  --color-paper: #faf9f6;
+  --color-paper-2: #f1efe9;
+  --color-paper-3: #dfdcd3;
+  --color-te-muted: #75737b;
+  --color-te-screen-blue: #5394b5;
+
+  --font-num: "DIN Alternate", "Bahnschrift", "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+  --font-sans: var(--font-inter), "Helvetica Neue", Helvetica, "PingFang SC", "Noto Sans SC", Arial, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: light;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-ground);
+    background-image: radial-gradient(var(--color-ground-dot) 1px, transparent 1.4px);
+    background-size: 16px 16px;
+    color: var(--color-te-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.font-num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+.ep-grille {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 3px;
+}
+
+.ep-grille > span {
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 9999px;
+  background: rgba(35, 31, 32, 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}

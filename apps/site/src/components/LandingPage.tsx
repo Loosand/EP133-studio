@@ -16,6 +16,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { HeroEp133Unit } from "@/components/HeroEp133Unit";
 import { InteractiveWorkbench, type WorkbenchTabId } from "@/components/InteractiveWorkbench";
+import { Button, buttonVariants } from "@ep133/ui/button";
+import { Panel } from "@ep133/ui/surface";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@ep133/ui/tabs";
 import { type Locale, OFFICIAL_EP133_URL, SITE_COPY } from "@/lib/content";
 import { useDemoSequencer } from "@/lib/use-demo-sequencer";
 
@@ -66,12 +69,12 @@ export function LandingPage() {
   const [workbenchTab, setWorkbenchTab] = useState<WorkbenchTabId>("beat");
   const [isGuide, setIsGuide] = useState(true);
   const [highlightedPad, setHighlightedPad] = useState<string | null>(null);
-  const [activeClient, setActiveClient] = useState(0);
+  const [activeClientId, setActiveClientId] = useState<string>("agent-prompt");
   const [copied, setCopied] = useState(false);
 
   const seq = useDemoSequencer();
   const copy = SITE_COPY[locale];
-  const currentClient = copy.setup.clients[activeClient] ?? copy.setup.clients[0];
+  const currentClient = copy.setup.clients.find((c) => c.id === activeClientId) ?? copy.setup.clients[0];
 
   const handleCopy = async () => {
     try {
@@ -98,7 +101,7 @@ export function LandingPage() {
             }}
             className="group flex items-center gap-2.5 no-underline"
           >
-            <span className="te-key inline-flex size-7 items-center justify-center rounded-[5px] bg-te-orange font-mono text-xs font-black text-te-ink transition-transform group-hover:-translate-y-[1px]">
+            <span className="inline-flex size-7 items-center justify-center rounded-[5px] border border-te-ink/22 bg-te-orange font-mono text-xs font-black text-te-ink shadow-[0_1.5px_0_rgba(35,31,32,0.24)] transition-transform group-hover:-translate-y-[1px]">
               EP
             </span>
             <div className="leading-tight">
@@ -127,29 +130,27 @@ export function LandingPage() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <Link
-              href="/studio"
-              className="te-key inline-flex items-center gap-1.5 bg-te-orange px-3 py-1.5 font-mono text-[11px] font-bold text-te-ink hover:brightness-95"
-            >
+            <Link href="/studio" className={buttonVariants({ variant: "primary", size: "sm" })}>
               <span>{locale === "zh-CN" ? "进入 Studio" : "Launch Studio"}</span>
               <ArrowRightIcon className="size-3" />
             </Link>
 
-            <button
+            <Button
               type="button"
+              variant="tactile"
+              size="sm"
               onClick={() => setLocale((l) => (l === "zh-CN" ? "en" : "zh-CN"))}
               aria-label="Toggle language"
-              className="te-key inline-flex items-center gap-1.5 bg-paper px-2.5 py-1.5 font-mono text-[11px] font-bold text-te-ink hover:bg-white cursor-pointer"
             >
               <GlobeIcon className="size-3.5 text-te-orange" />
               {locale === "zh-CN" ? "中文 / EN" : "EN / 中文"}
-            </button>
+            </Button>
 
             <a
               href="https://github.com/Loosand/EP133-studio"
               target="_blank"
               rel="noopener noreferrer"
-              className="te-key hidden sm:inline-flex items-center gap-1.5 bg-te-ink px-2.5 py-1.5 font-mono text-[11px] font-bold text-paper hover:opacity-90"
+              className={buttonVariants({ variant: "dark", size: "sm", className: "hidden sm:inline-flex" })}
             >
               <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5 fill-current">
                 <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
@@ -191,19 +192,13 @@ export function LandingPage() {
 
             <div className="space-y-2.5 pt-1">
               <div className="flex flex-wrap items-center gap-3">
-                <Link
-                  href="/studio"
-                  className="te-key inline-flex items-center gap-2 bg-te-orange px-4 py-2.5 font-mono text-xs font-bold text-te-ink hover:brightness-95"
-                >
+                <Link href="/studio" className={buttonVariants({ variant: "primary", size: "lg" })}>
                   <SparklesIcon className="size-3.5" />
                   {copy.hero.ctaPrimary}
                   <ArrowRightIcon className="size-3.5" />
                 </Link>
 
-                <a
-                  href="#setup"
-                  className="te-key inline-flex items-center gap-2 bg-paper px-4 py-2.5 font-mono text-xs font-bold text-te-ink hover:bg-white"
-                >
+                <a href="#setup" className={buttonVariants({ variant: "tactile", size: "lg" })}>
                   <TerminalIcon className="size-3.5" />
                   {copy.hero.ctaSecondary}
                 </a>
@@ -222,8 +217,8 @@ export function LandingPage() {
               </div>
             </div>
 
-            {/* Clean Architectural 4-Column Spec Strip */}
-            <div className="grid grid-cols-2 divide-y divide-te-ink/10 overflow-hidden rounded-lg border border-te-ink/12 bg-paper/95 shadow-te-sm sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+            {/* Architectural 4-Column Spec Strip */}
+            <div className="grid grid-cols-2 divide-y divide-te-ink/10 overflow-hidden rounded-lg border border-te-ink/12 bg-paper/95 shadow-[var(--shadow-te-sm)] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
               {copy.hero.stats.map((st) => (
                 <div key={st.k} className="p-3">
                   <div className="font-mono text-[10px] font-bold uppercase tracking-[0.04em] text-te-orange">{st.k}</div>
@@ -276,7 +271,7 @@ export function LandingPage() {
             <div className="grid items-stretch gap-4 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
               {copy.sync.nodes.map((node, idx) => (
                 <div key={node.tag} className="contents">
-                  <div className="te-panel flex flex-col justify-between p-4 transition-shadow hover:shadow-te">
+                  <Panel className="flex flex-col justify-between p-4 transition-shadow hover:shadow-[var(--shadow-te)]">
                     <div className="space-y-2">
                       <span className="inline-block rounded-[4px] bg-te-ink px-2 py-0.5 font-mono text-[9.5px] font-bold text-paper">
                         {node.tag}
@@ -294,10 +289,10 @@ export function LandingPage() {
                         </code>
                       ))}
                     </div>
-                  </div>
+                  </Panel>
                   {idx < copy.sync.nodes.length - 1 ? (
                     <div className="hidden md:flex items-center justify-center text-te-orange" aria-hidden="true">
-                      <span className="inline-flex size-7 items-center justify-center rounded-full border border-te-ink/15 bg-paper shadow-te-key">
+                      <span className="inline-flex size-7 items-center justify-center rounded-full border border-te-ink/15 bg-paper shadow-[var(--shadow-te-key)]">
                         <ArrowLeftRightIcon className="size-3.5" />
                       </span>
                     </div>
@@ -308,13 +303,13 @@ export function LandingPage() {
 
             <div className="grid gap-4 md:grid-cols-2">
               {copy.sync.highlights.map((h) => (
-                <div key={h.title} className="te-panel p-4 transition-shadow hover:shadow-te">
+                <Panel key={h.title} className="p-4 transition-shadow hover:shadow-[var(--shadow-te)]">
                   <span className="inline-block rounded-[4px] bg-te-orange px-2 py-0.5 font-mono text-[9.5px] font-bold text-te-ink">
                     {h.badge}
                   </span>
                   <h3 className="mt-2 text-sm font-bold text-te-ink">{h.title}</h3>
                   <p className="mt-1 text-xs leading-relaxed text-te-ink-2">{h.body}</p>
-                </div>
+                </Panel>
               ))}
             </div>
           </div>
@@ -330,10 +325,7 @@ export function LandingPage() {
               <h2 className="text-2xl font-extrabold tracking-tight text-te-ink sm:text-3xl">{copy.showcase.title}</h2>
               <p className="text-sm leading-relaxed text-te-ink-2">{copy.showcase.desc}</p>
             </div>
-            <Link
-              href="/studio"
-              className="te-key inline-flex items-center gap-2 bg-te-ink px-4 py-2.5 font-mono text-xs font-bold text-paper hover:opacity-90 shrink-0"
-            >
+            <Link href="/studio" className={buttonVariants({ variant: "dark", size: "lg", className: "shrink-0" })}>
               <span>{locale === "zh-CN" ? "进入完整全屏 Web Studio" : "Open Full-Screen /studio"}</span>
               <ArrowRightIcon className="size-3.5 text-te-orange" />
             </Link>
@@ -377,18 +369,18 @@ export function LandingPage() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               {copy.modes.cards.map((card) => (
-                <div key={card.tag} className="te-panel p-5 transition-shadow hover:shadow-te">
+                <Panel key={card.tag} className="p-5 transition-shadow hover:shadow-[var(--shadow-te)]">
                   <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-te-orange">
                     {card.tag}
                   </span>
                   <h3 className="mt-1.5 text-base font-bold text-te-ink">{card.title}</h3>
                   <p className="mt-1.5 text-xs leading-relaxed text-te-ink-2">{card.body}</p>
-                </div>
+                </Panel>
               ))}
             </div>
 
             {/* Official Teenage Engineering Hardware Companion Callout */}
-            <div className="flex flex-col justify-between gap-5 rounded-xl border border-te-ink/15 bg-linear-to-br from-[#231f20] to-[#2e2a28] p-6 text-paper shadow-te md:flex-row md:items-center">
+            <div className="flex flex-col justify-between gap-5 rounded-xl border border-te-ink/15 bg-linear-to-br from-[#231f20] to-[#2e2a28] p-6 text-paper shadow-[var(--shadow-te)] md:flex-row md:items-center">
               <div className="max-w-2xl space-y-2">
                 <div className="inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-te-orange">
                   <span className="inline-block size-2 rounded-full bg-te-orange" />
@@ -403,7 +395,7 @@ export function LandingPage() {
                 href={OFFICIAL_EP133_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="te-key inline-flex shrink-0 items-center justify-center gap-2 bg-te-orange px-4 py-2.5 font-mono text-xs font-bold text-te-ink hover:brightness-95"
+                className={buttonVariants({ variant: "primary", size: "lg", className: "shrink-0" })}
               >
                 <span>{copy.hardware.cta}</span>
                 <ExternalLinkIcon className="size-3.5" />
@@ -419,53 +411,55 @@ export function LandingPage() {
             <p className="text-sm text-te-ink-2">{copy.setup.desc}</p>
           </div>
 
-          <div>
-            <div className="overflow-hidden rounded-[4px] border border-te-ink/14 bg-white">
-              <div className="flex flex-wrap items-center gap-5 border-b border-te-ink/10 bg-white px-4">
-                {copy.setup.clients.map((cl, idx) => (
-                  <button
-                    key={cl.id}
-                    type="button"
-                    onClick={() => setActiveClient(idx)}
-                    className={`-mb-px border-b-2 py-2.5 font-mono text-xs transition-colors cursor-pointer ${
-                      activeClient === idx
-                        ? "border-te-ink font-semibold text-te-ink"
-                        : "border-transparent font-medium text-te-muted hover:text-te-ink"
-                    }`}
-                  >
+          <Tabs
+            value={currentClient.id}
+            onValueChange={(next) => {
+              if (next) setActiveClientId(next);
+            }}
+          >
+            <div className="overflow-hidden rounded-[6px] border border-te-ink/14 bg-white">
+              <TabsList variant="underline" className="flex-wrap gap-5 border-b border-te-ink/10 bg-white px-4">
+                {copy.setup.clients.map((cl) => (
+                  <TabsTab key={cl.id} value={cl.id} variant="underline" className="py-2.5 text-xs">
                     {cl.label}
-                  </button>
+                  </TabsTab>
                 ))}
-              </div>
+              </TabsList>
 
-              <div className="flex items-start justify-between gap-4 bg-[#f7f6f2] px-4 py-4 sm:px-5">
-                {currentClient.id === "agent-prompt" ? (
-                  <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-[13.5px] leading-7 text-te-ink select-all">
-                    {currentClient.code}
-                  </p>
-                ) : (
-                  <pre className="min-w-0 flex-1 whitespace-pre-wrap break-words font-mono text-[13px] leading-6 text-te-ink select-all">
-                    <code>{currentClient.code}</code>
-                  </pre>
-                )}
+              {copy.setup.clients.map((cl) => (
+                <TabsPanel key={cl.id} value={cl.id}>
+                  <div className="flex items-start justify-between gap-4 bg-[#f7f6f2] px-4 py-4 sm:px-5">
+                    {cl.id === "agent-prompt" ? (
+                      <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-[13.5px] leading-7 text-te-ink select-all">
+                        {cl.code}
+                      </p>
+                    ) : (
+                      <pre className="min-w-0 flex-1 whitespace-pre-wrap break-words font-mono text-[13px] leading-6 text-te-ink select-all">
+                        <code>{cl.code}</code>
+                      </pre>
+                    )}
 
-                <button
-                  type="button"
-                  onClick={() => void handleCopy()}
-                  aria-label={copied ? copy.setup.copied : copy.setup.copy}
-                  title={copied ? copy.setup.copied : copy.setup.copy}
-                  className="mt-0.5 shrink-0 rounded-[4px] p-1.5 text-te-muted transition-colors hover:bg-te-ink/6 hover:text-te-ink cursor-pointer"
-                >
-                  {copied ? <CheckIcon className="size-4 text-good" /> : <CopyIcon className="size-4" />}
-                </button>
-              </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => void handleCopy()}
+                      aria-label={copied ? copy.setup.copied : copy.setup.copy}
+                      title={copied ? copy.setup.copied : copy.setup.copy}
+                      className="mt-0.5 shrink-0 text-te-muted"
+                    >
+                      {copied ? <CheckIcon className="size-4 text-good" /> : <CopyIcon className="size-4" />}
+                    </Button>
+                  </div>
+                </TabsPanel>
+              ))}
             </div>
 
-            <div className="mt-3 flex items-start gap-2.5 rounded-[4px] border border-dashed border-te-ink/18 bg-white/80 px-4 py-3 text-xs leading-relaxed text-te-ink-2">
+            <div className="mt-3 flex items-start gap-2.5 rounded-[6px] border border-dashed border-te-ink/18 bg-white/80 px-4 py-3 text-xs leading-relaxed text-te-ink-2">
               <InfoIcon className="mt-0.5 size-4 shrink-0 text-te-blue" />
               <span>{currentClient.note}</span>
             </div>
-          </div>
+          </Tabs>
         </section>
       </main>
 

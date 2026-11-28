@@ -2,7 +2,9 @@
 
 import { KeyboardIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Ep133Screen, type Ep133ScreenHandle } from "@/components/Ep133Screen";
+import { Ep133Screen, type Ep133ScreenHandle } from "@ep133/hardware/screen";
+import { Button } from "@ep133/ui/button";
+import { Toggle } from "@ep133/ui/toggle";
 import { getDemoSynth } from "@/lib/browser-synth";
 import type { Locale } from "@/lib/content";
 import { DEMO_PRESETS, demoBus } from "@/lib/demo-studio";
@@ -18,7 +20,7 @@ import {
   type PadKey,
   padToNote,
   ROW_LABELS,
-} from "@/lib/ep133-device";
+} from "@ep133/core/device";
 import { webMidiManager } from "@/lib/web-midi";
 
 const GRILLE_DOTS = Array.from({ length: 96 }, (_, i) => `g${i + 1}`);
@@ -498,6 +500,7 @@ export function HeroEp133Unit({
           recordActive={recordArmed}
           fxActive={fxActive}
           shiftActive={shiftLatched}
+          defaultStatus="ready · click any pad"
         />
 
         {/* 7-column molded lower deck */}
@@ -1025,40 +1028,35 @@ export function HeroEp133Unit({
             </span>
           ) : null}
 
-          <button
-            type="button"
-            aria-pressed={keyboardPads}
-            onClick={() => setKeyboardPads((v) => !v)}
-            className={`ml-auto inline-flex items-center gap-1 rounded-[5px] border px-2 py-0.5 text-[10px] font-bold transition-colors cursor-pointer ${
-              keyboardPads
-                ? "border-te-ink/25 bg-te-orange text-te-ink"
-                : "border-te-ink/15 bg-paper text-te-ink-2 hover:border-te-ink/30 hover:text-te-ink"
-            }`}
+          <Toggle
+            pressed={keyboardPads}
+            onPressedChange={setKeyboardPads}
+            variant="accent"
+            size="2xs"
+            className="ml-auto bg-paper text-[10px] font-bold text-te-ink-2 hover:text-te-ink"
           >
             <KeyboardIcon className="size-3" />
             {keyboardPads ? "123 / QWE / ASD / ZXC" : locale === "zh-CN" ? "键盘打鼓" : "QWERTY Pads"}
-          </button>
+          </Toggle>
         </div>
 
         {/* Preset Switcher Pills */}
         {!hidePresetPills ? (
           <div className="flex flex-wrap items-center gap-1.5">
             {DEMO_PRESETS.filter((p) => ["tetris", "turkish", "canon", "boombap"].includes(p.id)).map((p) => (
-              <button
+              <Button
                 key={p.id}
                 type="button"
+                variant={presetId === p.id ? "dark" : "default"}
+                size="xs"
                 onClick={() => {
                   onSelectPreset(p.id);
                   flashScreen(String(p.bpm), `${p.label} loaded`);
                 }}
-                className={`rounded-[5px] border px-2.5 py-1 font-mono text-[10px] font-bold cursor-pointer transition-colors ${
-                  presetId === p.id
-                    ? "border-te-ink/25 bg-te-ink text-paper"
-                    : "border-te-ink/15 bg-paper text-te-ink-2 hover:bg-white hover:text-te-ink"
-                }`}
+                className="text-[10px] shadow-none"
               >
                 {p.label}
-              </button>
+              </Button>
             ))}
           </div>
         ) : null}

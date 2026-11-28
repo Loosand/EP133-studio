@@ -3,10 +3,16 @@
 import { PlayIcon, PlusIcon, SaveIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { trackRoleColor } from "@/components/studio/StudioMixerPanel";
+import { Button } from "@ep133/ui/button";
+import { Input } from "@ep133/ui/input";
+import { SegmentedControl, SegmentedControlItem } from "@ep133/ui/segmented-control";
+import { SelectField } from "@ep133/ui/select";
+import { Slider } from "@ep133/ui/slider";
+import { Toggle } from "@ep133/ui/toggle";
 import { getDemoSynth } from "@/lib/browser-synth";
 import type { Locale } from "@/lib/content";
 import { demoBus, type DemoTrack, velocityFromSymbol } from "@/lib/demo-studio";
-import { noteName } from "@/lib/ep133-device";
+import { noteName } from "@ep133/core/device";
 import { webMidiManager } from "@/lib/web-midi";
 
 const BRUSHES = [
@@ -172,174 +178,147 @@ export function StudioBeatPanel({
       {/* Slim Workspace Toolbar */}
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-te-ink/10 bg-white px-4 py-2">
         <div className="flex flex-wrap items-center gap-2">
-          {/* Beat vs Song Canvas Switch */}
-          <div className="flex items-center gap-0.5 rounded-[5px] border border-te-ink/12 bg-paper-2 p-0.5 font-mono text-[10.5px] font-bold">
-            <button
-              type="button"
-              onClick={() => onChangeCanvasMode("beat")}
-              className={`rounded-[3px] px-2.5 py-0.5 cursor-pointer ${
-                canvasMode === "beat" ? "bg-te-ink text-paper" : "text-te-ink-2 hover:text-te-ink"
-              }`}
-            >
-              {locale === "zh-CN" ? "步进音序" : "Sequencer"}
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeCanvasMode("song")}
-              className={`rounded-[3px] px-2.5 py-0.5 cursor-pointer ${
-                canvasMode === "song" ? "bg-te-ink text-paper" : "text-te-ink-2 hover:text-te-ink"
-              }`}
-            >
-              {locale === "zh-CN" ? "段落编曲" : "Arranger"}
-            </button>
-          </div>
+          <SegmentedControl
+            value={canvasMode}
+            onValueChange={(v) => {
+              if (v === "beat" || v === "song") onChangeCanvasMode(v);
+            }}
+          >
+            <SegmentedControlItem value="beat">{locale === "zh-CN" ? "步进音序" : "Sequencer"}</SegmentedControlItem>
+            <SegmentedControlItem value="song">{locale === "zh-CN" ? "段落编曲" : "Arranger"}</SegmentedControlItem>
+          </SegmentedControl>
 
-          <input
+          <Input
+            variant="subtle"
             type="text"
             value={patternName}
             onChange={(e) => onChangePatternName(e.currentTarget.value)}
             aria-label="Pattern Name"
-            className="w-40 rounded-[5px] border border-te-ink/16 bg-[#faf9f6] px-2.5 py-1 font-mono text-xs font-bold text-te-ink focus:outline-2 focus:outline-te-orange"
+            className="w-40"
           />
 
-          <button
+          <Button
             type="button"
+            variant="subtle"
+            size="sm"
             onClick={() => {
               onSaveToLibrary();
               setSavedFlash(true);
               window.setTimeout(() => setSavedFlash(false), 1200);
             }}
-            className="inline-flex items-center gap-1 rounded-[5px] border border-te-ink/16 bg-paper-2 px-2.5 py-1 font-mono text-[10.5px] font-bold text-te-ink hover:bg-te-orange hover:border-te-orange/50 transition-colors cursor-pointer"
+            className="text-[10.5px] font-bold hover:border-te-orange/50 hover:bg-te-orange"
           >
             <SaveIcon className="size-3" />
             <span>{savedFlash ? (locale === "zh-CN" ? "已存入曲库" : "Saved") : locale === "zh-CN" ? "存至曲库" : "Save"}</span>
-          </button>
+          </Button>
 
-          <div className="inline-flex items-center gap-0.5 rounded-[5px] border border-te-ink/12 bg-paper-2 p-0.5 font-mono text-[10px] font-bold">
-            {([1, 2, 4] as const).map((b) => (
-              <button
-                key={b}
-                type="button"
-                onClick={() => onChangeBars(b)}
-                className={`rounded-[3px] px-1.5 py-0.5 cursor-pointer ${
-                  bars === b ? "bg-te-ink text-paper" : "text-te-ink-2 hover:text-te-ink"
-                }`}
-              >
+          <SegmentedControl
+            size="xs"
+            value={String(bars)}
+            onValueChange={(v) => {
+              if (v === "1" || v === "2" || v === "4") onChangeBars(Number(v) as 1 | 2 | 4);
+            }}
+          >
+            {(["1", "2", "4"] as const).map((b) => (
+              <SegmentedControlItem key={b} value={b}>
                 {b}B
-              </button>
+              </SegmentedControlItem>
             ))}
-          </div>
+          </SegmentedControl>
 
-          <label className="hidden xl:inline-flex items-center gap-1.5 text-xs">
+          <div className="hidden xl:inline-flex items-center gap-2 text-xs">
             <span className="font-mono text-[10px] font-semibold text-te-muted">SWING</span>
-            <input
-              type="range"
+            <Slider
               min={50}
               max={75}
               value={Math.round(swing)}
-              onChange={(e) => onChangeSwing(Number(e.currentTarget.value))}
-              className="w-16 accent-te-orange cursor-pointer"
+              onValueChange={onChangeSwing}
+              aria-label="Swing"
+              className="w-20"
             />
             <span className="font-num text-[11px] font-bold text-te-ink">{Math.round(swing)}%</span>
-          </label>
+          </div>
         </div>
 
-        {/* Right: Cycle Bar Pages + Brushes + Quick Add Track */}
+        {/* Right: Bar Pages + Follow + Brushes + Add Track */}
         <div className="flex flex-wrap items-center gap-2">
           {bars > 1 ? (
-            <div className="flex items-center gap-0.5 rounded-[5px] border border-te-ink/12 bg-paper-2 p-0.5 font-mono text-[10.5px] font-bold">
+            <SegmentedControl
+              variant="paper"
+              value={String(viewBar)}
+              onValueChange={(v) => {
+                if (!v) return;
+                if (v === "all") setViewBar("all");
+                else {
+                  setFollowBar(false);
+                  setViewBar(Number(v));
+                }
+              }}
+            >
               {Array.from({ length: bars }, (_, bIdx) => {
-                const isSelected = viewBar === bIdx;
                 const isPlayingBar = playing && activeBar === bIdx;
                 return (
-                  <button
-                    key={`bar-tab-${bIdx + 1}`}
-                    type="button"
-                    onClick={() => {
-                      setFollowBar(false);
-                      setViewBar(bIdx);
-                    }}
-                    className={`inline-flex items-center gap-1 rounded-[3px] px-2 py-0.5 transition-colors cursor-pointer ${
-                      isSelected ? "bg-white text-te-ink shadow-[0_1px_1px_rgba(0,0,0,0.06)]" : "text-te-muted hover:text-te-ink"
-                    }`}
-                  >
+                  <SegmentedControlItem key={`bar-tab-${bIdx + 1}`} value={String(bIdx)} className="px-2">
                     {isPlayingBar ? <span className="inline-block size-1.5 rounded-full bg-te-orange" /> : null}
                     <span>B{bIdx + 1}</span>
-                  </button>
+                  </SegmentedControlItem>
                 );
               })}
-              <button
-                type="button"
-                onClick={() => setViewBar("all")}
-                className={`rounded-[3px] px-2 py-0.5 transition-colors cursor-pointer ${
-                  viewBar === "all" ? "bg-white text-te-ink shadow-[0_1px_1px_rgba(0,0,0,0.06)]" : "text-te-muted hover:text-te-ink"
-                }`}
-              >
+              <SegmentedControlItem value="all" className="px-2">
                 ALL
-              </button>
-            </div>
+              </SegmentedControlItem>
+            </SegmentedControl>
           ) : null}
 
           {bars > 1 && viewBar !== "all" ? (
-            <button
-              type="button"
-              aria-pressed={followBar}
-              onClick={() => setFollowBar((v) => !v)}
-              className={`rounded-[5px] border px-2 py-0.5 font-mono text-[10px] font-semibold cursor-pointer ${
-                followBar
-                  ? "border-te-orange/40 bg-te-orange-soft/60 text-te-ink"
-                  : "border-te-ink/12 bg-white text-te-muted hover:text-te-ink"
-              }`}
+            <Toggle
+              pressed={followBar}
+              onPressedChange={setFollowBar}
+              variant="accent-soft"
+              size="xs"
+              className="text-[10px]"
             >
               {locale === "zh-CN" ? "跟随" : "Follow"}
-            </button>
+            </Toggle>
           ) : null}
 
-          <div className="flex items-center gap-0.5 rounded-[5px] border border-te-ink/12 bg-paper-2 p-0.5">
+          <SegmentedControl value={brush} onValueChange={(v) => v && setBrush(v)}>
             {BRUSHES.map((b) => (
-              <button
+              <SegmentedControlItem
                 key={b.symbol}
-                type="button"
+                value={b.symbol}
                 title={locale === "zh-CN" ? b.titleZh : b.titleEn}
-                onClick={() => setBrush(b.symbol)}
-                className={`min-w-6 rounded-[3px] px-1.5 py-0.5 font-mono text-[11px] font-bold cursor-pointer ${
-                  brush === b.symbol ? "bg-te-ink text-paper" : "text-te-ink-2 hover:bg-white hover:text-te-ink"
-                }`}
+                className="min-w-6 px-1.5 text-[11px]"
               >
                 {b.label}
-              </button>
+              </SegmentedControlItem>
             ))}
-          </div>
+          </SegmentedControl>
 
           <div className="flex items-center gap-1">
-            <select
-              value={addChoice}
-              onChange={(e) => setAddChoice(e.currentTarget.value)}
+            <SelectField
               aria-label="Track template"
-              className="rounded-[5px] border border-te-ink/15 bg-white px-2 py-1 font-mono text-[11px] text-te-ink"
-            >
-              {TRACK_TEMPLATES.map((t) => (
-                <option key={t.name} value={t.name}>
-                  + {t.name}
-                </option>
-              ))}
-            </select>
-            <button
+              items={TRACK_TEMPLATES.map((t) => ({ value: t.name, label: `+ ${t.name}` }))}
+              value={addChoice}
+              onValueChange={setAddChoice}
+            />
+            <Button
               type="button"
+              variant="default"
+              size="icon-sm"
               onClick={() => {
                 const found = TRACK_TEMPLATES.find((t) => t.name === addChoice) ?? TRACK_TEMPLATES[0];
                 onAddTrack(found.name, found.pad, found.role, found.note);
               }}
               title={locale === "zh-CN" ? "添加轨道" : "Add Track"}
-              className="inline-flex items-center gap-0.5 rounded-[5px] border border-te-ink/15 bg-white px-2 py-1 font-mono text-[11px] font-bold text-te-ink hover:bg-paper-2 cursor-pointer"
             >
-              <PlusIcon className="size-3" />
-            </button>
+              <PlusIcon className="size-3.5" />
+            </Button>
           </div>
         </div>
       </div>
 
-      {/* Main Multi-Track Timeline Canvas */}
+      {/* Main Multi-Track Timeline Canvas (1:1 Square Step Pads) */}
       <div className="thin-scroll flex-1 min-h-0 overflow-y-auto px-4 py-3.5">
         <div ref={scrollerRef} className="step-grid-wrap thin-scroll">
           <div
@@ -347,7 +326,7 @@ export function StudioBeatPanel({
             data-bars={isPaged ? 1 : bars}
             style={{ "--steps": visibleCount } as React.CSSProperties}
           >
-            {/* Logic-style Timeline Beat Ruler */}
+            {/* Timeline Beat Ruler */}
             <div className="step-grid-row step-grid-header">
               <div className="flex items-center justify-between pr-2 font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-te-muted">
                 <span>
@@ -377,7 +356,7 @@ export function StudioBeatPanel({
               </div>
             </div>
 
-            {/* Color-Coded Track Headers + Spacious Cells */}
+            {/* Color-Coded Track Headers + 1:1 Square Pads */}
             {tracks.map((track, trackIdx) => {
               const isLinked = highlightedPad === track.pad;
               const visibleSlice = track.symbols.slice(startStep, startStep + visibleCount);
@@ -440,35 +419,37 @@ export function StudioBeatPanel({
                       <span className="mr-0.5 hidden sm:inline text-[9px] font-medium text-te-muted">
                         {track.pad}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => onToggleMute(trackIdx)}
-                        className={`rounded-[3px] border px-1 py-0.5 cursor-pointer ${
-                          track.muted ? "border-te-ink bg-te-ink text-paper" : "border-te-ink/15 text-te-muted hover:text-te-ink"
-                        }`}
+                      <Toggle
+                        pressed={Boolean(track.muted)}
+                        onPressedChange={() => onToggleMute(trackIdx)}
+                        variant="dark"
+                        size="2xs"
+                        className="rounded-[3px] px-1 py-0.5"
                         title="Mute"
                       >
                         M
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onToggleSolo(trackIdx)}
-                        className={`rounded-[3px] border px-1 py-0.5 cursor-pointer ${
-                          track.solo ? "border-te-orange bg-te-orange text-te-ink" : "border-te-ink/15 text-te-muted hover:text-te-ink"
-                        }`}
+                      </Toggle>
+                      <Toggle
+                        pressed={Boolean(track.solo)}
+                        onPressedChange={() => onToggleSolo(trackIdx)}
+                        variant="accent"
+                        size="2xs"
+                        className="rounded-[3px] px-1 py-0.5"
                         title="Solo"
                       >
                         S
-                      </button>
+                      </Toggle>
                       {tracks.length > 1 ? (
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="xs"
                           onClick={() => onRemoveTrack(trackIdx)}
-                          className="rounded-[3px] p-0.5 text-te-muted hover:text-te-red cursor-pointer"
+                          className="h-auto rounded-[3px] p-0.5 text-te-muted hover:bg-transparent hover:text-te-red"
                           title="Remove track"
                         >
                           <Trash2Icon className="size-3" />
-                        </button>
+                        </Button>
                       ) : null}
                     </div>
                   </div>

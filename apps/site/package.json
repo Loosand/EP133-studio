@@ -1,5 +1,5 @@
 {
-  "name": "ep133-studio-site",
+  "name": "@ep133/site",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -9,10 +9,18 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@ep133/core": "workspace:*",
+    "@ep133/hardware": "workspace:*",
+    "@ep133/ui": "workspace:*",
+    "@ui-sdk/core": "0.1.0-beta.19",
+    "@ui-sdk/react": "0.1.0-beta.19",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "lucide-react": "^1.0.0",
     "next": "^15.5.0",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "tailwind-merge": "^3.7.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.0",

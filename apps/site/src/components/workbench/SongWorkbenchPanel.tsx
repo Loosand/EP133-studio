@@ -2,6 +2,8 @@
 
 import { PlayIcon, SquareIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { Button, PlainButton } from "@ep133/ui/button";
+import { Panel } from "@ep133/ui/surface";
 import { getDemoSynth } from "@/lib/browser-synth";
 import type { Locale } from "@/lib/content";
 
@@ -107,22 +109,16 @@ export function SongWorkbenchPanel({ locale, bpm, isGuide }: { locale: Locale; b
         </div>
       ) : null}
 
-      <div className="te-panel p-4">
+      <Panel className="p-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-te-ink/10 pb-2.5">
           <div className="flex items-center gap-2">
             <span className="font-mono text-xs font-bold text-te-ink">demo_arrangement</span>
-            <span className="rounded-[2px] bg-paper-2 px-1.5 py-0.5 font-num text-[10px] font-bold text-te-ink-2">
+            <span className="rounded-[3px] bg-paper-2 px-1.5 py-0.5 font-num text-[10px] font-bold text-te-ink-2">
               {totalBars} BARS · 0:{String(totalSec).padStart(2, "0")} @ {Math.round(bpm)} BPM
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setPreviewing((p) => !p)}
-            className={`te-key inline-flex items-center gap-1.5 px-3 py-1 font-mono text-xs font-bold cursor-pointer ${
-              previewing ? "bg-te-ink text-paper" : "bg-te-orange text-te-ink"
-            }`}
-          >
+          <Button type="button" variant={previewing ? "dark" : "primary"} size="sm" onClick={() => setPreviewing((p) => !p)}>
             {previewing ? <SquareIcon className="size-3 fill-current" /> : <PlayIcon className="size-3 fill-current" />}
             {previewing
               ? locale === "zh-CN"
@@ -131,7 +127,7 @@ export function SongWorkbenchPanel({ locale, bpm, isGuide }: { locale: Locale; b
               : locale === "zh-CN"
                 ? "试听 Song 编曲"
                 : "Preview Song"}
-          </button>
+          </Button>
         </div>
 
         {/* Multi-lane column grid */}
@@ -145,20 +141,20 @@ export function SongWorkbenchPanel({ locale, bpm, isGuide }: { locale: Locale; b
               {sections.map((sec, sIdx) => (
                 <div
                   key={sec.id}
-                  className={`flex items-center justify-between rounded-[3px] border px-2 py-1 font-mono text-[10.5px] font-bold transition-colors ${
+                  className={`flex items-center justify-between rounded-[4px] border px-2 py-1 font-mono text-[10.5px] font-bold transition-colors ${
                     activeCol === sIdx
                       ? "border-te-orange bg-te-orange text-te-ink"
-                      : "border-te-ink/40 bg-paper-2 text-te-ink"
+                      : "border-te-ink/20 bg-paper-2 text-te-ink"
                   }`}
                 >
                   <span className="truncate">{sec.name}</span>
-                  <button
+                  <PlainButton
                     type="button"
                     onClick={() => cycleRepeat(sIdx)}
-                    className="rounded-[2px] border border-te-ink/50 bg-paper px-1 font-num text-[9.5px] hover:bg-white cursor-pointer"
+                    className="rounded-[3px] border border-te-ink/30 bg-paper px-1 font-num text-[9.5px] hover:bg-white cursor-pointer"
                   >
                     ×{sec.repeat}
-                  </button>
+                  </PlainButton>
                 </div>
               ))}
             </div>
@@ -173,20 +169,20 @@ export function SongWorkbenchPanel({ locale, bpm, isGuide }: { locale: Locale; b
                 {sections.map((sec, sIdx) => {
                   const on = Boolean(sec.active[lane.id]);
                   return (
-                    <button
+                    <PlainButton
                       key={`${lane.id}-${sec.id}`}
                       type="button"
                       onClick={() => toggleCell(sIdx, lane.id)}
                       aria-pressed={on}
-                      className={`h-9 rounded-[3px] border transition-all cursor-pointer flex items-center justify-center font-mono text-[10px] font-bold ${
+                      className={`h-9 rounded-[4px] border transition-all cursor-pointer flex items-center justify-center font-mono text-[10px] font-bold ${
                         on
-                          ? "border-te-ink text-paper shadow-te-key"
-                          : "border-paper-3 bg-paper-2/60 text-te-muted hover:border-te-ink/50"
+                          ? "border-te-ink/35 text-paper shadow-[var(--shadow-te-key)]"
+                          : "border-paper-3 bg-paper-2/60 text-te-muted hover:border-te-ink/35"
                       }`}
                       style={on ? { backgroundColor: lane.color } : undefined}
                     >
                       {on ? `×${sec.repeat}` : "·"}
-                    </button>
+                    </PlainButton>
                   );
                 })}
               </div>
@@ -195,13 +191,13 @@ export function SongWorkbenchPanel({ locale, bpm, isGuide }: { locale: Locale; b
         </div>
 
         {/* Synchronized Song Notation Output */}
-        <div className="mt-3 rounded-[3px] border border-te-ink bg-[#151516] px-3 py-2 font-mono text-[11px] text-paper">
+        <div className="mt-3 rounded-[5px] border border-te-ink bg-[#151516] px-3 py-2 font-mono text-[11px] text-paper">
           <div className="text-[9px] font-bold uppercase tracking-[0.08em] text-te-orange">
             {locale === "zh-CN" ? "实时 MCP save_song 编曲表达式" : "LIVE MCP save_song EXPRESSION"}
           </div>
           <div className="mt-1 break-all leading-relaxed text-white/90">{expression}</div>
         </div>
-      </div>
+      </Panel>
     </div>
   );
 }

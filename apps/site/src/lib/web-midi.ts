@@ -1,5 +1,5 @@
 import { demoBus } from "@/lib/demo-studio";
-import { noteToPad } from "@/lib/ep133-device";
+import { noteToPad } from "@ep133/core/device";
 
 export interface MidiPortInfo {
   id: string;

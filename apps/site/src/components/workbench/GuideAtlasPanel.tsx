@@ -1,8 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { SegmentedControl, SegmentedControlItem } from "@ep133/ui/segmented-control";
+import { Panel } from "@ep133/ui/surface";
 import type { Locale } from "@/lib/content";
-import { SCREEN_LAYERS, type ScreenLayerId } from "@/lib/ep133-screen-data";
+import { SCREEN_LAYERS, type ScreenLayerId } from "@ep133/hardware/screen-data";
 
 type Cat = "all" | "mode" | "group" | "transport" | "io";
 
@@ -186,7 +188,7 @@ export function GuideAtlasPanel({ locale }: { locale: Locale }) {
   return (
     <div className="space-y-3">
       {/* Live Authentic 890x251 Official SVG Display */}
-      <div className="overflow-hidden rounded-[8px] border border-te-ink/20 bg-black shadow-te-sm">
+      <div className="overflow-hidden rounded-[8px] border border-te-ink/20 bg-black shadow-[var(--shadow-te-sm)]">
         <svg viewBox="0 0 890 251" role="img" aria-label="EP-133 Super Segment Interactive Atlas" className="block h-auto w-full">
           <rect width="890" height="251" fill="#000000" />
           <rect x="331" y="47" width="144" height="73" rx="5" fill="#0b0b0b" stroke="#1b1a19" strokeWidth="1" />
@@ -212,12 +214,18 @@ export function GuideAtlasPanel({ locale }: { locale: Locale }) {
       </div>
 
       {/* Category Filter + Icon Chips */}
-      <div className="te-panel p-4 space-y-3">
+      <Panel className="space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-te-ink/10 pb-2">
           <span className="font-mono text-[10.5px] font-bold uppercase tracking-[0.06em] text-te-ink">
             {locale === "zh-CN" ? "官方 Super Segment 屏幕图鉴" : "Official Super Segment Icon Atlas"}
           </span>
-          <div className="flex flex-wrap gap-1 font-mono text-[10px] font-bold">
+          <SegmentedControl
+            size="xs"
+            value={cat}
+            onValueChange={(v) => {
+              if (v) setCat(v as Cat);
+            }}
+          >
             {(
               [
                 ["all", locale === "zh-CN" ? "全部" : "All"],
@@ -227,20 +235,11 @@ export function GuideAtlasPanel({ locale }: { locale: Locale }) {
                 ["io", locale === "zh-CN" ? "调制/接口" : "Mod & IO"],
               ] as const
             ).map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setCat(k)}
-                className={`rounded-[4px] border px-2 py-0.5 cursor-pointer ${
-                  cat === k
-                    ? "border-te-ink/25 bg-te-ink text-paper"
-                    : "border-te-ink/12 bg-paper-2 text-te-ink-2 hover:bg-white"
-                }`}
-              >
+              <SegmentedControlItem key={k} value={k}>
                 {label}
-              </button>
+              </SegmentedControlItem>
             ))}
-          </div>
+          </SegmentedControl>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
@@ -254,7 +253,7 @@ export function GuideAtlasPanel({ locale }: { locale: Locale }) {
                 onMouseEnter={() => setSelectedId(item.id)}
                 className={`rounded-[5px] border px-2.5 py-1 font-mono text-[10.5px] font-bold transition-colors cursor-pointer ${
                   active
-                    ? "border-te-ink/25 bg-te-orange text-te-ink shadow-te-key"
+                    ? "border-te-ink/25 bg-te-orange text-te-ink shadow-[0_1.5px_0_rgba(35,31,32,0.24)]"
                     : "border-te-ink/12 bg-paper-2 text-te-ink-2 hover:border-te-ink/25 hover:bg-white"
                 }`}
               >
@@ -270,7 +269,7 @@ export function GuideAtlasPanel({ locale }: { locale: Locale }) {
             <strong className="font-mono text-sm text-te-ink">
               {locale === "zh-CN" ? activeDoc.nameZh : activeDoc.nameEn}
             </strong>
-            <code className="rounded-[2px] border border-te-ink/30 bg-white px-2 py-0.5 font-mono text-[10px] font-bold text-te-orange">
+            <code className="rounded-[3px] border border-te-ink/25 bg-white px-2 py-0.5 font-mono text-[10px] font-bold text-te-orange">
               {activeDoc.combo}
             </code>
           </div>
@@ -278,7 +277,7 @@ export function GuideAtlasPanel({ locale }: { locale: Locale }) {
             {locale === "zh-CN" ? activeDoc.descZh : activeDoc.descEn}
           </p>
         </div>
-      </div>
+      </Panel>
     </div>
   );
 }

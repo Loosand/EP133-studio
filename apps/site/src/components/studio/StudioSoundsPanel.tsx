@@ -2,11 +2,15 @@
 
 import { CheckIcon, Code2Icon, PlayIcon, RotateCcwIcon, ShuffleIcon, UploadIcon } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
+import { Button } from "@ep133/ui/button";
+import { SegmentedControl, SegmentedControlItem } from "@ep133/ui/segmented-control";
+import { Slider } from "@ep133/ui/slider";
+import { Panel } from "@ep133/ui/surface";
 import { generateWebAudioSfxSnippet } from "@/lib/audio-export";
 import { type CustomSynthEngine, getDemoSynth } from "@/lib/browser-synth";
 import type { Locale } from "@/lib/content";
 import { demoBus } from "@/lib/demo-studio";
-import { DEFAULT_PAD_KIT, PAD_ROWS } from "@/lib/ep133-device";
+import { DEFAULT_PAD_KIT, PAD_ROWS } from "@ep133/core/device";
 
 const ENGINES: readonly CustomSynthEngine[] = ["Analog", "FM", "Noise", "Pluck"];
 
@@ -116,19 +120,15 @@ export function StudioSoundsPanel({ locale, isGuide }: { locale: Locale; isGuide
 
       <div className="grid gap-3 lg:grid-cols-12">
         {/* Left: Custom WAV Drag-and-Drop Pad Bank */}
-        <div className="te-panel p-3.5 lg:col-span-5 space-y-2.5">
+        <Panel className="space-y-2.5 p-3.5 lg:col-span-5">
           <div className="flex items-center justify-between border-b border-te-ink/10 pb-2">
             <span className="font-mono text-[10.5px] font-bold uppercase text-te-ink">
               {locale === "zh-CN" ? "Group A 打击垫（支持拖放 WAV）" : "Group A Pads (Drop WAV/MP3)"}
             </span>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1 rounded-[5px] border border-te-ink/15 bg-paper-2 px-2 py-0.5 font-mono text-[10px] font-bold text-te-ink hover:bg-white cursor-pointer"
-            >
+            <Button type="button" variant="subtle" size="xs" onClick={() => fileInputRef.current?.click()}>
               <UploadIcon className="size-3 text-te-orange" />
               {locale === "zh-CN" ? "上传样本" : "Load WAV"}
-            </button>
+            </Button>
             <input
               ref={fileInputRef}
               type="file"
@@ -180,7 +180,7 @@ export function StudioSoundsPanel({ locale, isGuide }: { locale: Locale; isGuide
                   }}
                   className={`relative rounded-[5px] border p-2 text-left transition-colors cursor-pointer ${
                     isSel
-                      ? "border-te-ink/30 bg-te-orange text-te-ink shadow-te-key"
+                      ? "border-te-ink/30 bg-te-orange text-te-ink shadow-[0_1.5px_0_rgba(35,31,32,0.24)]"
                       : "border-te-ink/12 bg-paper-2/70 text-te-ink hover:border-te-ink/30 hover:bg-white"
                   }`}
                 >
@@ -211,10 +211,10 @@ export function StudioSoundsPanel({ locale, isGuide }: { locale: Locale; isGuide
               );
             })}
           </div>
-        </div>
+        </Panel>
 
         {/* Right: Game Dev SFX & 46.875 kHz Synth Lab */}
-        <div className="te-panel p-3.5 lg:col-span-7 space-y-2.5">
+        <Panel className="space-y-2.5 p-3.5 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-te-ink/10 pb-2">
             <div>
               <div className="font-mono text-[10.5px] font-bold uppercase text-te-ink">
@@ -226,11 +226,7 @@ export function StudioSoundsPanel({ locale, isGuide }: { locale: Locale; isGuide
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => void handleCopySnippet()}
-                className="te-key inline-flex items-center gap-1 bg-te-ink px-2.5 py-1 font-mono text-[10.5px] font-bold text-paper cursor-pointer"
-              >
+              <Button type="button" variant="dark" size="xs" onClick={() => void handleCopySnippet()}>
                 {copiedCode ? <CheckIcon className="size-3 text-good" /> : <Code2Icon className="size-3 text-te-orange" />}
                 {copiedCode
                   ? locale === "zh-CN"
@@ -239,10 +235,12 @@ export function StudioSoundsPanel({ locale, isGuide }: { locale: Locale; isGuide
                   : locale === "zh-CN"
                     ? "复制 WebAudio JS"
                     : "Copy WebAudio JS"}
-              </button>
+              </Button>
 
-              <button
+              <Button
                 type="button"
+                variant="subtle"
+                size="xs"
                 onClick={() => {
                   const pick = ENGINES[Math.floor(Math.random() * ENGINES.length)] ?? "Analog";
                   const np = Math.round(55 + Math.random() * 560);
@@ -256,20 +254,15 @@ export function StudioSoundsPanel({ locale, isGuide }: { locale: Locale; isGuide
                   setDrive(ndrv);
                   auditionCustom({ engine: pick, pitchHz: np, decay: nd, cutoff: nc, drive: ndrv });
                 }}
-                className="te-key inline-flex items-center gap-1 bg-paper-2 px-2 py-1 font-mono text-[10.5px] font-bold text-te-ink hover:bg-white cursor-pointer"
               >
                 <ShuffleIcon className="size-3 text-te-orange" />
                 Vary
-              </button>
+              </Button>
 
-              <button
-                type="button"
-                onClick={() => auditionCustom()}
-                className="te-key inline-flex items-center gap-1 bg-te-orange px-2.5 py-1 font-mono text-[10.5px] font-bold text-te-ink cursor-pointer"
-              >
+              <Button type="button" variant="primary" size="xs" onClick={() => auditionCustom()}>
                 <PlayIcon className="size-3 fill-current" />
                 {locale === "zh-CN" ? "试听" : "Audition"}
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -279,9 +272,11 @@ export function StudioSoundsPanel({ locale, isGuide }: { locale: Locale; isGuide
               {locale === "zh-CN" ? "游戏 SFX：" : "SFX:"}
             </span>
             {GAME_SFX_PRESETS.map((p) => (
-              <button
+              <Button
                 key={p.id}
                 type="button"
+                variant="subtle"
+                size="xs"
                 onClick={() => {
                   setEngine(p.engine);
                   setPitchHz(p.pitchHz);
@@ -291,10 +286,10 @@ export function StudioSoundsPanel({ locale, isGuide }: { locale: Locale; isGuide
                   if (p.quickRole) getDemoSynth().trigger(p.quickRole, 118, 72);
                   else auditionCustom(p);
                 }}
-                className="rounded-[2px] border border-te-ink/40 bg-paper-2 px-2 py-0.5 font-mono text-[10px] font-bold text-te-ink hover:border-te-ink hover:bg-white cursor-pointer"
+                className="h-auto rounded-[4px] border-te-ink/25 px-2 py-0.5 text-[10px]"
               >
                 {locale === "zh-CN" ? p.zh : p.en}
-              </button>
+              </Button>
             ))}
           </div>
 
@@ -307,58 +302,54 @@ export function StudioSoundsPanel({ locale, isGuide }: { locale: Locale; isGuide
             </svg>
           </div>
 
-          {/* Engine + 4 Sliders */}
-          <div className="flex flex-wrap gap-1.5">
+          {/* Engine Selector + 4 Sliders */}
+          <SegmentedControl
+            value={engine}
+            onValueChange={(v) => {
+              if (!v) return;
+              const eng = v as CustomSynthEngine;
+              setEngine(eng);
+              auditionCustom({ engine: eng });
+            }}
+          >
             {ENGINES.map((eng) => (
-              <button
-                key={eng}
-                type="button"
-                onClick={() => {
-                  setEngine(eng);
-                  auditionCustom({ engine: eng });
-                }}
-                className={`rounded-[5px] border px-2.5 py-0.5 font-mono text-[10.5px] font-bold cursor-pointer ${
-                  engine === eng
-                    ? "border-te-ink/25 bg-te-ink text-paper"
-                    : "border-te-ink/15 bg-paper-2 text-te-ink-2 hover:bg-white"
-                }`}
-              >
+              <SegmentedControlItem key={eng} value={eng}>
                 {eng}
-              </button>
+              </SegmentedControlItem>
             ))}
-          </div>
+          </SegmentedControl>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="space-y-1 text-xs">
+            <div className="space-y-0.5 text-xs">
               <div className="flex justify-between font-mono text-[10px] font-bold">
                 <span className="text-te-muted">PITCH HZ</span>
                 <span>{pitchHz} Hz</span>
               </div>
-              <input type="range" min={45} max={960} value={pitchHz} onChange={(e) => setPitchHz(Number(e.currentTarget.value))} className="w-full accent-te-orange cursor-pointer" />
-            </label>
-            <label className="space-y-1 text-xs">
+              <Slider min={45} max={960} value={pitchHz} onValueChange={setPitchHz} aria-label="Pitch Hz" />
+            </div>
+            <div className="space-y-0.5 text-xs">
               <div className="flex justify-between font-mono text-[10px] font-bold">
                 <span className="text-te-muted">DECAY</span>
                 <span>{Math.round(decay * 1000)} ms</span>
               </div>
-              <input type="range" min={0.04} max={0.8} step={0.01} value={decay} onChange={(e) => setDecay(Number(e.currentTarget.value))} className="w-full accent-te-orange cursor-pointer" />
-            </label>
-            <label className="space-y-1 text-xs">
+              <Slider min={0.04} max={0.8} step={0.01} value={decay} onValueChange={setDecay} aria-label="Decay" />
+            </div>
+            <div className="space-y-0.5 text-xs">
               <div className="flex justify-between font-mono text-[10px] font-bold">
                 <span className="text-te-muted">LPF CUTOFF</span>
                 <span>{cutoff} Hz</span>
               </div>
-              <input type="range" min={250} max={8000} step={50} value={cutoff} onChange={(e) => setCutoff(Number(e.currentTarget.value))} className="w-full accent-te-orange cursor-pointer" />
-            </label>
-            <label className="space-y-1 text-xs">
+              <Slider min={250} max={8000} step={50} value={cutoff} onValueChange={setCutoff} aria-label="LPF Cutoff" />
+            </div>
+            <div className="space-y-0.5 text-xs">
               <div className="flex justify-between font-mono text-[10px] font-bold">
                 <span className="text-te-muted">DRIVE</span>
                 <span>{Math.round(drive * 100)}%</span>
               </div>
-              <input type="range" min={0} max={1} step={0.05} value={drive} onChange={(e) => setDrive(Number(e.currentTarget.value))} className="w-full accent-te-orange cursor-pointer" />
-            </label>
+              <Slider min={0} max={1} step={0.05} value={drive} onValueChange={setDrive} aria-label="Drive" />
+            </div>
           </div>
-        </div>
+        </Panel>
       </div>
     </div>
   );

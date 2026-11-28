@@ -2,6 +2,8 @@
 
 import { PlayIcon, SlidersHorizontalIcon } from "lucide-react";
 import { memo, useEffect, useRef, useState } from "react";
+import { Slider } from "@ep133/ui/slider";
+import { Toggle } from "@ep133/ui/toggle";
 import { getDemoSynth } from "@/lib/browser-synth";
 import type { Locale } from "@/lib/content";
 import { demoBus, type DemoTrack, velocityFromSymbol } from "@/lib/demo-studio";
@@ -100,7 +102,7 @@ export const StudioMixerPanel = memo(function StudioMixerPanel({
   const anySolo = tracks.some((t) => t.solo);
 
   return (
-    <div className="flex h-full items-stretch justify-between overflow-x-auto thin-scroll bg-[#f7f6f1] px-4 py-2.5 gap-3">
+    <div className="flex h-full items-stretch justify-between gap-3 overflow-x-auto thin-scroll bg-[#f7f6f1] px-4 py-2.5">
       {/* Left: Channel Strips */}
       <div className="flex items-stretch gap-2">
         {tracks.map((tr, idx) => {
@@ -152,22 +154,20 @@ export const StudioMixerPanel = memo(function StudioMixerPanel({
                 </button>
               </div>
 
-              {/* Vertical Fader + Peak Meter */}
+              {/* Native Vertical @ui-sdk Slider Fader + Peak Meter */}
               <div className="my-1.5 flex flex-1 items-center justify-center gap-2 min-h-[96px]">
-                <div className="relative flex h-24 w-6 items-center justify-center">
-                  <input
-                    type="range"
-                    min={0}
-                    max={120}
-                    value={gainPct}
-                    aria-label={`${tr.name} gain`}
-                    onChange={(e) => onUpdateTrackGain(idx, Number(e.currentTarget.value) / 100)}
-                    className="w-24 -rotate-90 accent-te-ink cursor-pointer"
-                  />
-                </div>
+                <Slider
+                  orientation="vertical"
+                  accent="ink"
+                  min={0}
+                  max={120}
+                  value={gainPct}
+                  aria-label={`${tr.name} gain`}
+                  onValueChange={(v) => onUpdateTrackGain(idx, v / 100)}
+                  className="h-24"
+                />
 
-                {/* Live Peak LED Bar */}
-                <div className="relative h-24 w-2 overflow-hidden rounded-full bg-paper-2 border border-te-ink/10">
+                <div className="relative h-24 w-2 overflow-hidden rounded-full border border-te-ink/10 bg-paper-2">
                   <div
                     ref={(el) => {
                       meterBarRefs.current[tr.id] = el;
@@ -184,24 +184,24 @@ export const StudioMixerPanel = memo(function StudioMixerPanel({
               {/* Bottom Controls: M / S + Gain Readout */}
               <div className="space-y-1 border-t border-te-ink/8 pt-1.5">
                 <div className="flex items-center justify-between gap-1 font-mono text-[9.5px] font-bold">
-                  <button
-                    type="button"
-                    onClick={() => onToggleMute(idx)}
-                    className={`flex-1 rounded-[3px] border py-0.5 cursor-pointer ${
-                      tr.muted ? "border-te-ink bg-te-ink text-paper" : "border-te-ink/15 text-te-muted hover:text-te-ink"
-                    }`}
+                  <Toggle
+                    pressed={Boolean(tr.muted)}
+                    onPressedChange={() => onToggleMute(idx)}
+                    variant="dark"
+                    size="2xs"
+                    className="flex-1 rounded-[3px]"
                   >
                     M
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onToggleSolo(idx)}
-                    className={`flex-1 rounded-[3px] border py-0.5 cursor-pointer ${
-                      tr.solo ? "border-te-orange bg-te-orange text-te-ink" : "border-te-ink/15 text-te-muted hover:text-te-ink"
-                    }`}
+                  </Toggle>
+                  <Toggle
+                    pressed={Boolean(tr.solo)}
+                    onPressedChange={() => onToggleSolo(idx)}
+                    variant="accent"
+                    size="2xs"
+                    className="flex-1 rounded-[3px]"
                   >
                     S
-                  </button>
+                  </Toggle>
                 </div>
                 <div className="text-center font-num text-[10px] font-bold text-te-ink-2">
                   {gainPct}%
@@ -212,7 +212,7 @@ export const StudioMixerPanel = memo(function StudioMixerPanel({
         })}
       </div>
 
-      {/* Right: Sticky Master Out Bus */}
+      {/* Right: Master Out Bus */}
       <div className="flex w-[196px] shrink-0 flex-col justify-between rounded-[6px] border border-te-ink/15 bg-white p-3">
         <div className="flex items-center gap-1.5 border-b border-te-ink/10 pb-1.5 font-mono text-[10.5px] font-bold uppercase text-te-ink">
           <SlidersHorizontalIcon className="size-3.5 text-te-orange" />
@@ -220,64 +220,56 @@ export const StudioMixerPanel = memo(function StudioMixerPanel({
         </div>
 
         <div className="space-y-2.5 py-1 text-xs">
-          <label className="block space-y-1">
+          <div className="space-y-0.5">
             <div className="flex justify-between font-mono text-[10px] font-semibold">
               <span className="text-te-muted">VOLUME</span>
               <span className="font-num font-bold text-te-ink">{masterVol}%</span>
             </div>
-            <input
-              type="range"
+            <Slider
               min={0}
               max={100}
               value={masterVol}
-              onChange={(e) => {
-                const v = Number(e.currentTarget.value);
+              aria-label="Master Volume"
+              onValueChange={(v) => {
                 setMasterVol(v);
                 getDemoSynth().setMasterVolume(v);
               }}
-              className="w-full accent-te-orange cursor-pointer"
             />
-          </label>
+          </div>
 
-          <label className="block space-y-1">
+          <div className="space-y-0.5">
             <div className="flex justify-between font-mono text-[10px] font-semibold">
               <span className="text-te-muted">LPF CUTOFF</span>
               <span className="font-num font-bold text-te-ink">
                 {masterCutoff >= 1000 ? `${(masterCutoff / 1000).toFixed(1)} kHz` : `${masterCutoff} Hz`}
               </span>
             </div>
-            <input
-              type="range"
+            <Slider
               min={300}
               max={16000}
               step={100}
               value={masterCutoff}
-              onChange={(e) => {
-                const v = Number(e.currentTarget.value);
+              aria-label="Master LPF Cutoff"
+              onValueChange={(v) => {
                 setMasterCutoff(v);
                 getDemoSynth().setFilterCutoff(v);
               }}
-              className="w-full accent-te-orange cursor-pointer"
             />
-          </label>
+          </div>
         </div>
 
-        <button
-          type="button"
-          aria-pressed={masterFx}
-          onClick={() => {
-            const next = !masterFx;
+        <Toggle
+          pressed={masterFx}
+          onPressedChange={(next) => {
             setMasterFx(next);
             getDemoSynth().setFxSend(next);
           }}
-          className={`w-full rounded-[5px] border py-1 font-mono text-[10.5px] font-bold transition-colors cursor-pointer ${
-            masterFx
-              ? "border-te-orange/45 bg-te-orange text-te-ink"
-              : "border-te-ink/15 bg-paper-2 text-te-ink-2 hover:text-te-ink"
-          }`}
+          variant="accent"
+          size="xs"
+          className="w-full py-1"
         >
           {masterFx ? "SPACE DELAY · ON" : "SPACE DELAY · OFF"}
-        </button>
+        </Toggle>
       </div>
     </div>
   );

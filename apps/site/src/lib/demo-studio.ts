@@ -1,17 +1,6 @@
-export interface DemoTrack {
-  id: string;
-  name: string;
-  pad: string;
-  role: string;
-  note?: number;
-  notes?: Array<number | null>;
-  durations?: Array<number | null>;
-  chords?: Array<number[] | null>;
-  gain?: number;
-  muted?: boolean;
-  solo?: boolean;
-  symbols: string[];
-}
+import type { NotationTrack } from "@ep133/core/pattern-parser";
+
+export type DemoTrack = NotationTrack;
 
 export interface DemoPreset {
   id: string;
