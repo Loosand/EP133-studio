@@ -3,6 +3,7 @@ mod mcp;
 mod midi;
 mod player;
 mod samples;
+mod sources;
 mod studio;
 mod web;
 

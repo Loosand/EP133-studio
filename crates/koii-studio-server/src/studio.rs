@@ -2,6 +2,7 @@ use crate::events::Events;
 use crate::midi::{self, Midi, Note};
 use crate::player::Player;
 use crate::samples::Samples;
+use crate::sources::Sources;
 use koii_notation::{
     build_score, layer, midi_file, note_name, note_pad, parse_target, render_pattern, Section,
 };
@@ -22,6 +23,7 @@ pub struct Studio {
     midi: Midi,
     samples: Samples,
     designs: DesignStore,
+    sources: Sources,
 }
 
 impl Studio {
@@ -31,6 +33,7 @@ impl Studio {
         let player = Player::new(midi.sink(), events.clone());
         let samples = Samples::new(library.home().to_owned(), events.clone());
         let designs = DesignStore::new(library.home());
+        let sources = Sources::new(library.home());
         Arc::new(Mutex::new(Self {
             library,
             events,
@@ -38,6 +41,7 @@ impl Studio {
             midi,
             samples,
             designs,
+            sources,
         }))
     }
 
@@ -81,8 +85,8 @@ impl Studio {
         self.midi.channel()
     }
 
-    pub fn home(&self) -> &Path {
-        self.library.home()
+    pub fn sources(&self) -> Sources {
+        self.sources.clone()
     }
 
     pub fn designs(&self) -> &DesignStore {

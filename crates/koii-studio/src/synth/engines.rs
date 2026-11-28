@@ -346,3 +346,74 @@ fn noise(params: &Value, frames: usize, rng: &mut Random) -> Vec<f64> {
     }
     out
 }
+
+pub(super) fn sample(
+    params: &Value,
+    frequency: &[f64],
+    rng: &mut Random,
+    load: &impl Fn(&str) -> Result<super::SourceAudio, crate::LibraryError>,
+) -> Result<Vec<f64>, crate::LibraryError> {
+    let id = text(params, "source");
+    if id.is_empty() {
+        return Err(crate::design::invalid(
+            "the sample layer's source '' isn't loaded; record or load a sound first",
+        ));
+    }
+    let source = load(id)?;
+    let mut mono = super::analysis::mono(&source);
+    let start = (number(params, "start") * mono.len() as f64) as usize;
+    let end = ((number(params, "end") * mono.len() as f64) as usize)
+        .max(start + 1)
+        .min(mono.len());
+    if start >= end {
+        return Err(crate::design::invalid("array of sample points is empty"));
+    }
+    let region = &mut mono[start..end];
+    if params["reverse"] == "yes" {
+        region.reverse();
+    }
+    let interpolate = |at: f64| {
+        if at > (region.len() - 1) as f64 {
+            return 0.0;
+        }
+        let index = at as usize;
+        let a = f64::from(region[index]);
+        region
+            .get(index + 1)
+            .map_or(a, |&b| a + (f64::from(b) - a) * (at - index as f64))
+    };
+    let frames = frequency.len();
+    let tuned = |i: usize| frequency[i] / 261.63;
+    if params["mode"] == "play" {
+        let mut sum = 0.0;
+        let first = tuned(0);
+        return Ok((0..frames)
+            .map(|i| {
+                sum += tuned(i);
+                interpolate(sum - first)
+            })
+            .collect());
+    }
+
+    let grain = ((number(params, "grain") / 1000.0 * RATE) as usize).max(8);
+    let envelope: Vec<_> = (0..grain)
+        .map(|i| super::analysis::window(i, grain))
+        .collect();
+    let count = ((frames as f64 / RATE * number(params, "density")) as usize).max(1);
+    let spray = number(params, "spray");
+    let spread = number(params, "grain_pitch");
+    let mut output = vec![0.0; frames];
+    for i in 0..count {
+        let at = (i as f64 / count as f64 * frames as f64) as usize;
+        let centre = at as f64 / frames as f64 + (rng.unit() - 0.5) * spray;
+        let read =
+            (centre.clamp(0.0, 1.0) * region.len().saturating_sub(grain).max(1) as f64) as usize;
+        let shift = (rng.uniform() * spread / 12.0).exp2() * tuned(at.min(frames - 1));
+        for (offset, (sample, amplitude)) in output[at..].iter_mut().zip(&envelope).enumerate() {
+            *sample += interpolate(read as f64 + offset as f64 * shift) * amplitude;
+        }
+    }
+    let normaliser = (count as f64 * grain as f64 / frames as f64 * 0.5).max(1.0);
+    output.iter_mut().for_each(|value| *value /= normaliser);
+    Ok(output)
+}

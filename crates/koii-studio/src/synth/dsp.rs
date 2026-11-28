@@ -1,5 +1,6 @@
 use super::random::Random;
-use super::{engines, items, number, text, RATE};
+use super::{engines, items, number, text, SourceAudio, RATE};
+use crate::LibraryError;
 use serde_json::Value;
 use std::f64::consts::{FRAC_PI_4, TAU};
 
@@ -149,15 +150,24 @@ impl Envelope {
     }
 }
 
-pub(super) fn mix_layer(layer: &Value, mix: &mut [Vec<f64>], rng: &mut Random) {
+pub(super) fn mix_layer(
+    layer: &Value,
+    mix: &mut [Vec<f64>],
+    rng: &mut Random,
+    load: &impl Fn(&str) -> Result<SourceAudio, LibraryError>,
+) -> Result<(), LibraryError> {
     let frames = mix[0].len();
     let delay = (number(layer, "delay") / 1000.0 * RATE) as usize;
     if delay >= frames {
-        return;
+        return Ok(());
     }
     let length = frames - delay;
     let pitch = frequency(layer, length);
-    let mut dry = engines::render(layer, &pitch, rng);
+    let mut dry = if layer["engine"] == "sample" {
+        engines::sample(&layer["params"], &pitch, rng, load)?
+    } else {
+        engines::render(layer, &pitch, rng)
+    };
 
     let filter = &layer["filter"];
     let kind = text(filter, "type");
@@ -207,6 +217,7 @@ pub(super) fn mix_layer(layer: &Value, mix: &mut [Vec<f64>], rng: &mut Random) {
             mix[0][at] += sample;
         }
     }
+    Ok(())
 }
 
 pub(super) struct Biquad {

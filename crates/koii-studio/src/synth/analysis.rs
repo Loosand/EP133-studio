@@ -12,7 +12,12 @@ pub(super) fn mono(audio: &[Vec<f32>]) -> Vec<f32> {
             .zip(right)
             .map(|(a, b)| (*a + *b) * 0.5)
             .collect(),
-        _ => audio[0].clone(),
+        [channel] => channel.clone(),
+        _ => (0..audio[0].len())
+            .map(|frame| {
+                audio.iter().map(|channel| channel[frame]).sum::<f32>() / audio.len() as f32
+            })
+            .collect(),
     }
 }
 
@@ -231,8 +236,12 @@ fn envelope_times(samples: &[f32]) -> (f64, f64) {
     (time(top - start), time(decay))
 }
 
-fn window(i: usize, length: usize) -> f64 {
-    (1.0 - (TAU * i as f64 / (length - 1) as f64).cos()) * 0.5
+pub(super) fn window(i: usize, length: usize) -> f64 {
+    if length == 1 {
+        1.0
+    } else {
+        (1.0 - (TAU * i as f64 / (length - 1) as f64).cos()) * 0.5
+    }
 }
 
 fn fft_window(samples: &[f32], size: usize, window_length: usize) -> Vec<Complex<f64>> {
@@ -438,4 +447,103 @@ pub(super) fn crossfade(audio: &mut [Vec<f32>], repeats: &Loop) {
                 (f64::from(channel[to]) * (1.0 - alpha) + f64::from(channel[from]) * alpha) as f32;
         }
     }
+}
+
+pub(super) fn onsets(audio: &[Vec<f32>]) -> Vec<usize> {
+    const SIZE: usize = 1024;
+    const HOP: usize = 256;
+    const WIDTH: usize = 16;
+    let source = mono(audio);
+    if source.len() < SIZE * 2 {
+        return vec![0];
+    }
+    let count = 1 + (source.len() - SIZE) / HOP;
+    let mut planner = FftPlanner::new();
+    let fft = planner.plan_fft_forward(SIZE);
+    let mut scratch = vec![Complex::default(); fft.get_inplace_scratch_len()];
+    let mut flux = vec![0.0; count];
+    let mut prior = vec![0.0; SIZE / 2 + 1];
+    for (index, flux) in flux.iter_mut().enumerate() {
+        let mut bins = fft_window(&source[index * HOP..index * HOP + SIZE], SIZE, SIZE);
+        fft.process_with_scratch(&mut bins, &mut scratch);
+        for (before, bin) in prior.iter_mut().zip(bins) {
+            let level = (bin.norm() * 10.0).ln_1p();
+            if index > 0 {
+                *flux += (level - *before).max(0.0);
+            }
+            *before = level;
+        }
+    }
+    let peak_flux = flux.iter().copied().fold(0.0, f64::max) + 1e-9;
+    flux.iter_mut().for_each(|value| *value /= peak_flux);
+    let gap = ((0.06 * RATE / HOP as f64) as usize).max(1);
+    let mut previous_peak = None;
+    let strongest = source.iter().map(|sample| sample.abs()).fold(0.0, f32::max);
+    let first_sound = source
+        .iter()
+        .position(|sample| sample.abs() > 0.02 * strongest)
+        .unwrap_or_default();
+    let mut starts = vec![first_sound.saturating_sub(64)];
+
+    for i in 1..count - 1 {
+        let peak = flux[i];
+        if peak < flux[i - 1] || peak < flux[i + 1] || previous_peak.is_some_and(|at| i - at < gap)
+        {
+            continue;
+        }
+        let mut neighbourhood = std::array::from_fn::<_, { WIDTH * 2 + 1 }, _>(|j| {
+            flux[(i + j).saturating_sub(WIDTH).min(count - 1)]
+        });
+        let (_, median, _) = neighbourhood.select_nth_unstable_by(WIDTH, f64::total_cmp);
+        if peak > *median + 0.27 {
+            previous_peak = Some(i);
+            let position = refine_onset(&source, i * HOP, SIZE);
+            if position > first_sound + gap * HOP {
+                starts.push(snap_onset(&source, position));
+            }
+        }
+    }
+    starts
+}
+
+fn refine_onset(source: &[f32], offset: usize, size: usize) -> usize {
+    const BLOCK: usize = 64;
+    let start = offset.saturating_sub(size / 4);
+    let end = (offset + size + size / 4).min(source.len());
+    let energy: Vec<f32> = source[start..end]
+        .chunks_exact(BLOCK)
+        .map(|samples| (samples.iter().map(|x| x * x).sum::<f32>() / BLOCK as f32).sqrt() + 1e-6)
+        .collect();
+    if energy.len() < 3 {
+        return start;
+    }
+    let mut chosen = 0;
+    let mut best = 0.0;
+    for (index, pair) in energy.windows(2).enumerate() {
+        let rise = pair[1] / pair[0];
+        if rise > best {
+            best = rise;
+            chosen = index;
+        }
+    }
+    let floor = energy[..=chosen]
+        .iter()
+        .copied()
+        .fold(f32::INFINITY, f32::min);
+    while chosen > 0 && (energy[chosen - 1] < energy[chosen] || energy[chosen] > 4.0 * floor) {
+        chosen -= 1;
+    }
+    start + chosen * BLOCK
+}
+
+fn snap_onset(source: &[f32], position: usize) -> usize {
+    let low = position.saturating_sub(256).max(1);
+    let sign = |value: f32| value.partial_cmp(&0.0);
+    if low >= position {
+        return position;
+    }
+    source[low..=position]
+        .windows(2)
+        .rposition(|pair| sign(pair[0]) != sign(pair[1]))
+        .map_or(position, |index| low + index + 1)
 }

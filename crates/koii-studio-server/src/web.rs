@@ -1,3 +1,4 @@
+use crate::sources::Sources;
 use crate::studio::{SharedStudio, Studio};
 use axum::{
     body::{self, Body, Bytes},
@@ -7,7 +8,7 @@ use axum::{
     Json, Router,
 };
 use base64::{engine::general_purpose::STANDARD, Engine as _};
-use koii_device::{latest_backup, pcm_to_wav, DEVICE_RATE};
+use koii_device::{pcm_to_wav, DEVICE_RATE};
 use koii_studio::{design, synth, LibraryError};
 use serde_json::{json, Map, Value};
 use std::convert::Infallible;
@@ -147,8 +148,8 @@ async fn post(studio: &SharedStudio, request: Request) -> Response {
         let payload = format!(r#"{{"ok":true,"result":{}}}"#, design::SCHEMA_JSON.trim());
         return bytes_response(payload.into_bytes(), "application/json");
     }
-    if matches!(command, Command::DesignPreview) {
-        return match design_preview(studio, body).await {
+    if let Command::Sound(command) = command {
+        return match sound_command(studio, command, body).await {
             Ok(result) => success(result),
             Err(error) => library_error(error, true),
         };
@@ -209,7 +210,7 @@ enum Command {
     DesignSchema,
     DesignNew,
     DesignPreset,
-    DesignPreview,
+    Sound(SoundCommand),
     DesignSave,
     DesignGet,
     DesignDelete,
@@ -241,7 +242,9 @@ impl Command {
             "design_schema" => Self::DesignSchema,
             "design_new" => Self::DesignNew,
             "design_preset" => Self::DesignPreset,
-            "design_preview" => Self::DesignPreview,
+            "design_preview" => Self::Sound(SoundCommand::Preview),
+            "source_get" => Self::Sound(SoundCommand::Source),
+            "source_design" => Self::Sound(SoundCommand::SourceDesign),
             "design_save" => Self::DesignSave,
             "design_get" => Self::DesignGet,
             "design_delete" => Self::DesignDelete,
@@ -291,7 +294,7 @@ impl Command {
                 body.get("note").and_then(Value::as_str),
             )?),
             Self::Device(_) => unreachable!("device commands run outside the studio lock"),
-            Self::DesignSchema | Self::DesignPreview => {
+            Self::DesignSchema | Self::Sound(_) => {
                 unreachable!("sound schema and preview have their own response handling")
             }
             Self::DesignNew => design::default_design()?,
@@ -362,34 +365,78 @@ impl DeviceCommand {
     }
 }
 
-async fn design_preview(
+#[derive(Clone, Copy)]
+enum SoundCommand {
+    Preview,
+    Source,
+    SourceDesign,
+}
+
+async fn sound_command(
     studio: &SharedStudio,
-    mut body: Map<String, Value>,
+    command: SoundCommand,
+    body: Map<String, Value>,
 ) -> Result<Value, LibraryError> {
-    required_present(&body, "design")?;
-    let design = body.remove("design").unwrap_or(Value::Null);
-    let similar = body.get("similar").is_none_or(truthy);
-    let backup_root = studio.lock().await.home().join("backups");
+    let sources = studio.lock().await.sources();
     let worker = PREVIEW_WORKERS
         .acquire()
         .await
         .map_err(|error| LibraryError::Internal(error.to_string()))?;
     tokio::task::spawn_blocking(move || {
         let _worker = worker;
-        if similar && latest_backup(&backup_root).is_some() {
-            return Err(LibraryError::Input(
-                "factory sound similarity is not available in Rust preview yet; pass similar=false to render the preview".to_owned()
-            ));
+        command.run(sources, &body)
+    })
+    .await
+    .map_err(|error| LibraryError::Internal(format!("sound task failed: {error}")))?
+}
+
+impl SoundCommand {
+    fn run(self, sources: Sources, body: &Map<String, Value>) -> Result<Value, LibraryError> {
+        if matches!(self, Self::Preview) {
+            let design = required_present(body, "design")?;
+            if body.get("similar").is_none_or(truthy) && sources.has_backup() {
+                return Err(LibraryError::Input(
+                    "factory sound similarity is not available in Rust preview yet; pass similar=false to render the preview".to_owned()
+                ));
+            }
+            let rendered = synth::preview(design, |id| sources.load(id))?;
+            return Ok(json!({
+                "design": rendered.design, "wav": encoded_wav(&rendered.pcm, rendered.channels)?,
+                "analysis": rendered.analysis, "device": rendered.device, "similar": [],
+                "fingerprints": {"ready": false, "building": false, "sounds": 0, "backup": null},
+            }));
         }
-        let rendered = synth::preview(&design)?;
-        let wav = pcm_to_wav(&rendered.pcm, DEVICE_RATE, rendered.channels)
-            .map_err(|error| LibraryError::Internal(error.to_string()))?;
+        let id = required_present(body, "id")?
+            .as_str()
+            .ok_or_else(|| LibraryError::Input("'id' must be text".to_owned()))?;
+        if matches!(self, Self::SourceDesign) {
+            let name = body
+                .get("name")
+                .and_then(Value::as_str)
+                .filter(|name| !name.is_empty())
+                .unwrap_or("resampled");
+            return sources.design(id, name);
+        }
+        let steps = match body.get("edits").filter(|items| truthy(items)) {
+            None => &[][..],
+            Some(steps) => steps
+                .as_array()
+                .map(Vec::as_slice)
+                .ok_or_else(|| LibraryError::Input("edits must be a list".to_owned()))?,
+        };
+        let audio = sources.load(id)?;
+        let edited = synth::preview_source(&audio, steps)?;
         Ok(json!({
-            "design": rendered.design, "wav": STANDARD.encode(wav), "analysis": rendered.analysis,
-            "device": rendered.device, "similar": [],
-            "fingerprints": {"ready": false, "building": false, "sounds": 0, "backup": null},
+            "info": sources.info(id)?, "wav": encoded_wav(&edited.pcm, edited.channels)?,
+            "analysis": edited.analysis, "onsets": edited.onsets, "fits_device": edited.fits_device,
         }))
-    }).await.map_err(|error| LibraryError::Internal(format!("sound preview failed: {error}")))?
+    }
+}
+
+fn encoded_wav(pcm: &[u8], channels: u16) -> Result<String, LibraryError> {
+    let wav = pcm_to_wav(pcm, DEVICE_RATE, channels)
+        .map_err(|error| LibraryError::Internal(error.to_string()))?;
+    Ok(STANDARD.encode(wav))
 }
 
 fn required_present<'a>(

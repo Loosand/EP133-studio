@@ -6,6 +6,12 @@ const PCM_GUID: [u8; 16] = [
     1, 0, 0, 0, 0, 0, 0x10, 0, 0x80, 0, 0, 0xaa, 0, 0x38, 0x9b, 0x71,
 ];
 
+/// PCM or float WAV samples, kept at the file's original rate and channel count.
+pub struct DecodedWav {
+    pub channels: Vec<Vec<f32>>,
+    pub sample_rate: u32,
+}
+
 #[derive(Debug, Eq, PartialEq)]
 pub struct Pcm {
     pub bytes: Vec<u8>,
@@ -35,10 +41,11 @@ struct Wave<'a> {
     channels: u16,
     rate: u32,
     width: usize,
+    float: bool,
     data: &'a [u8],
 }
 
-fn read_wave(bytes: &[u8]) -> Result<Wave<'_>, DeviceError> {
+fn read_wave(bytes: &[u8], allow_float: bool) -> Result<Wave<'_>, DeviceError> {
     if bytes.len() < 12 || &bytes[..4] != b"RIFF" || &bytes[8..12] != b"WAVE" {
         return Err(invalid("file does not start with RIFF/WAVE"));
     }
@@ -56,26 +63,43 @@ fn read_wave(bytes: &[u8]) -> Result<Wave<'_>, DeviceError> {
             if data.len() < 16 {
                 return Err(invalid("WAV is missing its PCM format"));
             }
-            let tag = word(data);
-            if tag != 1 && !(tag == 0xfffe && data.get(24..40) == Some(&PCM_GUID)) {
-                return Err(invalid("WAV must contain uncompressed integer PCM"));
+            let mut tag = word(data);
+            if tag == 0xfffe {
+                if let Some(guid) = data.get(24..40).filter(|guid| guid[2..] == PCM_GUID[2..]) {
+                    tag = word(guid);
+                }
+            }
+            let float = tag == 3 && allow_float;
+            if tag != 1 && !float {
+                return Err(invalid(if allow_float {
+                    "WAV must contain uncompressed integer PCM or IEEE float audio"
+                } else {
+                    "WAV must contain uncompressed integer PCM"
+                }));
             }
             let channels = word(&data[2..4]);
             let rate = integer(&data[4..8]);
-            let width = usize::from(word(&data[14..16]).div_ceil(8));
-            if !(1..=4).contains(&width) || channels == 0 || rate == 0 {
+            let bits = word(&data[14..16]);
+            let width = usize::from(bits.div_ceil(8));
+            let valid_width = if float {
+                matches!(bits, 32 | 64)
+            } else {
+                (1..=4).contains(&width)
+            };
+            if !valid_width || channels == 0 || rate == 0 {
                 return Err(invalid(
                     "WAV has an invalid channel count, rate or PCM width",
                 ));
             }
-            format = Some((channels, rate, width));
+            format = Some((channels, rate, width, float));
         } else if id == b"data" {
-            let (channels, rate, width) =
+            let (channels, rate, width, float) =
                 format.ok_or_else(|| invalid("WAV data precedes its format"))?;
             return Ok(Wave {
                 channels,
                 rate,
                 width,
+                float,
                 data,
             });
         }
@@ -94,6 +118,34 @@ fn decode(bytes: &[u8]) -> f64 {
         [a, b, c, d] => f64::from(i32::from_le_bytes([a, b, c, d])) / 2147483648.0,
         _ => 0.0,
     }
+}
+
+/// Decode WAV samples without changing their rate, levels or channel layout.
+pub fn decode_wav(bytes: &[u8]) -> Result<DecodedWav, DeviceError> {
+    let wave = read_wave(bytes, true)?;
+    let count = usize::from(wave.channels);
+    let frames = wave.data.chunks_exact(count * wave.width);
+    let mut channels: Vec<Vec<f32>> = (0..count)
+        .map(|_| Vec::with_capacity(frames.len()))
+        .collect();
+    for frame in frames {
+        for (samples, bytes) in channels.iter_mut().zip(frame.chunks_exact(wave.width)) {
+            let sample = if wave.float {
+                match *bytes {
+                    [a, b, c, d] => f32::from_le_bytes([a, b, c, d]),
+                    [a, b, c, d, e, f, g, h] => f64::from_le_bytes([a, b, c, d, e, f, g, h]) as f32,
+                    _ => unreachable!("the float WAV format has a validated sample width"),
+                }
+            } else {
+                decode(bytes) as f32
+            };
+            samples.push(sample);
+        }
+    }
+    Ok(DecodedWav {
+        channels,
+        sample_rate: wave.rate,
+    })
 }
 
 fn resample(samples: Vec<f64>, rate: u32) -> Result<Vec<f64>, DeviceError> {
@@ -134,7 +186,7 @@ fn resample(samples: Vec<f64>, rate: u32) -> Result<Vec<f64>, DeviceError> {
 
 /// Convert an integer PCM WAV to the EP-133's 16-bit little-endian format.
 pub fn wav_for_device(bytes: &[u8], keep_stereo: bool) -> Result<Pcm, DeviceError> {
-    let wave = read_wave(bytes)?;
+    let wave = read_wave(bytes, false)?;
     let input_channels = usize::from(wave.channels);
     let keep_stereo = keep_stereo && input_channels == 2;
     let channels = if keep_stereo { 2 } else { 1 };
@@ -211,7 +263,7 @@ mod tests {
     #[test]
     fn pcm_download_keeps_complete_frames() {
         let wav = pcm_to_wav(&[1, 2, 3, 4, 5], DEVICE_RATE, 2).unwrap();
-        let wave = read_wave(&wav).unwrap();
+        let wave = read_wave(&wav, false).unwrap();
         assert_eq!((wave.rate, wave.channels, wave.width), (DEVICE_RATE, 2, 2));
         assert_eq!(wave.data, [1, 2, 3, 4]);
     }

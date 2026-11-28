@@ -497,7 +497,7 @@ def test_sound_design_setup_and_library(tmp_path):
     asyncio.run(scenario())
 
 
-def assert_sound_preview_matches(actual, expected):
+def assert_audio_matches(actual, expected):
     import base64
     import math
     import wave
@@ -509,10 +509,6 @@ def assert_sound_preview_matches(actual, expected):
             format_ = reader.getframerate(), reader.getnchannels(), reader.getsampwidth(), reader.getnframes()
             return format_, np.frombuffer(reader.readframes(reader.getnframes()), dtype="<i2").astype(np.int32)
 
-    assert actual["design"] == expected["design"]
-    assert actual["device"] == expected["device"]
-    assert actual["similar"] == expected["similar"] == []
-    assert actual["fingerprints"] == expected["fingerprints"]
     expected_format, expected_pcm = read_wav(expected["wav"])
     actual_format, actual_pcm = read_wav(actual["wav"])
     assert actual_format == expected_format
@@ -543,6 +539,14 @@ def assert_sound_preview_matches(actual, expected):
         assert np.allclose(actual_bands[audible], expected_bands[audible], atol=0.2, rtol=0)
 
 
+
+
+def assert_sound_preview_matches(actual, expected):
+    assert actual["design"] == expected["design"]
+    assert actual["device"] == expected["device"]
+    assert actual["similar"] == expected["similar"] == []
+    assert actual["fingerprints"] == expected["fingerprints"]
+    assert_audio_matches(actual, expected)
 
 
 def test_analog_and_fm_preview_matches_python(tmp_path):
@@ -642,5 +646,94 @@ def test_seeded_stereo_preview_matches_python(tmp_path):
             second = await command(http, "design_preview", design=design, similar=False)
             assert first == second
             assert_sound_preview_matches(first, reference)
+
+    asyncio.run(scenario())
+
+
+def test_existing_recording_and_backup_preview_matches_python(tmp_path):
+    import struct
+
+    import numpy as np
+
+    from koii_studio.events import EventBus
+    from koii_studio.sound_design import SoundDesigner
+    from koii_studio.synth.edit import wav_bytes
+    from koii_studio.synth.sources import SourceStore
+
+    rate = 46_875
+    t = np.arange(18_750) / rate
+    left = (0.6 * np.sin(2 * np.pi * 220 * t) * np.exp(-t * 2)).astype(np.float32)
+    right = (0.3 * np.cos(2 * np.pi * 330 * t) * np.exp(-t * 3)).astype(np.float32)
+    left[:700] = 0
+    right[:700] = 0
+    # A second attack exercises the onset positions returned by the source API.
+    left[8000:8400] = right[8000:8400] = 0
+    left[8400:8450] += 0.75
+    record = SourceStore(tmp_path).add(np.stack([left, right]), "Previous recording", "recording")
+    source_id = record["id"]
+
+    backup = tmp_path / "backups" / "2026-01-05-100001"
+    (backup / "sounds").mkdir(parents=True)
+    (backup / "manifest.json").write_text('{"format": 1, "complete": true}')
+    backup_t = np.arange(14_000) / 44_100
+    payload = (0.55 * np.sin(2 * np.pi * 261.63 * backup_t) * np.exp(-backup_t)).astype(np.float32)
+    (backup / "sounds" / "018 Backup Sample.wav").write_bytes(wav_bytes(payload, 44_100))
+    later = backup.with_name("2026-01-06-100001")
+    later.mkdir()
+    (later / "manifest.json").write_text('{"format": 1, "complete": false}')
+
+    # A float WAV from an older index entry also takes the original-rate polyphase path.
+    float_t = np.arange(10_000) / 48_000
+    float_audio = np.asarray(0.33 * np.sin(2 * np.pi * 312 * float_t), dtype="<f4").tobytes()
+    fmt = struct.pack("<HHIIHH", 3, 1, 48_000, 192_000, 4, 32)
+    chunks = b"fmt " + struct.pack("<I", len(fmt)) + fmt + b"data" + struct.pack("<I", len(float_audio)) + float_audio
+    sources = tmp_path / "sources"
+    (sources / "float-source.wav").write_bytes(b"RIFF" + struct.pack("<I", len(chunks) + 4) + b"WAVE" + chunks)
+    index_path = sources / "index.json"
+    entries = json.loads(index_path.read_text())
+    entries["float-source"] = {"name": "Old float recording", "seconds": 0.208, "origin": "file", "channels": 1}
+    index_path.write_text(json.dumps(entries))
+    snapshot = index_path.read_bytes()
+
+    async def scenario():
+        reference = SoundDesigner(EventBus(), tmp_path, None)
+        edits = [
+            {"op": "trim_silence"}, {"op": "trim", "start": 0.01, "end": 0.25},
+            {"op": "mono"}, {"op": "gain", "db": -3}, {"op": "reverse"},
+            {"op": "fade", "in": 0.005, "out": 0.03}, {"op": "normalise", "peak": -2},
+        ]
+        async with backend(tmp_path) as (_, http):
+            for id_, steps in [(source_id, []), (source_id, edits), ("slot:018", []), ("float-source", [])]:
+                actual = await command(http, "source_get", id=id_, edits=steps)
+                expected = reference.source_audio(id_, steps)
+                assert actual["info"] == expected["info"]
+                assert actual["onsets"] == expected["onsets"]
+                assert actual["fits_device"] == expected["fits_device"]
+                assert_audio_matches(actual, expected)
+
+            for id_, mode, reverse in [(source_id, "play", "no"), ("slot:018", "play", "yes"),
+                                       ("slot:018", "granular", "yes"), ("float-source", "granular", "no")]:
+                name = f"Sample {id_} {mode}"
+                design = await command(http, "source_design", id=id_, name=name)
+                assert design == reference.sample_design(id_, name)
+                layer = design["layers"][0]
+                layer["params"].update(mode=mode, reverse=reverse, start=0.08, end=0.84,
+                                       grain=48, density=42, spray=0.15, grain_pitch=2)
+                layer["pitch"] = 247
+                layer["pitch_env"] = {"amount": 1.0, "time": 120}
+                actual = await command(http, "design_preview", design=design, similar=False)
+                expected = reference.preview(design, similar=False)
+                assert_sound_preview_matches(actual, expected)
+
+            for id_, message in [
+                ("unknown-source", "no source 'unknown-source'"),
+                ("slot:zero", "'slot:zero' isn't a slot number"),
+                ("slot:19", "slot 19 isn't in the latest backup"),
+            ]:
+                response = await http.post("/api/source_get", headers=COMMAND_HEADERS, json={"id": id_})
+                assert response.status_code == 400
+                assert response.json() == {"ok": False, "error": message}
+
+        assert index_path.read_bytes() == snapshot
 
     asyncio.run(scenario())

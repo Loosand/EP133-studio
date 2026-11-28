@@ -1,4 +1,4 @@
-use crate::{design, json_file, LibraryError};
+use crate::{design, json_file, LibraryError, SourceIndex};
 use chrono::Local;
 use indexmap::IndexMap;
 use serde_json::{json, Value};
@@ -9,14 +9,14 @@ type Entries = IndexMap<String, Value>;
 /// The Python-compatible v1 design file and its associated source index.
 pub struct DesignStore {
     path: PathBuf,
-    sources: PathBuf,
+    sources: SourceIndex,
 }
 
 impl DesignStore {
     pub fn new(home: &Path) -> Self {
         Self {
             path: home.join("designs.json"),
-            sources: home.join("sources").join("index.json"),
+            sources: SourceIndex::new(home),
         }
     }
 
@@ -101,26 +101,7 @@ impl DesignStore {
             .collect();
         designs.sort_by(|left, right| date(right, "saved").cmp(date(left, "saved")));
 
-        let entries: Entries = json_file::read_or_default(&self.sources)?;
-        let mut sources: Vec<_> = entries
-            .into_iter()
-            .map(|(id, entry)| {
-                let mut entry = entry.as_object().cloned().unwrap_or_default();
-                entry.entry("id").or_insert_with(|| json!(id));
-                entry
-            })
-            .collect();
-        sources.sort_by(|left, right| {
-            right
-                .get("created")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .cmp(
-                    left.get("created")
-                        .and_then(Value::as_str)
-                        .unwrap_or_default(),
-                )
-        });
+        let sources = self.sources.listing()?;
         Ok(json!({"designs": designs, "sources": sources}))
     }
 }

@@ -2,17 +2,65 @@
 
 mod analysis;
 mod dsp;
+mod edits;
 mod effects;
 mod engines;
 mod numpy_normal_tables;
 mod random;
+mod resample;
 
 use crate::{design, LibraryError};
 use random::Random;
 use serde_json::{json, Value};
+use std::sync::Arc;
 
 const RATE: f64 = 46_875.0;
 const PCM_PEAK: f32 = 32767.0;
+
+/// An immutable, planar recording at the sampler's rate.
+pub type SourceAudio = Arc<[Vec<f32>]>;
+
+/// Resample decoded source audio to the sampler's rate.
+pub fn resample_source(
+    audio: Vec<Vec<f32>>,
+    sample_rate: u32,
+) -> Result<Vec<Vec<f32>>, LibraryError> {
+    resample::to_device(audio, sample_rate)
+}
+
+/// The audio and waveform analysis returned by a source preview.
+pub struct SourcePreview {
+    pub pcm: Vec<u8>,
+    pub channels: u16,
+    pub analysis: Value,
+    pub onsets: Vec<f64>,
+    pub fits_device: bool,
+}
+
+/// Apply non-destructive edits and analyse a previously decoded source.
+pub fn preview_source(
+    source: &SourceAudio,
+    steps: &[Value],
+) -> Result<SourcePreview, LibraryError> {
+    let audio = edits::apply(source, steps)?;
+    let frames = audio[0].len();
+    let mut pcm = Vec::with_capacity(frames * audio.len() * 2);
+    for frame in 0..frames {
+        for channel in audio.iter() {
+            pcm.extend_from_slice(&pcm_sample(channel[frame]).to_le_bytes());
+        }
+    }
+    Ok(SourcePreview {
+        pcm,
+        channels: audio.len() as u16,
+        analysis: analysis::report(&audio),
+        onsets: analysis::onsets(&audio)
+            .into_iter()
+            .map(|frame| round(dsp::time(frame), 10_000.0))
+            .collect(),
+        fits_device: dsp::time(frames) <= 20.0,
+    })
+}
 
 /// The prepared PCM and the sound designer's HTTP response metadata.
 pub struct Preview {
@@ -23,16 +71,18 @@ pub struct Preview {
     pub device: Value,
 }
 
-/// Render synthesized designs with the same random sequence as Python.
-pub fn preview(input: &Value) -> Result<Preview, LibraryError> {
+/// Render synthesized and sample layers with the same random sequence as Python.
+pub fn preview(
+    input: &Value,
+    load: impl Fn(&str) -> Result<SourceAudio, LibraryError>,
+) -> Result<Preview, LibraryError> {
     let design = design::validate(input)?;
-    check_support(&design)?;
     let frames = (number(&design, "length") * RATE).round_ties_even() as usize;
     let channels = if design["stereo"] == true { 2 } else { 1 };
     let mut mix = vec![vec![0.0; frames]; channels];
     let mut rng = Random::for_design(&design);
     for layer in items(&design["layers"]) {
-        dsp::mix_layer(layer, &mut mix, &mut rng);
+        dsp::mix_layer(layer, &mut mix, &mut rng, &load)?;
     }
     for effect in items(&design["effects"]) {
         effects::apply(&mut mix, effect, &mut rng);
@@ -71,7 +121,7 @@ pub fn preview(input: &Value) -> Result<Preview, LibraryError> {
     let mut pcm = Vec::with_capacity(2 * channels * frames);
     for frame in 0..frames {
         for channel in &mut audio {
-            let sample = (channel[frame].clamp(-1.0, 1.0) * PCM_PEAK).round_ties_even() as i16;
+            let sample = pcm_sample(channel[frame]);
             pcm.extend_from_slice(&sample.to_le_bytes());
             channel[frame] = f32::from(sample) / PCM_PEAK;
         }
@@ -87,17 +137,6 @@ pub fn preview(input: &Value) -> Result<Preview, LibraryError> {
         analysis: analysis::report(&audio),
         device: sound,
     })
-}
-
-fn check_support(design: &Value) -> Result<(), LibraryError> {
-    for (index, layer) in items(&design["layers"]).iter().enumerate() {
-        if layer["engine"] == "sample" {
-            return Err(design::invalid(format!(
-                "layers[{index}].engine 'sample' is not available in Rust preview yet"
-            )));
-        }
-    }
-    Ok(())
 }
 
 fn prepare(audio: &mut [Vec<f32>], instrument: &Value) -> (Value, Vec<String>) {
@@ -180,6 +219,10 @@ fn prepare(audio: &mut [Vec<f32>], instrument: &Value) -> (Value, Vec<String>) {
     (metadata, notes)
 }
 
+fn pcm_sample(sample: f32) -> i16 {
+    (sample.clamp(-1.0, 1.0) * PCM_PEAK).round_ties_even() as i16
+}
+
 fn number(value: &Value, key: &str) -> f64 {
     value[key].as_f64().unwrap_or_default()
 }
@@ -193,5 +236,20 @@ fn items(value: &Value) -> &[Value] {
 }
 
 fn round(value: f64, scale: f64) -> f64 {
-    (value * scale).round_ties_even() / scale
+    let scaled = value * scale;
+    let integer = if scaled.fract().abs() == 0.5 {
+        // The multiply can round onto a midpoint even when the original float
+        // is just to one side of the decimal boundary (for example 0.005).
+        let error = value.mul_add(scale, -scaled);
+        if error > 0.0 {
+            scaled.ceil()
+        } else if error < 0.0 {
+            scaled.floor()
+        } else {
+            scaled.round_ties_even()
+        }
+    } else {
+        scaled.round_ties_even()
+    };
+    integer / scale
 }
