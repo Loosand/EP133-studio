@@ -1,6 +1,6 @@
 # Rust 后端迁移记录与发布验收
 
-当前源码默认使用 Rust，安装流程见 [README](../README.zh-CN.md)。历史对照以 `494ce0e` 的 Python 后端为起点，删除前的实现与测试见 Git 提交 `6bc7f3f`。旧版工作台静态资源位于 [web/legacy](../web/legacy)，仍可用 `KOII_STUDIO_LEGACY_UI=1` 启用。
+当前源码默认使用 Rust，安装流程见 [README](../README.zh-CN.md)。历史对照以 `494ce0e` 的 Python 后端为起点，删除前的实现与测试见 Git 提交 `6bc7f3f`。
 
 ## 收益、成本和瓶颈
 
@@ -65,7 +65,7 @@ Rust 候选服务的 `design_preview` 支持七种程序合成引擎（Analog、
 
 模拟 EP-133 覆盖上传分页、PCM 读回及 CRC、覆盖保护、失败重试、Pad 修改和撤销、项目切换、Kit 进度与设计关联、Pack 安装与卸载。Pack 写 Pad 时在设备会话内校验当前项目，卸载时保留用户改过的 Pad、样本和库里的作品。真机写入和时序仍须按上面的标准验收。 [设备协议和写入](../crates/koii-device/src/files.rs) · [模拟设备](../crates/koii-studio-server/src/samples/tests.rs) · [Pack 和 Kit 回归](../crates/koii-studio-server/src/packs/tests.rs)
 
-编译 release 前先构建 `web/dist`。同一个 macOS 可执行文件可在仓库之外启动 MCP stdio 与独立 Web，并提供嵌入的 React 与旧版工作台。正式分发前仍待验证真机写入、设备接收端 USB 时序及其它分发平台。
+编译 release 前先构建 `web/dist`。同一个 macOS 可执行文件可在仓库之外启动 MCP stdio 与独立 Web，并提供嵌入的 React 工作台。正式分发前仍待验证真机写入、设备接收端 USB 时序及其它分发平台。
 
 ```bash
 pnpm --dir web install --frozen-lockfile

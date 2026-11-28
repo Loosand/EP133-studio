@@ -5,14 +5,12 @@ import {
   DrawerDescription as DrawerDescriptionPrimitive,
   Drawer as DrawerPrimitive,
   DrawerTitle as DrawerTitlePrimitive,
-  DrawerTrigger as DrawerTriggerPrimitive,
 } from "@ui-sdk/react/drawer";
 import type * as React from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
 export const Drawer = DrawerPrimitive;
-export const DrawerTrigger = DrawerTriggerPrimitive;
 
 export function DrawerBackdrop({
   className,

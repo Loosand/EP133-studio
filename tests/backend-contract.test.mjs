@@ -26,7 +26,7 @@ const binary = process.env.KOII_STUDIO_TEST_SERVER
     import.meta.url,
   ));
 
-async function withServer(t, run, { standalone = false, legacy = false, home } = {}) {
+async function withServer(t, run, { standalone = false, home } = {}) {
   const temporary = home ?? await mkdtemp(join(tmpdir(), "koii-contract-"));
   const args = standalone ? ["--web", "--no-browser", "--no-connect"] : [];
   const child = spawn(binary, [...args, "--port", "0"], {
@@ -36,8 +36,6 @@ async function withServer(t, run, { standalone = false, legacy = false, home } =
       HOME: temporary,
       KOII_STUDIO_HOME: temporary,
       KOII_STUDIO_WEB: "on",
-      KOII_STUDIO_LEGACY_UI: legacy ? "on" : "off",
-      KOII_STUDIO_NEW_UI: "on",
       PATH: "",
     },
     stdio: ["pipe", "pipe", "inherit"],
@@ -157,6 +155,7 @@ test("standalone workbench serves the frontend and exports the same score", { ti
     assert.equal(script.status, 200);
     assert.match(script.headers.get("content-type"), /javascript/);
     await script.arrayBuffer();
+    assert.equal((await get("/app.js")).status, 404);
 
     const parsed = await command("check", { text: pattern });
     assert.equal(parsed.swing, 60);
@@ -181,18 +180,6 @@ test("standalone workbench serves the frontend and exports the same score", { ti
     assert.match(score, /<part-name>bass<\/part-name>/);
     assert.match(score, /<chord\s*\/>/);
   }, { standalone: true });
-});
-
-test("legacy workbench loads through the Rust server", { timeout: 10000 }, async (t) => {
-  await withServer(t, async ({ get, state }) => {
-    const page = await get("/");
-    assert.equal(page.status, 200);
-    assert.match(await page.text(), /src="app\.js"/);
-    const script = await get("/app.js");
-    assert.equal(script.status, 200);
-    assert.match(await script.text(), /import /);
-    assert.equal((await state()).connection.connected, false);
-  }, { standalone: true, legacy: true });
 });
 
 async function* eventLines(response) {

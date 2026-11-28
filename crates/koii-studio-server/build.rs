@@ -21,29 +21,24 @@ fn collect(root: &Path, folder: &Path, assets: &mut Vec<(String, PathBuf)>) -> i
     Ok(())
 }
 
-fn bundle(out: &mut fs::File, name: &str, root: &Path) -> io::Result<()> {
+fn main() -> io::Result<()> {
+    let out =
+        env::var_os("OUT_DIR").ok_or_else(|| io::Error::other("missing Cargo output directory"))?;
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../web/dist");
     println!("cargo:rerun-if-changed={}", root.display());
     let mut assets = Vec::new();
     if root.join("index.html").is_file() {
-        collect(root, root, &mut assets)?;
+        collect(&root, &root, &mut assets)?;
         assets.sort_unstable_by(|a, b| a.0.cmp(&b.0));
     }
-    writeln!(out, "static {name}: &[(&str, &[u8])] = &[")?;
+    let mut output = fs::File::create(Path::new(&out).join("workbench.rs"))?;
+    writeln!(output, "static WORKBENCH_ASSETS: &[(&str, &[u8])] = &[")?;
     for (name, path) in assets {
         writeln!(
-            out,
+            output,
             "({name:?}, include_bytes!({:?})),",
             path.canonicalize()?
         )?;
     }
-    writeln!(out, "];")
-}
-
-fn main() -> io::Result<()> {
-    let out =
-        env::var_os("OUT_DIR").ok_or_else(|| io::Error::other("missing Cargo output directory"))?;
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let mut output = fs::File::create(Path::new(&out).join("workbench.rs"))?;
-    bundle(&mut output, "BUILT_ASSETS", &root.join("web/dist"))?;
-    bundle(&mut output, "LEGACY_ASSETS", &root.join("web/legacy"))
+    writeln!(output, "];")
 }

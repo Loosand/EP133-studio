@@ -104,7 +104,3 @@ export function useI18n(): {
     toggleMode,
   };
 }
-
-export function getI18nMessages(): Messages {
-  return MESSAGES_BY_LOCALE[useI18nStore.getState().locale];
-}

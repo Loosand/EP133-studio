@@ -11,7 +11,6 @@ export const GRID_STEPS_PER_BEAT = {
 
 export type GridValue = keyof typeof GRID_STEPS_PER_BEAT;
 
-export const DEFAULT_BPM = 120;
 export const DEFAULT_SWING = 50;
 export const DEFAULT_GRID: GridValue = "1/16";
 export const BEATS_PER_BAR = 4;

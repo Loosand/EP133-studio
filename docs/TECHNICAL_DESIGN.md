@@ -10,7 +10,7 @@
 
 | 层级 | 主要位置 | 实现 | 当前状态 |
 | :--- | :--- | :--- | :--- |
-| **Rust 本地后端** | [koii-notation](../crates/koii-notation/Cargo.toml)、[koii-device](../crates/koii-device/Cargo.toml)、[koii-studio](../crates/koii-studio/Cargo.toml)、[koii-studio-server](../crates/koii-studio-server/Cargo.toml) | 56 个 HTTP POST 命令、5 个 API GET 入口、46 个 MCP 工具与 5 个提示词。构建时将 React 与 [旧版工作台](../web/legacy) 静态资源嵌入可执行文件 | 当前默认后端。已验证只读备份与假设备写入，真机写入、设备接收端 USB 时序和跨平台分发仍待验收，详见 [迁移记录](./RUST_MIGRATION.md) |
+| **Rust 本地后端** | [koii-notation](../crates/koii-notation/Cargo.toml)、[koii-device](../crates/koii-device/Cargo.toml)、[koii-studio](../crates/koii-studio/Cargo.toml)、[koii-studio-server](../crates/koii-studio-server/Cargo.toml) | 56 个 HTTP POST 命令、5 个 API GET 入口、46 个 MCP 工具与 5 个提示词。构建时将 React 工作台静态资源嵌入可执行文件 | 当前默认后端。已验证只读备份与假设备写入，真机写入、设备接收端 USB 时序和跨平台分发仍待验收，详见 [迁移记录](./RUST_MIGRATION.md) |
 | **本地工作台** | [web/src](../web/src/) | React 19、TypeScript、Vite 和 Zustand，包含 Beat、Song、Sounds、Device 四个视图 | 默认 UI |
 | **契约与验证套件** | [后端契约测试](../tests/backend-contract.test.mjs) 与各 Rust crate 的测试 | 公开 HTTP、SSE 与 MCP 契约、共享记谱向量、冻结音频指标、v1 数据兼容和假设备回归 | 用于验证本地后端与协议变更 |
 
@@ -97,12 +97,12 @@ flowchart LR
 - 所有 `@ui-sdk/react` 组件统一从各自子路径导入（如 `@ui-sdk/react/button`、`@ui-sdk/react/tabs`、`@ui-sdk/react/select`、`@ui-sdk/react/slider`、`@ui-sdk/react/menu`、`@ui-sdk/react/dialog`），不从包根路径导入。
 - 组件样式通过 `data-slot` 及行为状态属性（`data-pressed`、`data-open`、`data-pending`、`data-disabled`）绑定，禁用无语义的 `role="..."` 手写控件。
 
-### 3.5 新旧 UI 并存与开发切换机制
+### 3.5 工作台构建与本地开发
 
-React 工作台默认从 `web/dist` 提供服务。没有构建产物时会加载 [web/legacy](../web/legacy)，也可以设置 `KOII_STUDIO_LEGACY_UI=1` 手动启用旧版。
+本地 Web 服务使用 `web/dist` 构建产物。缺少产物时，工作台首页提示构建步骤，MCP 和 API 仍可用。
 
 - **开发期热更新**：后端运行在 `127.0.0.1:8133`，`web/vite.config.ts` 启动 `127.0.0.1:5173` 并将 `/api/*`（含 `/api/events` SSE）代理至 `8133`。
-- **单进程静态预览**使用 `koii-studio-server --web`。release 构建会嵌入 React 与旧版工作台资源。
+- **单进程静态预览**使用 `koii-studio-server --web`。release 构建会嵌入 React 工作台资源。
 
 ### 3.6 阶段一历史里程碑（M0–M5）
 
@@ -160,7 +160,7 @@ React 工作台默认从 `web/dist` 提供服务。没有构建产物时会加�
 | [`@dnd-kit/core`](https://github.com/clauderic/dnd-kit) + `@dnd-kit/sortable` | 跨浏览器一致的拖拽排序与放置区命中检测 | **推荐在 M3 引入**：用于 Song 编曲器小节重排、Pattern 拖入轨道以及布局编辑器模块拖拽，替代脆弱的原生 HTML5 DnD |
 | [`katspaugh/wavesurfer.js`](https://github.com/katspaugh/wavesurfer.js) | 音频波形渲染、缩放、播放头跟随与 Regions 选区标记 | **推荐在 M4 评估引入**：用于 Sampler 波形选区裁剪（Trim）与切片点（Chop）拖拽交互，可节省大量 Canvas 手写选区逻辑 |
 | [`Tonejs/Tone.js`](https://github.com/Tonejs/Tone.js) | Web Audio 调度器与预置合成器/效果器 | **按需参考**：M0–M2 继续使用轻量的 140 行 [browser-synth.ts](../web/src/audio/browser-synth.ts)；仅在需要大幅增强无硬件模拟器音色时评估 |
-| [`vexflow/vexflow`](https://github.com/0xfe/vexflow) | TypeScript 五线谱与打击乐谱 SVG/Canvas 排版引擎 | **按需参考**：现有 [notation.js](../web/legacy/notation.js)（321 行）已能贴合 TE 极简图纸风绘制五线谱；若未来需要复杂多声部连音排版再评估替换 |
+| [`vexflow/vexflow`](https://github.com/0xfe/vexflow) | TypeScript 五线谱与打击乐谱 SVG/Canvas 排版引擎 | **按需参考**：[ScoreView.tsx](../web/src/components/beat/ScoreView.tsx) 绘制五线谱；若未来需要复杂多声部连音排版再评估替换 |
 
 ### 6.3 Rust 音频、MIDI 与 MCP 参考库
 
@@ -182,11 +182,11 @@ React 工作台默认从 `web/dist` 提供服务。没有构建产物时会加�
 | :--- | :--- | :--- | :--- |
 | **BPM / Bar / Beat / Step** | 速度（每分钟几拍）、小节（默认 4 拍）、拍、步进格子（如 16 分音符 = 每拍 4 格） | 屏幕显示 `1.1.1` 即「第 1 小节 · 第 1 拍 · 第 1 步」；`TEMPO` 键调 BPM | [model.ts](../web/src/domain/model.ts)、[notation.rs](../crates/koii-notation/src/notation.rs) |
 | **Swing（摇摆感）** | 把偶数个十六分音符稍微往后挪，让鼓点听起来不那么机械（50% 为完全机械均分，54%–62% 常用于 Boom Bap） | `TEMPO` 模式下旋转 `Y` 旋钮调节 | [sequence.rs](../crates/koii-notation/src/sequence.rs) |
-| **Pattern / Scene / Song** | Pattern 是一段循环乐句（1–99 小节）；Scene 是把 A/B/C/D 四个组的 Pattern 叠在一起；Song 是把多个 Scene 按顺序串成整首歌 | `GROUP A–D` 各放一个乐器组；`SHIFT+MAIN`（Commit）冻结成一个 Scene | [arranger.ts](../web/src/domain/arranger.ts)、[arranger.js](../web/legacy/arranger.js) |
+| **Pattern / Scene / Song** | Pattern 是一段循环乐句（1–99 小节）；Scene 是把 A/B/C/D 四个组的 Pattern 叠在一起；Song 是把多个 Scene 按顺序串成整首歌 | `GROUP A–D` 各放一个乐器组；`SHIFT+MAIN`（Commit）冻结成一个 Scene | [arranger.ts](../web/src/domain/arranger.ts) |
 | **MIDI Note / Channel / Velocity** | MIDI 音符编号（`0–127`，`C4 = 60`）、通道（`1–16`，用来区分不同乐器）和力度（`1–127`，控制敲击轻重） | 48 个 Pad 对应音符 `36–83`（每组 12 个）；设了独立 Channel 的 Pad 才能弹旋律/贝斯 | [device.ts](../web/src/domain/device.ts)、[DEVICE.md](../DEVICE.md) |
 | **OneShot / Key / Legato** | 触发模式：`OneShot` 按一下播完整段（鼓点常用）；`Key` 按住播、松手停（和弦/贝斯常用）；`Legato` 连奏不断音 | `SHIFT+SOUND` 进入 Sound Edit 第 1 页设置 | [pads.rs](../crates/koii-studio-server/src/pads.rs)、[sound-schema.json](../crates/koii-studio/assets/sound-schema.json) |
 | **采样率 `46,875 Hz` / PCM / WAV** | 数字音频每秒采样的次数。EP-133 内部固定使用冷门的 `46,875 Hz` 16-bit PCM，电脑常见音频是 `44.1k` 或 `48k`，上传前必须重采样 | USB 传输时所有声音转成 `46,875 Hz`；低于原生采样率可省 128 MB 空间并产生复古 Lo-Fi 颗粒感 | [edits.rs](../crates/koii-studio/src/synth/edits.rs)、[files.rs](../crates/koii-device/src/files.rs) |
 | **SysEx 与 CRC-32** | MIDI 协议里的「系统专有消息」，用来传输厂商私有数据；`CRC-32` 是校验码，确保传进设备的音频字节没有损坏 | 读写样本库、修改 Pad、备份工程都走 SysEx；每次上传后会回读校验 CRC-32 | [files.rs](../crates/koii-device/src/files.rs)、[samples.rs](../crates/koii-studio-server/src/samples.rs) |
 | **ADSR 包络 / LFO / Filter** | `ADSR` 控制声音从响起到消失的音量曲线（起音/保持/衰减/持续/释音）；`LFO` 是低频自动摇摆器（让音高或滤波周期性抖动）；`Filter` 切掉高频（LPF 变闷）或低频（HPF 变薄） | `FADER` 绑定 `LPF`/`HPF`/`ATK`/`REL`；Sounds 视图里的 6 层合成器用相同原理生成音色 | [dsp.rs](../crates/koii-studio/src/synth/dsp.rs)、[sound-schema.json](../crates/koii-studio/assets/sound-schema.json) |
-| **Onset / Chop / Bounce** | `Onset` 是自动检测音频里每一次敲击的起点；`Chop` 按击打点或等分把长采样切成多片；`Bounce` 是把编好的循环录成一条完整音频 | `SHIFT+SAMPLE` 切片；在浏览器里播放一段 Pattern 并同步录成对齐节拍的 Loop | [sampler.js](../web/legacy/sampler.js)、[mod.rs](../crates/koii-studio/src/synth/mod.rs) |
+| **Onset / Chop / Bounce** | `Onset` 是自动检测音频里每一次敲击的起点；`Chop` 按击打点或等分把长采样切成多片；`Bounce` 是把编好的循环录成一条完整音频 | `SHIFT+SAMPLE` 切片；在浏览器里播放一段 Pattern 并同步录成对齐节拍的 Loop | [SampleTab.tsx](../web/src/components/sounds/SampleTab.tsx)、[mod.rs](../crates/koii-studio/src/synth/mod.rs) |
 | **Punch-in FX / Sidechain** | `Punch-in FX` 是演出时按住 `FX`+Pad 实时加上的压感特效；`Sidechain`（侧链闪避）是底鼓一响就把贝斯/音乐自动压低，做出「呼吸泵感」 | 右侧 `FX` 键 + 12 个 Pad；`SHIFT+FX` → `+` 进入 Sidechain 设置 | [effects.md](./ep133-reference/guides/effects.md) |

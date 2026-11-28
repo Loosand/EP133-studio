@@ -16,7 +16,7 @@ use koii_studio::{design, kit, synth, variation, LibraryError};
 use serde_json::{json, Map, Value};
 use std::convert::Infallible;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::{
@@ -914,12 +914,6 @@ async fn event_stream(studio: &SharedStudio) -> Response {
 include!(concat!(env!("OUT_DIR"), "/workbench.rs"));
 
 async fn static_file(path: &str) -> Response {
-    let legacy = crate::setting("LEGACY_UI").is_some_and(|value| {
-        matches!(
-            value.to_ascii_lowercase().as_str(),
-            "1" | "on" | "true" | "yes"
-        )
-    }) || crate::setting("NEW_UI").is_some_and(|value| crate::is_off(&value));
     let name = if path == "/" {
         "index.html"
     } else {
@@ -927,13 +921,7 @@ async fn static_file(path: &str) -> Response {
     };
 
     if cfg!(debug_assertions) {
-        let checkout = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let built = checkout.join("web/dist");
-        let root = if legacy || !built.is_dir() {
-            checkout.join("web/legacy")
-        } else {
-            built
-        };
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../web/dist");
         if let Ok(root) = tokio::fs::canonicalize(root).await {
             if let Ok(file) = tokio::fs::canonicalize(root.join(name)).await {
                 if file.starts_with(&root) && file.is_file() {
@@ -945,19 +933,20 @@ async fn static_file(path: &str) -> Response {
         }
     }
 
-    let assets = if legacy || BUILT_ASSETS.is_empty() {
-        LEGACY_ASSETS
-    } else {
-        BUILT_ASSETS
-    };
-    if let Ok(index) = assets.binary_search_by_key(&name, |&(name, _)| name) {
-        let body = Body::from(Bytes::from_static(assets[index].1));
+    if let Ok(index) = WORKBENCH_ASSETS.binary_search_by_key(&name, |&(name, _)| name) {
+        let body = Body::from(Bytes::from_static(WORKBENCH_ASSETS[index].1));
         return no_store(
             (
                 [(header::CONTENT_TYPE, content_type(Path::new(name)))],
                 body,
             )
                 .into_response(),
+        );
+    }
+    if name == "index.html" {
+        return error_response(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Build the workbench with 'pnpm --dir web build' and rebuild koii-studio-server.",
         );
     }
     error_response(StatusCode::NOT_FOUND, "not found")
