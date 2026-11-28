@@ -30,6 +30,8 @@ macOS 8 核主机在高负载时通过虚拟 CoreMIDI 端口对照了 Python 和
 
 在没有并行构建的同机复测中，虚拟 CoreMIDI 上的 Rust release 连续 5 次均低于 10 ms，最慢一次为 6.71 ms。Python 有 3 次低于 10 ms，最慢一次为 18.82 ms。Rust 的 P95、P99 抖动中位数分别为 4.13、4.38 ms，Python 五次的最大值分别为 15.31、16.77 ms。该组测量仍使用虚拟接收端，真机 USB 时序验收待完成。
 
+连接同一台 EP-133 的实际 USB MIDI 输出后，Python 与 Rust release 交错各跑 5 次，每次 32 次触发，并检查到所有 note-off。用 CoreMIDI 发送返回后记录的 SSE 时间戳计算，Rust 5 次均低于 10 ms，最慢一次为 7.58 ms。Rust 的 P95、P99 抖动中位数为 3.36、4.66 ms，Python 五次的最大值为 16.86、18.97 ms。EP-133 的 USB 输入端口未回传这些音符，设备实际收到或发声的时刻仍需独立测量。
+
 同一次 macOS arm64 测试以独立 Web 服务的 `/api/state` 首次响应衡量冷启动，5 次中位数为 Python 783 ms、Rust release 35 ms。在请求中关闭备份相似度，渲染和分析内置电钢琴预设，预热 1 次后各跑 11 次。HTTP 响应耗时中位数为 94.5 和 28.6 ms，P95 为 103.7 和 37.2 ms。预览后的常驻内存分别为 118.8 和 37.4 MiB。带 React 工作台和旧版页面的 release 文件约 11.3 MiB。
 
 启用 Web 的 MCP stdio 分别冷启动 5 次，从创建进程计到返回完整工具目录。所测中位数为 Python 1,404 ms、Rust release 12 ms。仅执行初始化和读取工具目录时，进程峰值 RSS 中位数分别为 133.7 和 10.7 MiB。
@@ -66,6 +68,8 @@ Rust 候选服务的 `design_preview` 支持七种程序合成引擎（Analog、
 模拟 EP-133 覆盖上传分页、PCM 读回及 CRC、覆盖保护、失败重试、Pad 修改和撤销、项目切换、Kit 进度与设计关联、Pack 安装与卸载。Pack 写 Pad 时在设备会话内校验当前项目，卸载时保留用户改过的 Pad、样本和库里的作品。真机写入和时序仍须按上面的标准验收。 [设备协议和写入](../crates/koii-device/src/files.rs) · [模拟设备](../crates/koii-studio-server/src/samples/tests.rs) · [Pack 和 Kit 回归](../crates/koii-studio-server/src/packs/tests.rs)
 
 编译 release 前先构建 `web/dist`。同一个 macOS 可执行文件可在仓库之外启动 MCP stdio 与独立 Web，并提供嵌入的 React 工作台。正式分发前仍待验证真机写入、设备接收端 USB 时序及其它分发平台。
+
+Ubuntu 22.04.5 arm64 上也已原生构建 release。将二进制复制到仓库之外后，MCP stdio 能初始化、列出全部工具和提示词并保存 Pattern；独立 Web 能提供嵌入资源、读回同一 Pattern、导出 MIDI 并渲染 WAV。Linux 二进制使用系统 ALSA 库 `libasound.so.2`。本轮 Linux 实跑使用本地临时虚拟机，USB 设备验收仍在 macOS 真机上进行。Linux x86_64 和 Windows 的安装与启动待验证。
 
 ```bash
 pnpm --dir web install --frozen-lockfile

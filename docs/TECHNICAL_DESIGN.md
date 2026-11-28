@@ -1,192 +1,193 @@
-# mcp-koii 技术架构与重构方案
+# mcp-koii 技术架构与双端演进方案
 
-## 概览
+## TL;DR
 
-本地工作台使用 React 和 TypeScript。Rust 的 `koii-studio-server` 在同一个进程中提供 MCP stdio、HTTP/SSE、记谱、音色设计与 EP-133 设备访问。源码安装见 [README](../README.zh-CN.md)，兼容性对照与发布验收见 [迁移记录](RUST_MIGRATION.md)。
+随着 `site/` 中的在线工作台原型通过浏览器 Web MIDI 直连实体 EP-133 K.O. II，一个架构问题浮现出来：既然网页端已经能够收发硬件 MIDI 音符，本地后端是否还有保留必要，或者双端应当如何划分边界。
+
+回到今天的代码库，旧版技术设计里规划的「先前端、后后端」两阶段主体工程已经基本完成：`web/` 已实现完整的 React 19 四视图工作台并成为默认静态前端，Rust 工作区也已经在 4 个 Crate（约 15,678 行）内实现了 56 个 HTTP POST 命令、5 个 GET 接口、17 类 SSE 事件、46 个 MCP 工具、7 种程序合成引擎与只读硬件备份验收。当前尚未解决的缺口转移到了另一处——仓库同时维护着 `web/` 与 `site/` 两套相互独立的 React 工作台前端，且后续对浏览器能力（Web MIDI 时序、SysEx 读写、WASM DSP、可选云端 MCP 中继）的引入方式需要明确边界。
+
+基于以上事实，本次架构设计确定为「本地端隔离优先、单核双壳、分阶段探雷演进」：将本地单二进制服务设为绝对独立的基准交付，通过编译依赖隔离、前端双入口打包与独立回归门禁，保证本地端不因网页端扩展而增加复杂度或产生性能回退；在此前提下，将共享 Rust 核心与 `web/` 工作台抽象为跨端复用层，通过阶段门禁与短周期技术验证控制网页端扩展风险。
 
 ---
 
-## 1. 当前模块
+## 1. 当前系统现状与已完成边界
 
-| 层级 | 主要位置 | 实现 | 当前状态 |
+对照代码现状，各模块的真实分布与完成度如下：
+
+| 层级 | 主要位置 | 当前规模与实现 | 现状判断 |
 | :--- | :--- | :--- | :--- |
 | **Rust 本地后端** | [koii-notation](../crates/koii-notation/Cargo.toml)、[koii-device](../crates/koii-device/Cargo.toml)、[koii-studio](../crates/koii-studio/Cargo.toml)、[koii-studio-server](../crates/koii-studio-server/Cargo.toml) | 56 个 HTTP POST 命令、5 个 API GET 入口、46 个 MCP 工具与 5 个提示词。构建时将 React 工作台静态资源嵌入可执行文件 | 当前默认后端。已验证只读备份与假设备写入，真机写入、设备接收端 USB 时序和跨平台分发仍待验收，详见 [迁移记录](./RUST_MIGRATION.md) |
-| **本地工作台** | [web/src](../web/src/) | React 19、TypeScript、Vite 和 Zustand，包含 Beat、Song、Sounds、Device 四个视图 | 默认 UI |
-| **契约与验证套件** | [后端契约测试](../tests/backend-contract.test.mjs) 与各 Rust crate 的测试 | 公开 HTTP、SSE 与 MCP 契约、共享记谱向量、冻结音频指标、v1 数据兼容和假设备回归 | 用于验证本地后端与协议变更 |
+| **本地工作台前端** | [web/src/App.tsx](../web/src/App.tsx)、[web/src/api/types.ts](../web/src/api/types.ts)、[web/src/stores/](../web/src/stores/) | React 19 + TypeScript（`strict`）+ Vite 8 + Tailwind CSS v4 + `@ui-sdk/react` + Zustand v5；包含 `beat`、`song`、`sounds`、`device` 四视图、12 个 Store 与中英双语 | 已成为默认本地 UI，M0–M5 阶段规划已结束 |
+| **官网与网页工作台** | [site/package.json](../site/package.json)、[FullWebStudio.tsx](../site/src/components/studio/FullWebStudio.tsx)、[web-midi.ts](../site/src/lib/web-midi.ts)、[AiComposerSidebar.tsx](../site/src/components/studio/AiComposerSidebar.tsx) | Next.js 15 应用，托管于 Vercel；内置一份独立的 `/studio` 工作台，通过 `requestMIDIAccess({ sysex: false })` 与主线程 `setTimeout` 驱动真机 Note On/Off，并包含自带 Key（BYOK）与剪贴板提示词编曲栏 | 与 `web/` 形成双套工作台并行维护；功能子集远小于 `web/` |
+| **契约与验证套件** | [后台契约测试](../tests/backend-contract.test.mjs) 与各 Rust crate 的测试 | 公开 HTTP、SSE 与 MCP 契约、共享记谱向量、冻结音频指标、v1 数据兼容和假设备回归 | 用于验证本地后端与协议变更 |
+
+顺着上述模块分布可以看到，早期方案关注的「原生 JS 胶水代码过重」与「前后端缺少契约」已经解决。新出现的结构性问题是：**`web/` 与 `site/` 正在各自演进一套前端工作台，而本地端与网页端在硬件访问、AI 协同形态以及运维边界上存在本质差异。**
+
+如果不明确边界，可能出现两种不良后果：
+1. 继续向 `site/` 独立补充完整编辑、SysEx 与合成器能力，导致每项交互与领域逻辑都要同步维护两遍。
+2. 为了强行拉齐网页端限制（如浏览器后台节流、缺少系统文件锁），反向妥协本地单二进制版的架构纯净度、打包体积或运行时安全护栏。
 
 ---
 
-## 2. 架构选型与边界取舍
+## 2. 本地端隔离红线（核心约束）
 
-在动手改写前，先明确系统运行形态与技术栈边界，避免引入与实际需求不匹配的复杂度。
+本地单二进制版（`koii-studio-server`）面向「本地 AI Agent 通过 stdio MCP 直接协同真机硬件」的核心工作流。无论网页端未来演进到何种程度，以下 4 条隔离规则必须通过编译器依赖与 CI 构建约束强制执行：
 
-### 2.1 运行形态约束
-
-`koii studio` 的默认运行模式是 MCP Server（stdio）在同进程内启动本地 HTTP/SSE 服务（默认 `127.0.0.1:8133`），浏览器通过页面实时观测 AI 工具调用、本地编辑器修改以及 EP-133 硬件按键回传。整个应用面向本地单用户，不涉及公网多租户、SEO 或服务端首屏渲染（SSR）。
-
-### 2.2 前端为什么选 Vite + React 19，而不选 Next.js
-
-如果引入 Next.js 服务端（Node.js 运行时），本地启动 `koii-studio` 会变成「MCP 进程 + Web 服务端进程」双进程架构，与单命令启动和未来单二进制打包的目标相左；而若仅使用 Next.js `output: "export"` 静态导出，App Router 的路由与构建复杂度在本项目单页四视图工作台中并无收益。
-
-因此阶段一前端直接选用：
-- **React 19 + TypeScript（`strict` + `noUncheckedIndexedAccess`）+ Vite 8**
-- **Tailwind CSS v4 + `@ui-sdk/core` / `@ui-sdk/react`（`0.1.0-beta.19`）**
-- **Zustand v5**（状态管理）
-- **Biome + Vitest + `@testing-library/react`**（规范检查与单元测试）
-
-### 2.3 为什么分「先前端、后后端」两阶段
-
-直接同时重写前端与后端会丢失基准参照，一旦出现表现差异，很难定位是 UI 逻辑还是领域/协议实现引入的问题。分两阶段推进可以保持每个节点都有可运行的对比基线：
-
-1. **阶段一**使用 React 工作台替换旧版原生 JS 前端，并将接口类型集中在 `web/src/api/types.ts`。
-2. **阶段二**以旧后端和共享测试向量为基准，将记谱、作品库、音频、设备协议和本地服务迁移到 Rust。
-
-### 2.4 与硬件视觉规范的职责分工
-
-UI 像素级硬件复刻的色板、机身比例、超级段码屏分区、丝印矩阵与 `@ui-sdk/react` 样式映射统一记录在 [DESIGN_SYSTEM.md](./ep133-reference/DESIGN_SYSTEM.md) 及 [docs/ep133-reference/](./ep133-reference/README.md)；本文档聚焦代码分层、数据流、契约边界、里程碑与验证体系。
+1. **Rust 单向依赖隔离**
+   - 共享 Crate（`koii-notation`、`koii-studio`、`koii-device`）只包含纯领域计算与平台无关抽象，禁止引入 `wasm-bindgen`、`web-sys` 或任何浏览器宿主语义。
+   - 本地服务 Crate（[crates/koii-studio-server/](../crates/koii-studio-server/Cargo.toml)）只依赖共享核心与原生系统库（`midir`、`std::fs`、`/tmp/ep-device.lock`、`rmcp`、`axum`），与未来可能新增的 WASM 绑定 Crate 或云端中继零依赖。从仓库中移除全部网页端相关目录后，`cargo build --release -p koii-studio-server` 必须仍可无条件通过。
+2. **前端双入口独立打包**
+   - `web/` 拆出核心工作台后，本地与网页必须使用相互独立的入口与构建命令：`build:local` 与 `build:web`。
+   - 嵌入 `koii-studio-server` 的 `build:local` 产物只包含 HTTP/SSE 传输层与纯净的硬件工作台组件，**完全不包含** WASM 胶水代码、Web MIDI 适配器、OPFS 存储代码、BYOK AI 侧边栏与云端中继客户端；运行时保持零外网请求、零额外包体膨胀。
+3. **能力与安全护栏不降级**
+   - 本地版继续保留单调时钟 MIDI 播放线程、`/tmp/ep-device.lock` 跨进程设备互斥锁、写入前磁盘增量备份校验与 46 个本地 stdio MCP 工具。
+   - 浏览器端遇到的宿主约束（无法加跨进程文件锁、Safari 不支持 Web MIDI、切后台标签页被节流、SysEx 连续分页受浏览器驱动影响），一律在网页壳内部自行降级或给出提示，禁止倒逼核心层或本地版降低行为标准。
+4. **本地门禁独立守护**
+   - [后端契约测试](../tests/backend-contract.test.mjs)、`cargo test --workspace --locked` 以及 [冷启动和 release 二进制体积基准](./RUST_MIGRATION.md) 用于验证本地契约与性能。
 
 ---
 
-## 3. 阶段一：现代化前端技术架构（`web/`）
+## 3. 双端能力与性能边界评估（本地版 vs 网页版）
 
-### 3.1 目录结构与单向依赖
+从实际工程约束与仓库已有基准出发，本地版与网页版在 5 个核心维度上的真实差异如下：
+
+| 评估维度 | 本地版（`koii-studio-server`） | 网页版（`site/` 现状 / WASM 目标态） | 边界判断 |
+| :--- | :--- | :--- | :--- |
+| **AI Agent 协同（MCP）** | 原生 stdio `rmcp` 暴露 46 个工具，随 Claude Code / Cursor / Antigravity 自动拉起；直接读写本地音频路径并受本地 `Host` 与请求头保护 | 浏览器无法监听本地端口。若要开放 MCP 给外部 Agent，必须引入「云端 Remote MCP Relay（Streamable HTTP + WebSocket 长连接）」，额外带来 30–150 ms 往返延迟；生命周期绑定标签页，且无法直接读取本地磁盘音频路径 | 技术上可行且交互延迟可接受，但会引入有状态云端运维与远程写硬件鉴权面 |
+| **实时 MIDI 播放时序** | 独立调度线程 + 单调时钟直连 `midir`；按 [RUST_MIGRATION.md](./RUST_MIGRATION.md) 实测，无并行构建负载下虚拟 CoreMIDI P99 抖动中位数 4.38 ms，最大漂移 6.71 ms（真机 USB 验收待完成） | 现状 [use-demo-sequencer.ts](../site/src/lib/use-demo-sequencer.ts) 使用主线程 `setTimeout`，切后台会严重降频。改用 Web Worker + Web MIDI Hardware Timestamp（`MIDIOutput.send(bytes, timestamp)` 提前 50–100 ms 预调度）后，Chromium 下抖动可压至 1–5 ms 量级 | Chromium 下可用，但受限明显：Safari 明确不支持 Web MIDI；预调度急停依赖 `MIDIOutput.clear()`，系统驱动一致性较弱 |
+| **SysEx 读写与备份** | 原生 `midir` 分页收发 + `/tmp/ep-device.lock` 跨进程锁；同一台 EP-133 388 个样本增量备份实测约 125 秒（瓶颈在固件分页响应与 USB-MIDI 1.0 带宽） | 现状 [web-midi.ts](../site/src/lib/web-midi.ts) 关闭了 `sysex`。开启 `sysex: true` 后传输带宽接近原生，可用浏览器 OPFS 承接 128 MB 设备缓存；但**无法做跨进程设备锁**，且清理浏览器网站数据会丢失本地备份 | 传输速率不是瓶颈，风险集中在多工具并发冲突（如与官方 Sample Tool 同时打开）与存储易失性 |
+| **DSP 合成与音频分析** | `koii-studio` 原生 Rust 渲染并分析内置电钢琴预设耗时中位数 28.6 ms（原 Python 为 94.5 ms） | 现状 [StudioSoundsPanel.tsx](../site/src/components/studio/StudioSoundsPanel.tsx) 为 4 引擎简化 Web Audio 演示；将 `koii-notation` 与 `koii-studio` 编译至 `wasm32-unknown-unknown` 并在 Worker 执行，吞吐约达原生 50%–80%（同场景估算 40–60 ms） | 性能充足，无需用 TypeScript 重写复杂 DSP 逻辑 |
+| **内置 AI 交互定位** | 本地版默认不内置 LLM 聊天栏，保持纯粹硬件工作台形态，专注服务外部 MCP Agent | 网页版面向无本地 Agent 的访客，适合默认挂载可选的 BYOK / 剪贴板提示词编曲侧栏 | 通过前端插件槽按构建配置区分开关，避免核心代码分叉 |
+
+汇总上述对比，**网页版在算力与纯音乐制作体验上并不会因为性能不足而「不可用」，真正的硬分界在于 MCP 宿主生命周期、跨进程设备锁、Safari 兼容性以及有状态中继带来的额外复杂度。**
+
+---
+
+## 4. 目标架构：单核双壳（Single Core, Dual Runtime）
+
+为了让双端在不各自维护一套业务代码的前提下同步演进，同时守住第 2 节的本地隔离红线，仓库采用「单核双壳」结构：
 
 ```mermaid
-flowchart LR
-  API["api/ (types · client · sse)"] --> STORES["stores/ (Zustand)"]
-  DOMAIN["domain/ (model · arranger · device · roles)"] --> STORES
-  DOMAIN --> FEATURES["features/ (beat · song · sounds · device)"]
-  AUDIO["audio/ (BrowserSynth · LiveStrip · Recorder)"] --> FEATURES
-  STORES --> SHELL["components/shell/ (Topbar · LiveStrip · LogDrawer)"]
-  STORES --> FEATURES
-  UI["components/ui/ (@ui-sdk/react + TE Tokens)"] --> SHELL
-  UI --> FEATURES
+flowchart TD
+  subgraph UI["唯一前端工作台 (web/)"]
+    CORE_UI["Beat / Song / Sounds / Device 视图与 Zustand Stores"]
+    PORT["StudioTransport 契约接口 (56 命令 + 17 事件)"]
+    SLOT["可选扩展槽 (capabilities / rightPanel)"]
+    CORE_UI --> PORT
+    CORE_UI --> SLOT
+  end
+
+  subgraph LOCAL_SHELL["本地入口 build:local (零网页依赖)"]
+    HTTP_TR["HTTP / SSE Transport"]
+    SERVER["koii-studio-server (midir + std::fs + 文件锁 + stdio MCP)"]
+    HTTP_TR --> SERVER
+  end
+
+  subgraph WEB_SHELL["网页入口 build:web (独立装配)"]
+    WASM_TR["Worker Transport + Lookahead Web MIDI + OPFS"]
+    WASM_MOD["koii-wasm (编译至 wasm32)"]
+    AI_UI["BYOK / 剪贴板 AI 侧边栏"]
+    RELAY["可选云端 MCP Relay (DO WebSocket)"]
+    WASM_TR --> WASM_MOD
+    WASM_TR -.-> RELAY
+  end
+
+  subgraph SITE["纯展示官网 (site/)"]
+    LANDING["首页 / 文档 / 轻量 Demo -> 跳转 web/ 静态产物"]
+  end
+
+  subgraph RUST_CORE["100% 共享 Rust 核心 (纯逻辑 + 平台无关 Trait)"]
+    C_NOT["koii-notation"]
+    C_STU["koii-studio (抽象 Storage)"]
+    C_DEV["koii-device (Sans-IO 协议状态机)"]
+  end
+
+  PORT -- "本地构建" --> HTTP_TR
+  PORT -- "网页构建" --> WASM_TR
+  SLOT -- "build:web 挂载" --> AI_UI
+
+  SERVER --> C_NOT
+  SERVER --> C_STU
+  SERVER --> C_DEV
+  WASM_MOD --> C_NOT
+  WASM_MOD --> C_STU
+  WASM_MOD --> C_DEV
 ```
 
-各目录职责保持严格边界：
+实现该架构只需要在现有代码上做 4 处解耦改造，不需要推翻重写任何已经验证过的业务逻辑：
 
-- `web/src/api/`：唯一允许出现 `/api/*` 请求路径与 SSE 解析的层，向上暴露强类型 `command(name, body)`、`getState()` 与 `listenEvents()`。
-- `web/src/domain/`：零 React 依赖的纯 TypeScript 领域逻辑，负责 Pattern 编辑模型、Arrangement 解析、Pad↔MIDI 映射与角色猜测，可在 Node/Vitest 下独立运行与跨语言对拍。
-- `web/src/audio/`：封装浏览器 `AudioContext` 与 `AudioWorklet`（`BrowserSynth`、`LiveStrip`、`PreviewOutput`、`Recorder`），不直接持有 UI 组件状态。
-- `web/src/components/ui/`：基于 `@ui-sdk/react` 各子路径入口封装的工业风基础控件，集中处理键盘可达性、ARIA 与 `data-slot` / `data-pressed` 状态样式。
-- `web/src/stores/` 与 `web/src/features/`：按业务域拆分视图组件，不直接拼接 HTTP URL 或手写原始 `fetch`。
+1. **`koii-device`：协议状态机 Sans-IO 化**
+   - [crates/koii-device/src/files.rs](../crates/koii-device/src/files.rs) 已经抽出了 `pub trait DeviceWire`。当前唯一阻碍直接编译进 WASM 的点，是 `receive(&mut self, timeout: Duration)` 采用了同步阻塞等待（浏览器 Worker 不能同步阻塞等待 Web MIDI 回调），以及文件锁定直接耦合在同模块内。
+   - 改造方式是将 SysEx 分页收发、7-bit 编解码、CRC-32 校验与覆盖保护抽成输入字节帧、输出待发送帧的状态机（或异步 `DeviceWire`），使原生 `midir` 与浏览器 Web MIDI 共享全部设备协议代码。
+2. **`koii-studio`：持久化抽象 `Storage` Trait**
+   - `koii-notation` 已零 OS 依赖；`koii-studio` 中的 7 种合成引擎、变体混合、Kit 生成与音频分析同样为纯 Rust 计算。
+   - 仅 [library.rs](../crates/koii-studio/src/library.rs)、[design_store.rs](../crates/koii-studio/src/design_store.rs)、[source_index.rs](../crates/koii-studio/src/source_index.rs) 与 [json_file.rs](../crates/koii-studio/src/json_file.rs) 直接调用文件系统。将读写收敛到最小 `Storage` trait 后，本地端保留 `std::fs` 原子替换实现，网页端接入 OPFS / IndexedDB。
+3. **`web/`：传输层抽象与 AI 插件槽隔离**
+   - 将 [web/src/api/client.ts](../web/src/api/client.ts) 与 [web/src/api/sse.ts](../web/src/api/sse.ts) 的调用封装在 `StudioTransport` 接口后面，使全部 UI 与 Zustand Store 不再直接感知 `/api/*` 或 WASM Worker。
+   - 在 `App.tsx` 壳层增加 `capabilities` 与 `rightPanel` 挂载点：`build:local` 入口完全不引入 AI 侧边栏，保证界面纯粹与产物零污染；`build:web` 按需挂载并支持收起。
+   - 可选混合探测能力：`build:web` 在浏览器端打开时可按用户授权探测本机 `127.0.0.1:8133`，检测到本地服务时提示切换，但该逻辑完全属于网页端，不反向影响 `build:local`。
+4. **`site/`：退回纯官网与引导入口**
+   - [site/](../site/package.json) 不再继续维护简化版 `/studio` 工作台，仅保留产品介绍、SEO 文档与极简体验入口，完整在线工作台统一托管 `web/` 的 `build:web` 静态构建产物。
 
-### 3.2 强类型 API 与 SSE 契约层
+---
 
-[web/src/api/types.ts](../web/src/api/types.ts) 对齐 [Rust HTTP 服务](../crates/koii-studio-server/src/web.rs) 的公开接口：
+## 5. 云端中继成本估算与安全护栏（可选 Stage 3）
 
-- **56 个 `POST /api/*` 命令（`CommandMap`）**：涵盖基础校验/播放/库操作（`check`、`arrangement`、`play`、`stop`、`audition`、`save_pattern`、`save_song`、`delete`、`set_alias`、`remove_alias`、`connect`、`disconnect`）、设备样本/Pad/Pack 操作（`samples`、`play_sample`、`backup`、`cancel_backup`、`backup_status`、`suggest_slot`、`upload_sample`、`delete_upload`、`pads`、`pad_set`、`pad_undo`、`project`、`project_open`、`packs`、`pack_install`、`pack_remove`）以及声音设计/采样器/鼓组生成（`design_*`、`kit*`、`source_*`、`slices_upload`、`bounce_*`、`sound_settings`）。
-- **4 个只读/文件下载端点**：`/api/state`（`FullState`）、`/api/midi`、`/api/musicxml`、`/api/sample.wav`。
-- **17 类 SSE 事件（`StudioEvent` 联合类型）**：`connection`、`library`、`activity`、`pass`、`stopped`、`queued`、`note`、`device_note`、`samples`、`upload`、`backup`、`design`、`designs`、`kit`、`pad`、`project`、`pack`。
-- **本地安全约束保持不变**：`client.ts` 所有 `POST` 请求携带 `X-Koii-Studio: 1`，后端继续校验本地 `Host` 头以防止跨站请求与 DNS 重绑定。
+如果在未来决定为网页版补充「云端 Remote MCP Relay」，必须采用 **Cloudflare Workers + Durable Objects（强制开启 WebSocket Hibernation API）**，不能用无状态 Serverless 轮询。开启休眠后，网页用户挂机等待期间不会持续计费 GB-s 内存时长，只在 MCP JSON 消息经过时唤醒计费。
 
-### 3.3 状态分层与 60fps 高频渲染隔离
+### 成本量级估算（Workers Paid 基础套餐起步价 \$5/月）
 
-在实时演奏和音频分析场景下，如果将每次 MIDI 音符事件或 `requestAnimationFrame` 进度写入 React 顶层状态，会导致整棵组件树频繁重渲染。因此状态按更新频率分为两层：
+- **纯静态网页模式（仅 WASM + Web MIDI + BYOK，不开 Relay）**：DSP 与编曲全在用户浏览器计算，大模型直连用户自带 Key，后端计算成本为 **\$0**。
+- **开启 Cloud MCP Relay（1,000 DAU × 每人每日 50 次工具调用）**：月度约 150 万条中继消息，处于基础套餐包含额度内，月账单约 **\$5**。
+- **开启 Cloud MCP Relay（10,000 DAU × 每人每日 100 次工具调用）**：月度约 3,000 万条中继消息，预估月账单约 **\$5–\$15**。
 
-1. **低频业务状态（Zustand Store）**：连接状态、Pattern/Song 库、Pad/Sample 列表、设计库、活动日志、当前视图与布局配置。通过 `studioStore`、`editorStore`、`designerStore` 分别订阅。
-2. **高频实时通路（非 React 渲染订阅 + Canvas/CSS 变量）**：
-   - `note` / `device_note` 亮灯与力度衰减、EP-133 屏幕 `BAR.BEAT.STEP` 走时、Group 电平柱由事件总线直接驱动特定 Pad/Canvas 节点或轻量外部 store 订阅更新，不触发主编辑器与列表重渲染。
-   - `LiveStrip` 频谱仪、合成器 Waveform/Spectrum/Spectrogram 以及采样器选区拖拽全部运行在独立 Canvas 绘制循环内。
+### 强制防刷与硬件安全护栏
 
-### 3.4 `@ui-sdk/react` 接入规范
+若实施 Relay 阶段，以下护栏须与功能同步上线，防止账单失控或远程误操作用户设备：
+- **严禁音频二进制过中继**：中继单帧严格限制在 ≤ 64 KB 且只允许 JSON 控制指令；自定义采样、WAV 下载与录制均留在用户浏览器内完成。
+- **连接配对与滥用限流**：接入 Cloudflare Turnstile 或短效配对码鉴权，限制单 IP 并发 Durable Object 实例数，空闲连接超过 15 分钟自动休眠释放或断开。
+- **账单阈值与降级开关**：配置账号级消费告警与总控降级开关；触发阈值时中继返回明确降级提示，网页端继续保持纯静态可用，并引导需要 MCP 的用户改用免费的本地单二进制版。
+- **远端高危写入保护**：涉及覆盖真机样本槽或修改 Pad 的远端 MCP 调用，浏览器端必须弹出明确确认提示并校验目标槽位保护，避免未授权远端脚本写入硬件存储。
 
-全局样式入口 [web/src/styles/index.css](../web/src/styles/index.css) 遵守如下约定：
+---
 
-- 文件首行声明 `@layer ui-sdk;`，其后引入 `@import "tailwindcss";`，并在 `@theme` 中定义来自 [DESIGN_SYSTEM.md](./ep133-reference/DESIGN_SYSTEM.md) 的 Teenage Engineering 色彩与字体 Token。
-- 所有 `@ui-sdk/react` 组件统一从各自子路径导入（如 `@ui-sdk/react/button`、`@ui-sdk/react/tabs`、`@ui-sdk/react/select`、`@ui-sdk/react/slider`、`@ui-sdk/react/menu`、`@ui-sdk/react/dialog`），不从包根路径导入。
-- 组件样式通过 `data-slot` 及行为状态属性（`data-pressed`、`data-open`、`data-pending`、`data-disabled`）绑定，禁用无语义的 `role="..."` 手写控件。
+## 6. 分阶段演进与防烂尾止损机制（Stage 0–3）
 
-### 3.5 工作台构建与本地开发
+网页端尝试完整替代本地能力时，技术上存在三个高风险瓶颈：
+- **瓶颈 A（浏览器 SysEx 连续传输稳定性）**：部分操作系统驱动或 USB Hub 在浏览器高速收发数百个 SysEx 分页包（全机备份、WAV 上传）时可能出现丢包或超时。
+- **瓶颈 B（浏览器后台省电冻结）**：Chromium 随版本更新持续收紧后台标签页定时器与 Worker 调度配额，长时挂机充当 MCP 服务端可能被系统冻结。
+- **瓶颈 C（Remote MCP 客户端碎片化）**：各家 AI 客户端对远程 Streamable HTTP、OAuth 流程与断线重连的实现差异较大，长期跟踪兼容的维护成本可能超出预期。
 
-本地 Web 服务使用 `web/dist` 构建产物。缺少产物时，工作台首页提示构建步骤，MCP 和 API 仍可用。
+为防止在全能网页版上陷入高沉没成本、做了一半却卡在浏览器底层限制的境地，演进过程按「每一步都可独立收割价值、高风险项先用最小 Spike 探路」划分为 4 个阶段：
 
-- **开发期热更新**：后端运行在 `127.0.0.1:8133`，`web/vite.config.ts` 启动 `127.0.0.1:5173` 并将 `/api/*`（含 `/api/events` SSE）代理至 `8133`。
-- **单进程静态预览**使用 `koii-studio-server --web`。release 构建会嵌入 React 工作台资源。
-
-### 3.6 阶段一历史里程碑（M0–M5）
-
-| 里程碑 | 范围与核心交付物 | 验收标准 | 当前状态 |
+| 阶段 | 核心交付 | Go / No-Go 验收标准 | 止损与兜底策略（卡住时怎么收场） |
 | :--- | :--- | :--- | :--- |
-| **M0 脚手架与契约** | `web/` 工程初始化、TE 设计 Token、`Button` 原语、56 命令 + 17 事件 `api/` 契约、纯领域与 `BrowserSynth` 迁移 | `tsc -b`、Biome、Vitest、`vite build`、Pattern/Arrangement 历史对照 | **已完成** |
-| **M1 壳层与实时通道** | Topbar（4 视图路由同步、Transport、Now Playing、连接菜单）、`LiveStrip` 实时频谱、`LogDrawer`、单屏自适应与可折叠布局框架、全局快捷键 | 窗口 `>= 1100×600` 无整页滚动，SSE 断线重连与 USB Audio 电平实时显示正常 | 待开展 |
-| **M2 Beat 视图** | 1:1 EP-133 硬件模拟器（超级段码屏、Group A–D、4×3 压感亮灯矩阵、Keys 音阶条）、Grid/Text/Notation 三模 Pattern 编辑器、Pattern 列表与 `.mid`/`.musicxml` 导出 | 与真机双向 MIDI 亮灯、Live Edit 切环、Undo/Redo、五线谱渲染与校验报错跳转完整可用 | 待开展 |
-| **M3 Song 视图** | Song 选择与保存、拖拽式 `ArrangerGrid`（多轨叠层、列排序、重复次数、按时长比例列宽、播放高亮）与编曲文本双向实时同步 | 复杂编曲拖拽与文本互转零误差，播放中当前小节同步高亮 | 待开展 |
-| **M4 Sounds 视图** | `design_schema` 驱动的 6 层合成器面板 + 3 张分析 Canvas + Vary/Morph；`AudioWorklet` 录音/Bounce/非破坏编辑/切片；6 风格 12 音色 Kit 生成与批量上传 | 录音、编辑链、切片、Kit 生成与真机上传进度及 CRC 校验全链路可用 | 待开展 |
-| **M5 Device 视图与切换** | 48 Pad 网格读写与 Undo、Project 1–9 切换、Pack 安装/卸载、999 槽位样本浏览/WAV 下载/全机备份；切为默认静态产物 | 前端回归、后端契约与真机验收 | 待开展 |
+| **Stage 0：本地版发布验收** | 验证真机写入、设备接收端 USB 时序与跨平台分发 | 逐项完成 [迁移记录](./RUST_MIGRATION.md) 中的待验收事项 | 本地 MCP 和独立 Web 共用同一个可执行文件 |
+| **Stage 1：单核合并 + 纯计算 WASM 网页版**（零风险） | 1. 完成 `koii-studio` 的 `Storage` 抽象并编译 `koii-wasm`（只含记谱与 7 引擎合成分析）<br>2. `web/` 抽象 `StudioTransport` 并拆出 `build:local` / `build:web`<br>3. `web/` 网页版配备 Lookahead Web MIDI（仅 Note 收发），`site/` 退回纯官网 | `build:local` 本地回归零变化；网页版拥有完整 4 视图、7 引擎合成、导出与稳定 Chromium Web MIDI 演奏；彻底消除两套前端代码 | **即便 Stage 2 与 Stage 3 全部放弃，这一步也已消除双套前端维护负担，并得到一个零运维、\$0 成本且能力显著增强的纯静态在线工作台** |
+| **Stage 2：浏览器 SysEx 最小 Spike**（限期 1–2 天） | 改造 `koii-device` 为 Sans-IO 状态机后，用极简测试页跑通 Web MIDI `sysex: true` 目录读取、样本上传与 OPFS 增量缓存 | 在 macOS / Windows 主流 USB 连接下连续 10 次目录读取 + 样本上传 + CRC 校验 10/10 成功且无浏览器卡死 | **若 Spike 出现难解的跨系统丢包或阻塞，立刻止损：** 网页版不开放 SysEx 写入与全机备份，在「设备管理 / 上传样本」按钮处直接引导下载本地版 |
+| **Stage 3：Remote MCP Relay 最小 Spike**（限期 2–3 天） | 搭建最小 Cloudflare Durable Object 中继，仅接通 3 个核心工具（`check_pattern`、`play`、`stop`）与主流客户端实测 | 端到端延迟 < 200 ms、休眠唤醒正常、断连状态提示清晰、护栏生效 | **若客户端兼容过于碎片化或后台保活不可靠，立刻止损：** 砍掉云端中继，网页版永久保持纯静态 \$0 运维模式，外部 Agent MCP 协同归本地版专属 |
 
 ---
 
-## 4. Rust 工作区
+## 7. 验证体系与参考资料
 
-- [koii-notation](../crates/koii-notation/) 提供记谱解析、编曲、调度时间线与 MIDI/MusicXML 导出。
-- [koii-device](../crates/koii-device/) 实现 SysEx 文件会话、备份和设备 WAV 转换。
-- [koii-studio](../crates/koii-studio/) 管理作品库、音色设计、合成分析和采样编辑。
-- [koii-studio-server](../crates/koii-studio-server/) 提供 MCP、HTTP/SSE、实时 MIDI 与设备工作流。
+### 7.1 跨端验证与本地门禁矩阵
 
----
+所有端到端与回归检查沿用 [RUST_MIGRATION.md](./RUST_MIGRATION.md) 确立的契约基线，并针对双壳分离增加隔离校验：
 
-## 5. 测试、对拍与真机验收体系
-
-后端的兼容性基准和发布验收见 [Rust 后端迁移记录](RUST_MIGRATION.md)。
-
-| 验证层级 | 工具与范围 | 执行时机与门禁 |
+| 验证层级 | 范围与执行命令 | 守门目标 |
 | :--- | :--- | :--- |
-| **前端静态与单测** | `tsc -b` + `biome check src` + `vitest run` + `@testing-library/react` | 每次前端提交；覆盖 `model`/`arranger`/`roles`/`device` 纯函数、`api/client` 与 `@ui-sdk` 组件键盘/ARIA 交互 |
-| **Rust 工作区与共享向量** | `cargo test --workspace --locked` | 校验记谱、编曲、DSP、作品库及假设备读写 |
+| **前端静态与单测** | `pnpm --dir web typecheck && pnpm --dir web lint && pnpm --dir web test:run` | 守住 `StudioTransport`、领域纯函数、Zustand Store 与 UI 交互；`build:local` 产物构建后需检查不得包含 WASM 或在线 AI 依赖 |
+| **Rust 工作区与隔离校验** | `cargo test --workspace --locked` | 验证 `koii-notation`、`koii-device`、`koii-studio` 与 `koii-studio-server` 逻辑与隔离编译，确保本地服务器 Crate 零网页端依赖 |
 | **公开后端契约** | `cargo build --locked -p koii-studio-server` 后执行 `node --test tests/backend-contract.test.mjs` | 校验 46 个 MCP 工具和 5 个提示词目录、SSE 播放事件、MIDI/MusicXML 导出、预设 WAV 指标和 v1 数据兼容 |
-| **EP-133 真机实测** | USB MIDI、Pad 回传、USB Audio Bounce、增量备份、空槽上传与 CRC-32 回读、Pad 修改与撤销 | 发行验收 |
+| **真机实机验收** | USB MIDI 实时演奏、Pad 双向亮灯、增量备份、安全空槽上传与 CRC-32 回读 | Stage 0 发布验收与 Stage 2 Spike 均需在真实 EP-133 硬件上完成逐项实测 |
 
----
+### 7.2 硬件协议与上游参考
 
-## 6. 相关开源项目参考与引入评估
-
-围绕 EP-133 硬件协议、Web 音频交互和 Rust DSP，下面整理了可直接复用或对照参考的开源仓库与基础库，避免重复逆向与造轮子。
-
-### 6.1 EP-133 K.O. II 硬件协议与社区工具
-
-| 项目 | 许可与定位 | 对本项目的参考价值 | 策略 |
-| :--- | :--- | :--- | :--- |
-| [kmorrill/ep-series-sysex](https://github.com/kmorrill/ep-series-sysex) | MIT · EP 系列 SysEx 文件协议与 `.pak` 格式逆向文档 | [koii-device 文件协议](../crates/koii-device/src/files.rs) 的对照来源 | **核心对照** |
-| [phones24/ep133-export-to-daw](https://github.com/phones24/ep133-export-to-daw) | 开源 WebMIDI PWA 工具（导出至 Ableton / DAWproject / REAPER / MIDI / XM） | 可参考其对 EP-133 备份目录结构的解析，以及浏览器直连 WebMIDI 的设备握手细节 | **参考借鉴** |
-| [garrettjwilke/ep_133_sample_tool](https://github.com/garrettjwilke/ep_133_sample_tool) | 离线桌面版 Sample Tool（含仅项目备份与界面缩放优化） | 可参考其「仅备份工程配置」的轻量备份思路与高分辨率缩放布局处理 | **参考借鉴** |
-| [seajaysec/ep-unity](https://github.com/seajaysec/ep-unity) | 浏览器 WebMIDI 工具（样本/备份管理与跨机型工具） | 展示纯前端 WebMIDI 管理设备存储的交互边界（仅在阶段二或独立 Web 工具场景参考，不替代现有 MCP+本地后端路线） | **按需参考** |
-
-### 6.2 Web 前端音频、波形、乐谱与拖拽库
-
-| 库 / 项目 | 解决什么问题 | 引入判断与时机 |
+| 参考资源 | 位置 / 定位 | 在当前架构中的作用 |
 | :--- | :--- | :--- |
-| [`@ui-sdk/core`](https://github.com/vercel-labs/ui) + `@ui-sdk/react` | 无头组件行为、键盘导航、焦点管理与 ARIA 状态属性 | **已引入（M0）**：作为全部按钮、标签页、下拉菜单、滑块与对话框的交互基础 |
-| [`@dnd-kit/core`](https://github.com/clauderic/dnd-kit) + `@dnd-kit/sortable` | 跨浏览器一致的拖拽排序与放置区命中检测 | **推荐在 M3 引入**：用于 Song 编曲器小节重排、Pattern 拖入轨道以及布局编辑器模块拖拽，替代脆弱的原生 HTML5 DnD |
-| [`katspaugh/wavesurfer.js`](https://github.com/katspaugh/wavesurfer.js) | 音频波形渲染、缩放、播放头跟随与 Regions 选区标记 | **推荐在 M4 评估引入**：用于 Sampler 波形选区裁剪（Trim）与切片点（Chop）拖拽交互，可节省大量 Canvas 手写选区逻辑 |
-| [`Tonejs/Tone.js`](https://github.com/Tonejs/Tone.js) | Web Audio 调度器与预置合成器/效果器 | **按需参考**：M0–M2 继续使用轻量的 140 行 [browser-synth.ts](../web/src/audio/browser-synth.ts)；仅在需要大幅增强无硬件模拟器音色时评估 |
-| [`vexflow/vexflow`](https://github.com/0xfe/vexflow) | TypeScript 五线谱与打击乐谱 SVG/Canvas 排版引擎 | **按需参考**：[ScoreView.tsx](../web/src/components/beat/ScoreView.tsx) 绘制五线谱；若未来需要复杂多声部连音排版再评估替换 |
-
-### 6.3 Rust 音频、MIDI 与 MCP 参考库
-
-| Crate / 仓库 | 定位 | 在阶段二中的位置 |
-| :--- | :--- | :--- |
-| [modelcontextprotocol/rust-sdk](https://github.com/modelcontextprotocol/rust-sdk)（`rmcp`） | MCP 官方 Rust SDK（stdio 与 `#[tool]` 宏） | `koii-studio-server` 对接 Claude Desktop / Claude Code 的协议入口 |
-| [Boddlnagg/midir](https://github.com/Boddlnagg/midir) | 跨平台实时 MIDI 收发（CoreMIDI / ALSA / WinMM） | `koii-studio` 与 `koii-device` 发送实时音符与 SysEx 消息 |
-| [kardeiz/midly](https://github.com/kardeiz/midly) | 零分配标准 `.mid` 文件读写 | `koii-notation` 替代 Python `mido.MidiFile` 导出 DAW MIDI 文件 |
-| [SamiPerttu/fundsp](https://github.com/SamiPerttu/fundsp) | 纯 Rust 音频合成与滤波器图（Biquad / PolyBLEP / 混响延迟） | `koii-studio` 实现 DSP 链路与振荡器时的算法对照或直接依赖 |
-| [HEnquist/rubato](https://github.com/HEnquist/rubato) / [ejmahler/RustFFT](https://github.com/ejmahler/RustFFT) / [ruuda/hound](https://github.com/ruuda/hound) | 高质量多相重采样、SIMD FFT 与 WAV 编解码 | `koii-studio` 替代 `scipy.signal.resample_poly`、`numpy.fft` 与 `wave` |
-
----
-
-## 7. 音乐与音频基础概念速查表（面向非音乐背景开发者）
-
-编写和调试前端界面时，经常会遇到音乐制作和硬件采样器的专有名词。下表把本项目里最核心的概念拆成「通俗含义 + EP-133 上的对应物 + 代码位置」：
-
-| 概念 | 通俗含义 | 在 EP-133 硬件上怎么体现 | 本项目代码对应位置 |
-| :--- | :--- | :--- | :--- |
-| **BPM / Bar / Beat / Step** | 速度（每分钟几拍）、小节（默认 4 拍）、拍、步进格子（如 16 分音符 = 每拍 4 格） | 屏幕显示 `1.1.1` 即「第 1 小节 · 第 1 拍 · 第 1 步」；`TEMPO` 键调 BPM | [model.ts](../web/src/domain/model.ts)、[notation.rs](../crates/koii-notation/src/notation.rs) |
-| **Swing（摇摆感）** | 把偶数个十六分音符稍微往后挪，让鼓点听起来不那么机械（50% 为完全机械均分，54%–62% 常用于 Boom Bap） | `TEMPO` 模式下旋转 `Y` 旋钮调节 | [sequence.rs](../crates/koii-notation/src/sequence.rs) |
-| **Pattern / Scene / Song** | Pattern 是一段循环乐句（1–99 小节）；Scene 是把 A/B/C/D 四个组的 Pattern 叠在一起；Song 是把多个 Scene 按顺序串成整首歌 | `GROUP A–D` 各放一个乐器组；`SHIFT+MAIN`（Commit）冻结成一个 Scene | [arranger.ts](../web/src/domain/arranger.ts) |
-| **MIDI Note / Channel / Velocity** | MIDI 音符编号（`0–127`，`C4 = 60`）、通道（`1–16`，用来区分不同乐器）和力度（`1–127`，控制敲击轻重） | 48 个 Pad 对应音符 `36–83`（每组 12 个）；设了独立 Channel 的 Pad 才能弹旋律/贝斯 | [device.ts](../web/src/domain/device.ts)、[DEVICE.md](../DEVICE.md) |
-| **OneShot / Key / Legato** | 触发模式：`OneShot` 按一下播完整段（鼓点常用）；`Key` 按住播、松手停（和弦/贝斯常用）；`Legato` 连奏不断音 | `SHIFT+SOUND` 进入 Sound Edit 第 1 页设置 | [pads.rs](../crates/koii-studio-server/src/pads.rs)、[sound-schema.json](../crates/koii-studio/assets/sound-schema.json) |
-| **采样率 `46,875 Hz` / PCM / WAV** | 数字音频每秒采样的次数。EP-133 内部固定使用冷门的 `46,875 Hz` 16-bit PCM，电脑常见音频是 `44.1k` 或 `48k`，上传前必须重采样 | USB 传输时所有声音转成 `46,875 Hz`；低于原生采样率可省 128 MB 空间并产生复古 Lo-Fi 颗粒感 | [edits.rs](../crates/koii-studio/src/synth/edits.rs)、[files.rs](../crates/koii-device/src/files.rs) |
-| **SysEx 与 CRC-32** | MIDI 协议里的「系统专有消息」，用来传输厂商私有数据；`CRC-32` 是校验码，确保传进设备的音频字节没有损坏 | 读写样本库、修改 Pad、备份工程都走 SysEx；每次上传后会回读校验 CRC-32 | [files.rs](../crates/koii-device/src/files.rs)、[samples.rs](../crates/koii-studio-server/src/samples.rs) |
-| **ADSR 包络 / LFO / Filter** | `ADSR` 控制声音从响起到消失的音量曲线（起音/保持/衰减/持续/释音）；`LFO` 是低频自动摇摆器（让音高或滤波周期性抖动）；`Filter` 切掉高频（LPF 变闷）或低频（HPF 变薄） | `FADER` 绑定 `LPF`/`HPF`/`ATK`/`REL`；Sounds 视图里的 6 层合成器用相同原理生成音色 | [dsp.rs](../crates/koii-studio/src/synth/dsp.rs)、[sound-schema.json](../crates/koii-studio/assets/sound-schema.json) |
-| **Onset / Chop / Bounce** | `Onset` 是自动检测音频里每一次敲击的起点；`Chop` 按击打点或等分把长采样切成多片；`Bounce` 是把编好的循环录成一条完整音频 | `SHIFT+SAMPLE` 切片；在浏览器里播放一段 Pattern 并同步录成对齐节拍的 Loop | [SampleTab.tsx](../web/src/components/sounds/SampleTab.tsx)、[mod.rs](../crates/koii-studio/src/synth/mod.rs) |
-| **Punch-in FX / Sidechain** | `Punch-in FX` 是演出时按住 `FX`+Pad 实时加上的压感特效；`Sidechain`（侧链闪避）是底鼓一响就把贝斯/音乐自动压低，做出「呼吸泵感」 | 右侧 `FX` 键 + 12 个 Pad；`SHIFT+FX` → `+` 进入 Sidechain 设置 | [effects.md](./ep133-reference/guides/effects.md) |
+| [EP-133 UI 视觉与交互规范](./ep133-reference/DESIGN_SYSTEM.md) | 硬件机身比例、超级段码屏分区、色板与 `@ui-sdk/react` 样式约定 | `web/` 统一前端的视觉与键盘可达性基准 |
+| [Rust 后端迁移记录与发布验收](./RUST_MIGRATION.md) | 冷启动、渲染耗时和 MIDI 抖动实测与真机验收清单 | Stage 0 发布验收与本地门禁的量化依据 |
+| [kmorrill/ep-series-sysex](https://github.com/kmorrill/ep-series-sysex) | MIT · EP 系列 SysEx 分页、7-bit 编码与 `.pak` 格式逆向规范 | [crates/koii-device/src/files.rs](../crates/koii-device/src/files.rs) 的协议对照源 |
+| [phones24/ep133-export-to-daw](https://github.com/phones24/ep133-export-to-daw) / [seajaysec/ep-unity](https://github.com/seajaysec/ep-unity) | 浏览器 Web MIDI 管理 EP-133 样本与备份的社区实现 | Stage 2 做浏览器 SysEx Spike 时的握手与边界参考 |
+| [garrettjwilke/ep_133_sample_tool](https://github.com/garrettjwilke/ep_133_sample_tool) | 离线桌面端 Sample Tool 实现 | 轻量工程备份与设备交互细节参考 |
