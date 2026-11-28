@@ -1,69 +1,66 @@
 # EP-133 Studio
 
-**100% free, open-source pure-browser sampler workstation, Game Dev / Vibe Coding AI MIDI & SFX generator, and Teenage Engineering EP-133 K.O. II MCP companion.**
+**Connect any AI Agent directly to your Teenage Engineering EP-133 K.O. II.**
 
-[**Launch Free Web Studio (`/studio`) →**](https://ep133-studio.vercel.app/studio) · [Website](https://ep133-studio.vercel.app) · [简体中文指南](README.zh-CN.md) · [Notation](NOTATION.md) · [Device Setup](DEVICE.md) · [Sound Design](SOUND_DESIGN.md)
+[简体中文说明](README.zh-CN.md) · [Online Preview](https://ep133-studio.vercel.app) · [Notation](NOTATION.md) · [Device Setup](DEVICE.md) · [Sound Design](SOUND_DESIGN.md)
 
 <p>
-  <a href="https://ep133-studio.vercel.app/studio">
-    <img src="./screenshots/web-studio.png" alt="EP-133 Studio pure-web workstation: 1:1 hardware simulator, multi-bar Step Grid, and AI Composer copilot" width="960">
-  </a>
+  <img src="./screenshots/overview-new.png" alt="EP-133 Studio Beat Workbench: 1:1 EP-133 K.O. II hardware replica, clean 45px top bar, and step sequencer" width="900">
 </p>
 
-> Open **[ep133-studio.vercel.app/studio](https://ep133-studio.vercel.app/studio)** to play a full 1:1 WebAudio beat & synth studio immediately in your browser (**zero download, zero Python, zero account**), export seamless `.wav` loops / standard `.mid` / WebAudio JS SFX for your games, or plug in a real EP-133 K.O. II over Chrome Web MIDI. For deep hardware automation & DSP synthesis, connect the local MCP server to **any AI Agent** (**Claude Code, Cursor, Antigravity, Windsurf, Codex, Claude Desktop**).
+**EP-133 Studio** is a free, open-source **MCP server**, **1:1 physical-device workbench**, and **46.875 kHz sound designer** for the Teenage Engineering EP-133 K.O. II (evolved from upstream [`benjaminr/mcp-koii`](https://github.com/benjaminr/mcp-koii)). Connect **Claude Code**, **Cursor**, **Antigravity**, **Windsurf**, **Codex**, **Claude Desktop**, or any MCP-speaking AI Agent directly to your hardware over USB-C MIDI and Audio.
+
+```text
+@bpm 92
+@swing 58
+
+kick:  x... ..x. x... ....
+snare: .... x... .... x..o
+hat:   x.x. x.x. x.x. x.xX
+```
+
+> **Optional Browser Preview**: Want to explore the UI before plugging in a physical EP-133 or installing Python? An experimental browser preview is hosted at [ep133-studio.vercel.app](https://ep133-studio.vercel.app) (`/studio`). The full hardware workflow—USB SysEx sample uploads, OS 2.5 auto-chopping, checksum-verified backups, USB-C live audio bounce, and MCP agent integration—runs locally via this repository.
 
 ---
 
-## Two Ways to Use EP-133 Studio
+## Key Capabilities
 
-### Mode 1 · Zero-Install Pure Web Studio ([ep133-studio.vercel.app/studio](https://ep133-studio.vercel.app/studio))
-
-Built for beatmakers without hardware, indie game devs / Vibe Coders, and hardware owners who want instant browser control:
-
-- **1:1 Tactile WebAudio Simulator (`EP-133 STUDIO`)**: Interactive 3D rotary knobs (`VOLUME`, `X` BPM `40–240`, `Y` Swing `50–75%`), live `LEVEL` / `LPF` vertical fader sweep, `FX` stereo slapback delay, `KEYS` chromatic mode, `RECORD` live step-recording, and `123 / QWE / ASD / ZXC` QWERTY pad jamming.
-- **Multi-Bar Sequencer & Local Library**: Toggle **1 / 2 / 4 bars** (`16 / 32 / 64` steps), per-track **Mute (`M`) / Solo (`S`)**, click-or-drag velocity brushes (`↻ x X o ·`), **two-way editable `@bpm` text notation**, and persistent browser `localStorage` project saves.
-- **Custom WAV/MP3 Samples + Game Dev SFX Lab**: Drag and drop your own `.wav` / `.mp3` files onto any pad (auditioned live and baked into exports!), or sculpt retro **Chiptune & SFX** (`Coin`, `Jump`, `Laser`, `Explosion`, `UI Click`) with **1-click `Copy WebAudio JS`** zero-dependency code snippets for HTML5/Three.js/Godot web games.
-- **Seamless `.WAV` & Standard `.MID` Export**: Offline `OfflineAudioContext` stereo rendering (`44.1 kHz`, 16-bit PCM) trimmed cleanly to loop boundaries for games/DAWs, plus SMF Format 0 `.mid` export and copyable notation.
-- **AI Composer Copilot**:
-  - **Free Zero-Config Templates**: Instant **Game Dev / Vibe Coding** loops (`8-Bit Boss Battle 142`, `Cyberpunk Chase 114`, `Indie Town 96`) and drum grooves (`Boom Bap 90`, `Four-on-Floor 118`, `Lo-Fi Rhodes 84`, `Ghost Break 96`, `Trap 808 140`).
-  - **Live BYOK Chat & Free Paste Import**: Plug in your own OpenAI-compatible API key (stored strictly in your browser), or copy the built-in system prompt to ChatGPT/Claude for free and paste `@bpm` notation straight into the grid.
-- **Chrome Web MIDI Hardware Sync**: Authorize USB MIDI directly in desktop Chrome / Edge / Arc—sequence a physical EP-133 from the browser and flash blue `#5394b5` LEDs when tapping physical hardware pads.
-
-### Mode 2 · Local MCP Server & Deep Hardware Workbench
-
-Run locally to unlock **35+ MCP tools** for coding & creative AI agents plus low-level hardware features:
-
-- **Agent-Agnostic MCP Workflow**: Any MCP-speaking Agent authors strict notation, checks syntax with line/column diagnostics (`check_pattern`), swaps edits **seamlessly on bar boundaries** (`play(..., loop=True)`), layers song arrangements (`save_song`), and exports MusicXML scores.
-- **46.875 kHz Layered Synth & OS 2.5 Auto-Chopper**: Multi-layer synth DSP (`Analog`, `FM`, `Pluck`, `Modal`, `Metal`, `Noise`, `Sample`), `Vary ×6` with locks, `Morph`, USB-C live audio bounce, and automatic transient slicing.
-- **Mandatory Checksum-Verified SysEx Safety**: Inspect all 999 internal device slots, install standalone 12-pad kits / Project packs (`Project 1–9`), and enforce full device backups before writing custom samples.
-- **Bilingual Guide & Pro Modes (`EN / 简体中文`) + 5 Playable Lessons**: Hover any control for manual tooltips, press `?` for 5 hands-on playable lessons and the interactive **Super Segment Screen Atlas**, or switch to **Pro Mode** for a zero-clutter workspace.
+- **Any AI Agent × Physical EP-133 (35+ MCP Tools)**: Your Agent authors compact `@bpm` patterns, validates line/column syntax (`check_pattern`), layers multi-part arrangements (`save_song`), synthesizes or chops custom sounds, and hot-swaps edits **seamlessly at bar boundaries** while the groove plays.
+- **1:1 Hardware Surface (All Keys Active + Bidirectional Feedback)**: Physical EP-133 pad taps light the UI in hardware blue (`#5394b5`), while Agent & software notes flash signal orange (`#f15a22`). Switch Groups `A–D`, drag `VOLUME` / `X` / `Y` / `Fader`, latch `SHIFT`, toggle chromatic `KEYS`, cycle `TIMING`, arm `RECORD`, or jam via computer keyboard (`123 / QWE / ASD / ZXC`).
+- **46.875 kHz Layered Synth & OS 2.5 Auto-Chopper**: Build drum & instrument sounds across `Analog`, `FM`, `Pluck`, `Modal`, `Metal`, `Noise`, and `Sample` layers; iterate with locked `Vary ×6` & `Morph`; record directly over USB-C audio and slice loops via onset detection or even intervals (`chop_source`).
+- **Safety-First Hardware SysEx Management**: Browse all 999 device slots, manage Project 1–9 pad maps, install standalone 12-pad kits or packs, and enforce **mandatory full device backups & slot checksum verification** before custom sample writes.
+- **Guide Mode & Pro Mode (`EN / 简体中文`) + Interactive Screen Atlas**: Stay in **Guide Mode** for on-demand control tooltips, 5 playable beginner lessons, and an interactive **Super Segment Screen Atlas** (`?` drawer)—or flip to **Pro Mode** for a zero-clutter 45px production bench.
 
 ---
 
-## Visual Tour
+## Workbench Views (`overview`, `guide`, `sounds`, `song`)
+
+| View | Purpose | Highlights |
+|------|---------|------------|
+| **Beat** (`#beat`) | Rhythm & hardware jam | 1:1 EP-133 unit, Step Grid / SVG Music Score / Text Notation, bidirectional track↔pad highlight |
+| **Song** (`#song`) | Arrangement & export | Vertical sections layering multiple patterns (`intro x2, verse+bass x4`), `.mid` & `.musicxml` export |
+| **Sounds** (`#sounds`) | Synthesis, sampling & kits | 46.875 kHz 6-layer synth + FX chain, `Vary ×6`, `Morph`, USB audio bounce, OS 2.5 chop, Project 1–9 Pad Map |
+| **Device** (`#device`) | Hardware ops & safety | MIDI port & clock state, live IN/OUT MIDI monitor, all 999 internal samples, checksum backups, custom aliases |
 
 <details>
-<summary>Open local workbench screenshots: Beat Studio, Lessons & Screen Atlas, Sound Designer, and Song Arranger</summary>
+<summary>More workbench screenshots: Interactive Lessons & 66-Icon Atlas, Sound Designer, and Song Arranger</summary>
 
-#### 1. Local Beat Workbench (1:1 EP-133 Unit + Step Grid)
-<img src="./screenshots/overview-new.png" alt="EP-133 Studio Local Beat Workbench" width="900">
+#### 1. Interactive Beginner Lessons & Super Segment 66-Icon Atlas
+<img src="./screenshots/guide-atlas.png" alt="Interactive Beginner Lessons and EP-133 Super Segment Screen Atlas" width="900">
 
-#### 2. Interactive Lessons & Official Super Segment Icon Atlas
-<img src="./screenshots/guide-atlas.png" alt="Interactive Beginner Lessons and Super Segment Screen Atlas" width="900">
+#### 2. Pad Map & 46.875 kHz Sound Designer
+<img src="./screenshots/sounds-new.png" alt="EP-133 Studio Sounds View: Pad Map and Sound Designer" width="900">
 
-#### 3. Pad Map & 46.875 kHz Sound Designer
-<img src="./screenshots/sounds-new.png" alt="Sounds View: Pad Map and Sound Designer" width="900">
-
-#### 4. Song Timeline & MIDI / MusicXML Export
-<img src="./screenshots/song-new.png" alt="Song View: Timeline Arranger and MIDI / MusicXML Export" width="900">
+#### 3. Song Timeline & MIDI / MusicXML Export
+<img src="./screenshots/song-new.png" alt="EP-133 Studio Song View: Timeline Arranger and MIDI / MusicXML Export" width="900">
 
 </details>
 
 ---
 
-## Local MCP Quick Start (Optional — Web Studio Needs Zero Setup)
+## Install & Connect Any AI Agent
 
-Requires **Python 3.9–3.12** (EP-133 hardware optional; compiled React frontend in `web/dist/` ships ready to run).
+Requires **Python 3.9–3.12** and an EP-133 K.O. II over USB-C (when traveling without hardware, switch connection to **Browser simulator** for instant WebAudio fallback). The compiled React frontend (`web/dist/`) ships ready to run.
 
 ```bash
 git clone https://github.com/Loosand/EP133-studio.git
@@ -78,6 +75,7 @@ claude mcp add ep133-studio -- /ABSOLUTE/PATH/TO/EP133-studio/.venv/bin/python /
 ```
 
 ### Option B: Antigravity / Cursor / Windsurf / Claude Desktop (MCP JSON)
+Add to your Agent's MCP server configuration:
 ```json
 {
   "mcpServers": {
@@ -89,26 +87,26 @@ claude mcp add ep133-studio -- /ABSOLUTE/PATH/TO/EP133-studio/.venv/bin/python /
 }
 ```
 
-### Option C: Standalone Local Workbench (No AI Client)
+### Option C: Standalone Local Studio (No AI Agent Required)
 ```bash
 .venv/bin/python -m koii_studio.visualiser
 ```
-Opens automatically at `http://127.0.0.1:8133` (override port with `KOII_STUDIO_WEB_PORT`, disable browser tab with `--no-browser`).
+Opens automatically at `http://127.0.0.1:8133` (override port with `KOII_STUDIO_WEB_PORT`, disable auto-tab with `--no-browser` or `KOII_STUDIO_WEB=off`).
+
+---
+
+## Typical Hardware Agent Workflow
+
+Ask your Agent: *"Connect to my EP-133, write a dusty 90 BPM boom-bap drum beat, add a bassline, and open the visualiser"*:
+
+1. `connect()` locates your EP-133 USB MIDI port automatically, and `open_visualiser()` launches the live local studio.
+2. Your Agent authors patterns in compact notation, validates via `check_pattern()`, and calls `play(..., loop=True)`.
+3. Iterate conversationally while the groove plays—every updated `play` swaps seamlessly **at the end of the current bar**.
+4. `save_pattern()` / `save_song()` persist your library to `~/.koii-studio/library.json`, and `export_midi()` / `export_musicxml()` export for DAWs or sheet music.
 
 ---
 
 ## Notation Quick Reference
-
-```text
-@bpm 114
-@swing 54
-@grid 1/16
-
-kick:     X...|....|X...|..o.
-snare:    ....|X...|....|X..o
-hat:      x.x.|x.x.|x.x.|x.xX
-chipBass: X.x.|..x.|x...|..X.
-```
 
 Full spec: **[NOTATION.md](NOTATION.md)**
 
@@ -136,30 +134,30 @@ Full spec: **[NOTATION.md](NOTATION.md)**
 
 ---
 
-## Monorepo Architecture & Development
+## Repository Structure & Development
 
-- `site/`: Next.js 15 landing page (`/`) + pure-browser workstation (`/studio`) deployed at **[ep133-studio.vercel.app](https://ep133-studio.vercel.app)**.
-- `web/`: React 19 + TypeScript + Tailwind v4 local workbench UI.
-- `koii_studio/`: Python MCP server (`server.py`), notation parser, sequencer, DSP synth (`synth/`), USB SysEx protocol (`files.py`, `backup.py`, `samples.py`), and HTTP/SSE backend (`visualiser.py`).
-- `crates/`: Rust rewrite crates (`koii-notation`, `koii-studio`, `koii-studio-server`) in active development.
+- `koii_studio/`: Python MCP server (`server.py`), notation parser, sequencer, 46.875 kHz DSP synth (`synth/`), USB SysEx file & backup protocol (`files.py`, `backup.py`, `samples.py`), and HTTP/SSE backend (`visualiser.py`).
+- `web/`: React 19 + TypeScript + Tailwind v4 local hardware workbench UI (`pnpm test:run`, `pnpm build`).
+- `crates/`: Rust core rewrite workspace (`koii-notation`, `koii-studio`, `koii-studio-server`) under active development.
+- `site/`: Experimental browser preview & project homepage (`ep133-studio.vercel.app`).
 
 ```bash
-# Website typecheck & build
-pnpm --dir site run typecheck && pnpm --dir site run build
+# Python tests
+.venv/bin/python -m pytest
 
-# Local workbench tests & build
+# Local workbench tests & production build
 pnpm --dir web install && pnpm --dir web test:run && pnpm --dir web build
 
-# Python test suite
-.venv/bin/python -m pytest
+# Rust workspace check/tests
+cargo test --workspace
 ```
 
 ---
 
-## Acknowledgements, License & Disclaimer
+## Acknowledgements & Disclaimer
 
-- Evolved from the upstream open-source project **[benjaminr/mcp-koii](https://github.com/benjaminr/mcp-koii)** (`koii studio`, MIT License).
-- Reverse-engineered EP-133 SysEx file/pad protocol by **[ep-series-sysex](https://github.com/kmorrill/ep-series-sysex)** (MIT; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
-- Built on Web Audio API, Web MIDI API, [MIDO](https://mido.readthedocs.io/), and the [Model Context Protocol](https://modelcontextprotocol.io/).
+- Evolved from the upstream open-source foundation by **[benjaminr/mcp-koii](https://github.com/benjaminr/mcp-koii)** (`koii studio`, MIT License).
+- Reverse-engineered EP-133 SysEx sample/pad protocol by **[ep-series-sysex](https://github.com/kmorrill/ep-series-sysex)** (MIT License; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
+- Built on [MIDO](https://mido.readthedocs.io/) and the [Model Context Protocol](https://modelcontextprotocol.io/).
 
-**100% Free, Educational & Open Source ([MIT License](LICENSE))**: EP-133 Studio is a free, non-commercial community project and is not affiliated with or endorsed by Teenage Engineering AB. All built-in browser sounds are procedurally synthesized in real time with zero factory sample files bundled. When connecting physical hardware over USB SysEx, keep full device backups and close Teenage Engineering's EP Sample Tool before writing slots.
+**100% Free, Educational & Open Source ([MIT License](LICENSE))**: Besides MIDI notes, EP-133 Studio reads/writes EP-133 sample & pad storage over an undocumented USB protocol. It enforces full backups before custom uploads and verifies slot checksums, yet firmware differences can still affect device state—keep regular backups and close Teenage Engineering's EP Sample Tool while running EP-133 Studio. Not affiliated with or endorsed by Teenage Engineering AB.
