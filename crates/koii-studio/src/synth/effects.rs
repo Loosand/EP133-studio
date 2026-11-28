@@ -1,9 +1,11 @@
 use super::dsp::{time, Biquad};
+use super::random::Random;
 use super::{number, text, RATE};
+use rustfft::{num_complex::Complex, FftPlanner};
 use serde_json::Value;
 use std::f64::consts::{FRAC_PI_2, TAU};
 
-pub(super) fn apply(audio: &mut [Vec<f64>], effect: &Value) {
+pub(super) fn apply(audio: &mut [Vec<f64>], effect: &Value, rng: &mut Random) {
     let n = |key| number(effect, key);
     match text(effect, "type") {
         "eq" => {
@@ -43,10 +45,16 @@ pub(super) fn apply(audio: &mut [Vec<f64>], effect: &Value) {
             let hold = (RATE / n("rate")).round_ties_even().max(1.0) as usize;
             let levels = 2_f64.powi(n("bits") as i32 - 1);
             let mix = n("mix");
+            let noise = n("noise");
             for channel in audio {
                 for block in channel.chunks_mut(hold) {
-                    let wet = (block[0] * levels).round_ties_even() / levels;
+                    let crushed = (block[0] * levels).round_ties_even() / levels;
                     for sample in block {
+                        let wet = if noise != 0.0 {
+                            crushed + rng.normal() * noise * 0.1
+                        } else {
+                            crushed
+                        };
                         *sample += (wet - *sample) * mix;
                     }
                 }
@@ -123,6 +131,7 @@ pub(super) fn apply(audio: &mut [Vec<f64>], effect: &Value) {
                 }
             }
         }
+        "reverb" => reverb(audio, effect, rng),
         "width" => {
             if let [left, right] = audio {
                 let delay = n("haas") / 1000.0 * RATE;
@@ -195,5 +204,82 @@ impl Follower {
         };
         self.current = coefficient * self.current + (1.0 - coefficient) * value;
         self.current
+    }
+}
+
+fn reverb(audio: &mut [Vec<f64>], effect: &Value, rng: &mut Random) {
+    let frames = audio[0].len();
+    let decay = number(effect, "decay");
+    let size = number(effect, "size");
+    let damping = number(effect, "damping");
+    let mix = number(effect, "mix");
+    let predelay = (number(effect, "predelay") / 1000.0 * RATE) as usize;
+    let length = ((decay * RATE * 1.2) as usize)
+        .min(frames * 2)
+        .min((10.0 * RATE) as usize);
+
+    let mut planner = FftPlanner::new();
+    let fft_size = (frames + length - 1).next_power_of_two();
+    let fft = planner.plan_fft_forward(fft_size);
+    let ifft = planner.plan_fft_inverse(fft_size);
+    let mut scratch = vec![
+        Complex::default();
+        fft.get_inplace_scratch_len()
+            .max(ifft.get_inplace_scratch_len())
+    ];
+    let mut response = vec![Complex::default(); fft_size];
+    let mut signal = vec![Complex::default(); fft_size];
+
+    let wet: Vec<Vec<f64>> = audio
+        .iter()
+        .map(|channel| {
+            let mut tail: Vec<_> = (0..length)
+                .map(|i| rng.normal() * (-6.9 * time(i) / decay).exp())
+                .collect();
+            let mut dark = tail.clone();
+            Biquad::new("lowpass", 900.0 + 9000.0 * (1.0 - damping), 0.707, 0.0).filter(&mut dark);
+            for (i, (sample, dark)) in tail.iter_mut().zip(dark).enumerate() {
+                let blend = (time(i) / (decay * 0.6)).min(1.0) * damping;
+                *sample = *sample * (1.0 - blend) + dark * blend;
+            }
+            for tap in 0..6 {
+                let when = ((0.004 + rng.unit() * 0.04 * (0.3 + size)) * RATE) as usize;
+                if let Some(sample) = tail.get_mut(when) {
+                    *sample += (0.6 - f64::from(tap) * 0.08) * rng.sign();
+                }
+            }
+            let delay = predelay.min(length);
+            tail.copy_within(..length - delay, delay);
+            tail[..delay].fill(0.0);
+            let energy = tail.iter().map(|x| x * x).sum::<f64>().sqrt() + 1e-9;
+
+            response.fill(Complex::default());
+            signal.fill(Complex::default());
+            for (complex, sample) in response.iter_mut().zip(tail) {
+                complex.re = sample / energy;
+            }
+            for (complex, sample) in signal.iter_mut().zip(channel) {
+                complex.re = *sample;
+            }
+            fft.process_with_scratch(&mut response, &mut scratch);
+            fft.process_with_scratch(&mut signal, &mut scratch);
+            for (signal, response) in signal.iter_mut().zip(&response) {
+                *signal *= response;
+            }
+            ifft.process_with_scratch(&mut signal, &mut scratch);
+            signal[..frames]
+                .iter()
+                .map(|bin| bin.re / fft_size as f64)
+                .collect()
+        })
+        .collect();
+
+    let rms = |channels: &[Vec<f64>]| {
+        (channels.iter().flatten().map(|x| x * x).sum::<f64>() / (channels.len() * frames) as f64)
+            .sqrt()
+    };
+    let scale = (rms(audio) + 1e-9) / (rms(&wet) + 1e-9);
+    for (dry, wet) in audio.iter_mut().flatten().zip(wet.into_iter().flatten()) {
+        *dry = *dry * (1.0 - mix * 0.5) + wet * scale * mix;
     }
 }

@@ -497,20 +497,58 @@ def test_sound_design_setup_and_library(tmp_path):
     asyncio.run(scenario())
 
 
-def test_analog_and_fm_preview_matches_python(tmp_path):
+def assert_sound_preview_matches(actual, expected):
     import base64
     import math
     import wave
 
     import numpy as np
-    from koii_studio.events import EventBus
-    from koii_studio.sound_design import SoundDesigner
-    from koii_studio.synth import presets
 
     def read_wav(encoded):
         with wave.open(io.BytesIO(base64.b64decode(encoded, validate=True))) as reader:
             format_ = reader.getframerate(), reader.getnchannels(), reader.getsampwidth(), reader.getnframes()
             return format_, np.frombuffer(reader.readframes(reader.getnframes()), dtype="<i2").astype(np.int32)
+
+    assert actual["design"] == expected["design"]
+    assert actual["device"] == expected["device"]
+    assert actual["similar"] == expected["similar"] == []
+    assert actual["fingerprints"] == expected["fingerprints"]
+    expected_format, expected_pcm = read_wav(expected["wav"])
+    actual_format, actual_pcm = read_wav(actual["wav"])
+    assert actual_format == expected_format
+    assert np.max(np.abs(actual_pcm - expected_pcm)) <= 1
+
+    report, baseline = actual["analysis"], expected["analysis"]
+    assert set(report) == set(baseline)
+    for key in ("channels", "seconds", "spectrum_range", "spectrogram_range"):
+        assert report[key] == baseline[key]
+    assert abs(report["peak_db"] - baseline["peak_db"]) < 0.05
+    assert abs(report["rms_db"] - baseline["rms_db"]) < 0.05
+    assert abs(report["lufs"] - baseline["lufs"]) < 0.05
+    assert report["brightness"] == pytest.approx(baseline["brightness"], abs=0.25)
+    assert report["attack"] == pytest.approx(baseline["attack"], abs=1 / 46875)
+    assert report["decay"] == pytest.approx(baseline["decay"], abs=1 / 46875)
+    assert report["pitch"]["confidence"] == pytest.approx(baseline["pitch"]["confidence"], abs=0.001)
+    if baseline["pitch"]["frequency"] is None:
+        assert report["pitch"]["frequency"] is None
+    else:
+        assert report["pitch"]["name"] == baseline["pitch"]["name"]
+        cents = 1200 * math.log2(report["pitch"]["frequency"] / baseline["pitch"]["frequency"])
+        assert abs(cents) < 5
+    for key in ("spectrum", "spectrogram"):
+        actual_bands = np.asarray(report[key])
+        expected_bands = np.asarray(baseline[key])
+        assert actual_bands.shape == expected_bands.shape
+        audible = expected_bands >= -70
+        assert np.allclose(actual_bands[audible], expected_bands[audible], atol=0.2, rtol=0)
+
+
+
+
+def test_analog_and_fm_preview_matches_python(tmp_path):
+    from koii_studio.events import EventBus
+    from koii_studio.sound_design import SoundDesigner
+    from koii_studio.synth import presets
 
     async def scenario():
         reference = SoundDesigner(EventBus(), tmp_path, None)
@@ -550,37 +588,59 @@ def test_analog_and_fm_preview_matches_python(tmp_path):
                 expected = reference.preview(design, similar=index == 0)
                 options = {} if index == 0 else {"similar": False}
                 actual = await command(http, "design_preview", design=design, **options)
-                assert actual["design"] == expected["design"]
-                assert actual["device"] == expected["device"]
-                assert actual["similar"] == expected["similar"] == []
-                assert actual["fingerprints"] == expected["fingerprints"]
-                expected_format, expected_pcm = read_wav(expected["wav"])
-                actual_format, actual_pcm = read_wav(actual["wav"])
-                assert actual_format == expected_format
-                assert np.max(np.abs(actual_pcm - expected_pcm)) <= 1
+                assert_sound_preview_matches(actual, expected)
 
-                report, baseline = actual["analysis"], expected["analysis"]
-                assert set(report) == set(baseline)
-                for key in ("channels", "seconds", "spectrum_range", "spectrogram_range"):
-                    assert report[key] == baseline[key]
-                assert abs(report["peak_db"] - baseline["peak_db"]) < 0.05
-                assert abs(report["rms_db"] - baseline["rms_db"]) < 0.05
-                assert abs(report["lufs"] - baseline["lufs"]) < 0.05
-                assert report["brightness"] == pytest.approx(baseline["brightness"], abs=0.25)
-                assert report["attack"] == pytest.approx(baseline["attack"], abs=1 / 46875)
-                assert report["decay"] == pytest.approx(baseline["decay"], abs=1 / 46875)
-                assert report["pitch"]["confidence"] == pytest.approx(baseline["pitch"]["confidence"], abs=0.001)
-                if baseline["pitch"]["frequency"] is None:
-                    assert report["pitch"]["frequency"] is None
-                else:
-                    assert report["pitch"]["name"] == baseline["pitch"]["name"]
-                    cents = 1200 * math.log2(report["pitch"]["frequency"] / baseline["pitch"]["frequency"])
-                    assert abs(cents) < 5
-                for key in ("spectrum", "spectrogram"):
-                    actual_bands = np.asarray(report[key])
-                    expected_bands = np.asarray(baseline[key])
-                    assert actual_bands.shape == expected_bands.shape
-                    audible = expected_bands >= -70
-                    assert np.allclose(actual_bands[audible], expected_bands[audible], atol=0.2, rtol=0)
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("group", ["drums", "instruments", "fx"])
+def test_procedural_preset_previews_match_python(tmp_path, group):
+    from koii_studio.events import EventBus
+    from koii_studio.sound_design import SoundDesigner
+    from koii_studio.synth import presets
+
+    async def scenario():
+        reference = SoundDesigner(EventBus(), tmp_path, None)
+        async with backend(tmp_path) as (_, http):
+            for name in presets.catalogue()[group]:
+                design = presets.preset(name)
+                expected = reference.preview(design, similar=False)
+                actual = await command(http, "design_preview", design=design, similar=False)
+                try:
+                    assert_sound_preview_matches(actual, expected)
+                except AssertionError as error:
+                    raise AssertionError(f"preset {name!r}: {error}") from error
+
+    asyncio.run(scenario())
+
+
+def test_seeded_stereo_preview_matches_python(tmp_path):
+    from koii_studio.events import EventBus
+    from koii_studio.sound_design import SoundDesigner
+
+    design = {
+        "name": "随机钢琴 🎹", "length": 0.32, "stereo": True,
+        "notes": 'Escape " / \\ and CJK 中文.',
+        "layers": [
+            {"engine": "analog", "pitch": 110, "amp": {"attack": 0.00001},
+             "filter": {"type": "lowpass", "cutoff": 1500, "end": 950},
+             "params": {"wave": "pulse", "voices": 3, "detune": 13},
+             "lfos": [{"shape": "random", "target": "pitch", "rate": 12, "depth": 0.015},
+                      {"shape": "random", "target": "cutoff", "rate": 7, "depth": 0.1},
+                      {"shape": "random", "target": "pan", "rate": 16, "fade": 92}]},
+            {"engine": "noise", "delay": 15, "level": 0.06,
+             "params": {"colour": "blue"},
+             "lfos": [{"shape": "random", "target": "amp", "rate": 11}]},
+        ],
+        "effects": [{"type": "lofi", "noise": 0.05, "mix": 0.3}, {"type": "reverb", "decay": 0.4}],
+    }
+
+    async def scenario():
+        reference = SoundDesigner(EventBus(), tmp_path, None).preview(design, similar=False)
+        async with backend(tmp_path) as (_, http):
+            first = await command(http, "design_preview", design=design, similar=False)
+            second = await command(http, "design_preview", design=design, similar=False)
+            assert first == second
+            assert_sound_preview_matches(first, reference)
 
     asyncio.run(scenario())

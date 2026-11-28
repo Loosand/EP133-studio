@@ -49,9 +49,9 @@ Python 与 Rust 共用 `/tmp/ep-device.lock`。在 macOS 上，Python 持锁时�
 
 [Rust 音色设计入口](../crates/koii-studio/src/design.rs)提供参数范围、默认值、33 个预设和兼容 Python 的校验信息。Web 可以打开、保存、删除设计，MCP 可以查询参数和预设、保存与列出设计。两端共用 `designs.json`，原有的槽位关联和录音索引随设计库读回。跨进程测试由 Python 创建、Rust 保存、Python 读回，并检查 SSE 的设计库变更事件。 [契约测试](../tests/test_backend_contract.py)
 
-Rust 候选服务的 `design_preview` 已支持 Analog 单声部和 FM 的确定性渲染，包括混合层、动态滤波、包络、立体声、确定性效果器、设备根音和自动循环淡化。八份固定设计覆盖默认设计、静音边界、立体声、多效果器和四个预设。对照同一 Python 实现，WAV 的采样率、声道、位深和帧数一致，PCM 最多相差一个最低有效位，音高误差小于 5 音分，峰值误差小于 0.05 dB。频谱、包络和设备设置也纳入对照。候选预览遇到未支持的引擎、随机调制、unison、随机效果或备份相似度请求时返回明确错误。带完整设备备份的目录可传 `similar=false` 检查音频链路。 [预览契约测试](../tests/test_backend_contract.py)
+Rust 候选服务的 `design_preview` 支持七种程序合成引擎（Analog、FM、Pluck、Modal、Metal、Additive 和 Noise），包括多声部、随机 LFO、噪声、混响和 Lo-fi。Rust 按 Python 序列化设计并生成相同的随机序列，重复渲染返回一致的输出。33 个内置预设、四个基础边界用例和一个带 Unicode 名称的立体声随机设计均按 Python 对照。WAV 的采样率、声道、位深和帧数一致，PCM 最多相差一个最低有效位，可检测音高误差小于 5 音分，峰值误差小于 0.05 dB。频谱、包络、根音和循环点也纳入对照。采样源引擎和备份音色相似度仍待接入。带完整设备备份的目录可传 `similar=false` 检查合成链路。 [预览契约测试](../tests/test_backend_contract.py)
 
-候选服务使用仓库内构建好的 `web/dist` 或旧版静态资源。默认入口仍为 Python。切换前还需完成其余音色引擎、随机 DSP、设备音色相似度、设备写入（上传、Pad、项目和 Pack）、完整 MCP 目录、真机播放时序和备份验收。
+候选服务使用仓库内构建好的 `web/dist` 或旧版静态资源。默认入口仍为 Python。切换前还需完成采样源渲染与编辑、设备音色相似度、设备写入（上传、Pad、项目和 Pack）、完整 MCP 目录、真机播放时序和备份验收。
 
 ```bash
 # Python 的既有回归与公开入口契约

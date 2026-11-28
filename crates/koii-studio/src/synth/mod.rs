@@ -3,8 +3,12 @@
 mod analysis;
 mod dsp;
 mod effects;
+mod engines;
+mod numpy_normal_tables;
+mod random;
 
 use crate::{design, LibraryError};
+use random::Random;
 use serde_json::{json, Value};
 
 const RATE: f64 = 46_875.0;
@@ -19,18 +23,19 @@ pub struct Preview {
     pub device: Value,
 }
 
-/// Render the Analog and FM designs supported by the candidate backend.
+/// Render synthesized designs with the same random sequence as Python.
 pub fn preview(input: &Value) -> Result<Preview, LibraryError> {
     let design = design::validate(input)?;
     check_support(&design)?;
     let frames = (number(&design, "length") * RATE).round_ties_even() as usize;
     let channels = if design["stereo"] == true { 2 } else { 1 };
     let mut mix = vec![vec![0.0; frames]; channels];
+    let mut rng = Random::for_design(&design);
     for layer in items(&design["layers"]) {
-        dsp::mix_layer(layer, &mut mix);
+        dsp::mix_layer(layer, &mut mix, &mut rng);
     }
     for effect in items(&design["effects"]) {
-        effects::apply(&mut mix, effect);
+        effects::apply(&mut mix, effect, &mut rng);
     }
 
     let dc = dsp::Biquad::new("highpass", 12.0, 0.707, 0.0);
@@ -86,29 +91,9 @@ pub fn preview(input: &Value) -> Result<Preview, LibraryError> {
 
 fn check_support(design: &Value) -> Result<(), LibraryError> {
     for (index, layer) in items(&design["layers"]).iter().enumerate() {
-        let engine = text(layer, "engine");
-        if !matches!(engine, "analog" | "fm") {
+        if layer["engine"] == "sample" {
             return Err(design::invalid(format!(
-                "layers[{index}].engine '{engine}' is not available in Rust preview yet"
-            )));
-        }
-        if engine == "analog" && number(&layer["params"], "voices").round_ties_even() > 1.0 {
-            return Err(design::invalid(format!("layers[{index}].params.voices requires unison, which is not available in Rust preview yet")));
-        }
-        for (i, lfo) in items(&layer["lfos"]).iter().enumerate() {
-            if lfo["shape"] == "random" {
-                return Err(design::invalid(format!(
-                    "layers[{index}].lfos[{i}].shape 'random' is not available in Rust preview yet"
-                )));
-            }
-        }
-    }
-    for (index, effect) in items(&design["effects"]).iter().enumerate() {
-        if effect["type"] == "reverb"
-            || (effect["type"] == "lofi" && number(effect, "noise") != 0.0)
-        {
-            return Err(design::invalid(format!(
-                "effects[{index}] uses randomness, which is not available in Rust preview yet"
+                "layers[{index}].engine 'sample' is not available in Rust preview yet"
             )));
         }
     }

@@ -1,4 +1,5 @@
-use super::{items, number, text, RATE};
+use super::random::Random;
+use super::{engines, items, number, text, RATE};
 use serde_json::Value;
 use std::f64::consts::{FRAC_PI_4, TAU};
 
@@ -6,37 +7,69 @@ pub(super) fn time(frame: usize) -> f64 {
     frame as f64 / RATE
 }
 
-fn lfo(lfo: &Value, t: f64) -> f64 {
-    let phase = (t * number(lfo, "rate")).fract();
-    let wave = match text(lfo, "shape") {
-        "sine" => (TAU * phase).sin(),
-        "triangle" => 1.0 - 4.0 * (phase - 0.5).abs(),
-        "square" => {
-            if phase < 0.5 {
-                1.0
-            } else {
-                -1.0
+struct Modulator<'a> {
+    settings: &'a Value,
+    random: Option<Vec<f64>>,
+}
+
+impl Modulator<'_> {
+    fn at(&self, frame: usize) -> f64 {
+        let t = time(frame);
+        let rate = number(self.settings, "rate");
+        let phase = (t * rate).fract();
+        let wave = match text(self.settings, "shape") {
+            "sine" => (TAU * phase).sin(),
+            "triangle" => 1.0 - 4.0 * (phase - 0.5).abs(),
+            "square" => {
+                if phase < 0.5 {
+                    1.0
+                } else {
+                    -1.0
+                }
             }
+            "random" => self.random.as_ref().map_or(0.0, |values| values[frame]),
+            _ => 2.0 * phase - 1.0, // saw
+        };
+        let fade = number(self.settings, "fade") / 1000.0;
+        if fade > 0.0 {
+            wave * (t / fade).min(1.0)
+        } else {
+            wave
         }
-        _ => 2.0 * phase - 1.0, // saw
-    };
-    let fade = number(lfo, "fade") / 1000.0;
-    if fade > 0.0 {
-        wave * (t / fade).min(1.0)
-    } else {
-        wave
+    }
+
+    fn depth(&self) -> f64 {
+        number(self.settings, "depth")
     }
 }
 
-fn modulators<'a>(layer: &'a Value, target: &str) -> Vec<&'a Value> {
+fn modulators<'a>(layer: &'a Value, target: &str, frames: usize, seed: u32) -> Vec<Modulator<'a>> {
     items(&layer["lfos"])
         .iter()
-        .filter(|lfo| lfo["target"] == target)
+        .enumerate()
+        .filter(|(_, lfo)| lfo["target"] == target)
+        .map(|(index, settings)| {
+            let random = (settings["shape"] == "random").then(|| {
+                let rate = number(settings, "rate");
+                let count = (time(frames - 1) * rate) as usize + 2;
+                let mut rng = Random::seed(seed + index as u32);
+                let steps: Vec<_> = (0..count).map(|_| rng.uniform()).collect();
+                let mut state = 0.0;
+                (0..frames)
+                    .map(|frame| {
+                        let output = 0.02 * steps[(time(frame) * rate) as usize] + state;
+                        state = 0.98 * output;
+                        output
+                    })
+                    .collect()
+            });
+            Modulator { settings, random }
+        })
         .collect()
 }
 
 fn frequency(layer: &Value, frames: usize) -> Vec<f64> {
-    let lfos = modulators(layer, "pitch");
+    let lfos = modulators(layer, "pitch", frames, 0);
     let env = &layer["pitch_env"];
     let length = (number(env, "time") / 1000.0).max(1e-4);
     let pitch = number(layer, "pitch");
@@ -45,88 +78,9 @@ fn frequency(layer: &Value, frames: usize) -> Vec<f64> {
             let t = time(i);
             let mut semitones = number(env, "amount") * (-t / length * 4.6).exp();
             for modulation in &lfos {
-                semitones += 12.0 * number(modulation, "depth") * lfo(modulation, t);
+                semitones += 12.0 * modulation.depth() * modulation.at(i);
             }
             pitch * (semitones / 12.0).exp2()
-        })
-        .collect()
-}
-
-fn polyblep(phase: f64, step: f64) -> f64 {
-    if phase > 1.0 - step {
-        let x = (phase - 1.0) / step;
-        x * x + x + x + 1.0
-    } else if phase < step {
-        let x = phase / step;
-        x + x - x * x - 1.0
-    } else {
-        0.0
-    }
-}
-
-fn oscillator(frequency: &[f64], wave: &str, duty: f64, scale: f64) -> Vec<f64> {
-    let step_at = |frequency: f64| (frequency * scale / RATE).clamp(1e-6, 0.49);
-    let first = step_at(frequency[0]);
-    let mut cumulative = 0.0;
-    frequency
-        .iter()
-        .map(|&frequency| {
-            let step = step_at(frequency);
-            cumulative += step;
-            let phase = (cumulative - first).fract();
-            match wave {
-                "sine" => (TAU * phase).sin(),
-                "triangle" => 1.0 - 4.0 * (phase - 0.5).abs(),
-                "saw" => (2.0 * phase - 1.0) - polyblep(phase, step),
-                _ => {
-                    let width = if wave == "square" { 0.5 } else { duty };
-                    let square = if phase < width { 1.0 } else { -1.0 };
-                    square + polyblep(phase, step) - polyblep((phase - width).rem_euclid(1.0), step)
-                }
-            }
-        })
-        .collect()
-}
-
-fn analog(params: &Value, frequency: &[f64]) -> Vec<f64> {
-    let mut samples = oscillator(
-        frequency,
-        text(params, "wave"),
-        number(params, "width"),
-        1.0,
-    );
-    let sub = number(params, "sub");
-    if sub != 0.0 {
-        for (sample, low) in samples
-            .iter_mut()
-            .zip(oscillator(frequency, "sine", 0.5, 0.5))
-        {
-            *sample += sub * low;
-        }
-    }
-    samples
-}
-
-fn fm(params: &Value, frequency: &[f64]) -> Vec<f64> {
-    let (index_base, decay) = (
-        number(params, "index"),
-        number(params, "index_decay") / 1000.0,
-    );
-    let ratio = number(params, "ratio");
-    let mod_ratio = number(params, "mod_ratio");
-    let secondary = number(params, "index2") / index_base.max(1e-3);
-    let frequency2 = number(params, "mod2_ratio");
-    let mut phase = 0.0;
-    frequency
-        .iter()
-        .enumerate()
-        .map(|(frame, frequency)| {
-            phase += frequency / RATE;
-            let index = index_base * (-time(frame) / decay).exp();
-            let angle = TAU * phase;
-            let modulation = (angle * mod_ratio).sin()
-                + secondary * (angle * frequency2).sin() * (index / index_base.max(1e-3));
-            (angle * ratio + index * modulation).sin()
         })
         .collect()
 }
@@ -195,7 +149,7 @@ impl Envelope {
     }
 }
 
-pub(super) fn mix_layer(layer: &Value, mix: &mut [Vec<f64>]) {
+pub(super) fn mix_layer(layer: &Value, mix: &mut [Vec<f64>], rng: &mut Random) {
     let frames = mix[0].len();
     let delay = (number(layer, "delay") / 1000.0 * RATE) as usize;
     if delay >= frames {
@@ -203,10 +157,7 @@ pub(super) fn mix_layer(layer: &Value, mix: &mut [Vec<f64>]) {
     }
     let length = frames - delay;
     let pitch = frequency(layer, length);
-    let mut dry = match text(layer, "engine") {
-        "analog" => analog(&layer["params"], &pitch),
-        _ => fm(&layer["params"], &pitch),
-    };
+    let mut dry = engines::render(layer, &pitch, rng);
 
     let filter = &layer["filter"];
     let kind = text(filter, "type");
@@ -214,13 +165,13 @@ pub(super) fn mix_layer(layer: &Value, mix: &mut [Vec<f64>]) {
         let from = number(filter, "cutoff");
         let ratio = number(filter, "end") / from;
         let sweep = number(filter, "time") / 1000.0;
-        let lfos = modulators(layer, "cutoff");
+        let lfos = modulators(layer, "cutoff", length, 10);
         let mut state = [0.0; 2];
         for (index, block) in dry.chunks_mut(64).enumerate() {
             let t = time(index * 64);
             let mut cutoff = from * ratio.powf((t / sweep).min(1.0));
             for modulation in &lfos {
-                cutoff *= (4.0 * number(modulation, "depth") * lfo(modulation, t)).exp2();
+                cutoff *= (4.0 * modulation.depth() * modulation.at(index * 64)).exp2();
             }
             Biquad::new(
                 kind,
@@ -233,21 +184,21 @@ pub(super) fn mix_layer(layer: &Value, mix: &mut [Vec<f64>]) {
     }
 
     let envelope = Envelope::new(&layer["amp"], length);
-    let amp = modulators(layer, "amp");
-    let pan = modulators(layer, "pan");
+    let amp = modulators(layer, "amp", length, 20);
+    let pan = modulators(layer, "pan", frames, 30);
     let level = number(layer, "level");
     for (index, sample) in dry.into_iter().enumerate() {
         let t = time(index);
         let mut gain = envelope.at(t);
         for modulation in &amp {
-            gain *= 1.0 - number(modulation, "depth") * 0.5 * (1.0 + lfo(modulation, t));
+            gain *= 1.0 - modulation.depth() * 0.5 * (1.0 + modulation.at(index));
         }
         let sample = sample * gain * level;
         let at = index + delay;
         if let [left, right] = mix {
             let mut position = number(layer, "pan");
             for modulation in &pan {
-                position += number(modulation, "depth") * lfo(modulation, time(at));
+                position += modulation.depth() * modulation.at(at);
             }
             let angle = (position.clamp(-1.0, 1.0) + 1.0) * FRAC_PI_4;
             left[at] += sample * angle.cos();
