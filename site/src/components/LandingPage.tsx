@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeftRightIcon, ArrowRightIcon, CheckIcon, CopyIcon, GlobeIcon, SparklesIcon, TerminalIcon } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { HeroEp133Unit } from "@/components/HeroEp133Unit";
 import { InteractiveWorkbench, type WorkbenchTabId } from "@/components/InteractiveWorkbench";
@@ -66,6 +67,14 @@ export function LandingPage() {
           </nav>
 
           <div className="flex items-center gap-2">
+            <Link
+              href="/studio"
+              className="te-key inline-flex items-center gap-1.5 bg-te-orange px-3 py-1 font-mono text-[11px] font-bold text-te-ink hover:brightness-95"
+            >
+              <span>{locale === "zh-CN" ? "进入 Studio" : "Launch Studio"}</span>
+              <ArrowRightIcon className="size-3" />
+            </Link>
+
             <button
               type="button"
               onClick={() => setLocale((l) => (l === "zh-CN" ? "en" : "zh-CN"))}
@@ -80,7 +89,7 @@ export function LandingPage() {
               href="https://github.com/Loosand/EP133-studio"
               target="_blank"
               rel="noreferrer"
-              className="te-key inline-flex items-center gap-1.5 bg-te-ink px-2.5 py-1 font-mono text-[11px] font-bold text-paper hover:opacity-90"
+              className="te-key hidden sm:inline-flex items-center gap-1.5 bg-te-ink px-2.5 py-1 font-mono text-[11px] font-bold text-paper hover:opacity-90"
             >
               <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5 fill-current">
                 <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
@@ -120,19 +129,20 @@ export function LandingPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <a
-                href="#setup"
+              <Link
+                href="/studio"
                 className="te-key inline-flex items-center gap-2 bg-te-orange px-4 py-2.5 font-mono text-xs font-bold text-te-ink hover:brightness-95"
               >
-                <TerminalIcon className="size-3.5" />
+                <SparklesIcon className="size-3.5" />
                 {copy.hero.ctaPrimary}
                 <ArrowRightIcon className="size-3.5" />
-              </a>
+              </Link>
 
               <a
-                href="#showcase"
+                href="#setup"
                 className="te-key inline-flex items-center gap-2 bg-paper px-4 py-2.5 font-mono text-xs font-bold text-te-ink hover:bg-white"
               >
+                <TerminalIcon className="size-3.5" />
                 {copy.hero.ctaSecondary}
               </a>
             </div>
@@ -230,12 +240,21 @@ export function LandingPage() {
 
         {/* Full Interactive 4-View KOII Studio Workbench Replica */}
         <section id="showcase" className="mx-auto max-w-6xl space-y-6 px-4 py-12">
-          <div className="max-w-3xl space-y-2">
-            <div className="font-mono text-[10.5px] font-bold uppercase tracking-[0.1em] text-te-orange">
-              {copy.showcase.eyebrow}
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-3xl space-y-2">
+              <div className="font-mono text-[10.5px] font-bold uppercase tracking-[0.1em] text-te-orange">
+                {copy.showcase.eyebrow}
+              </div>
+              <h2 className="text-2xl font-black tracking-tight text-te-ink sm:text-3xl">{copy.showcase.title}</h2>
+              <p className="text-sm leading-relaxed text-te-ink-2">{copy.showcase.desc}</p>
             </div>
-            <h2 className="text-2xl font-black tracking-tight text-te-ink sm:text-3xl">{copy.showcase.title}</h2>
-            <p className="text-sm leading-relaxed text-te-ink-2">{copy.showcase.desc}</p>
+            <Link
+              href="/studio"
+              className="te-key inline-flex items-center gap-2 bg-te-ink px-4 py-2.5 font-mono text-xs font-bold text-paper hover:opacity-90 shrink-0"
+            >
+              <span>{locale === "zh-CN" ? "进入完整全屏 Web Studio" : "Open Full-Screen /studio"}</span>
+              <ArrowRightIcon className="size-3.5 text-te-orange" />
+            </Link>
           </div>
 
           <InteractiveWorkbench

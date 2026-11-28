@@ -19,6 +19,7 @@ import {
   padToNote,
   ROW_LABELS,
 } from "@/lib/ep133-device";
+import { webMidiManager } from "@/lib/web-midi";
 
 const GRILLE_DOTS = Array.from({ length: 96 }, (_, i) => `g${i + 1}`);
 const MIN_LIT_MS = 95;
@@ -152,6 +153,7 @@ export interface HeroEp133UnitProps {
   swing: number;
   presetId: string;
   currentStep: number;
+  midiConnectedName?: string | null;
   highlightedPad: string | null;
   onHighlightPad: (pad: string | null) => void;
   onTogglePlay: () => void;
@@ -171,6 +173,7 @@ export function HeroEp133Unit({
   swing,
   presetId,
   currentStep,
+  midiConnectedName = null,
   highlightedPad,
   onHighlightPad,
   onTogglePlay,
@@ -307,9 +310,10 @@ export function HeroEp133Unit({
         screenRef.current?.setDisplay(dragOverrideRef.current);
       } else if (playingRef.current) {
         const s = stepRef.current;
-        const beat = Math.floor(s / 4) + 1;
+        const bar = Math.floor(s / 16) + 1;
+        const beat = Math.floor((s % 16) / 4) + 1;
         const sub = (s % 4) + 1;
-        screenRef.current?.setDisplay(`1.${beat}.${sub}`);
+        screenRef.current?.setDisplay(`${bar}.${beat}.${sub}`);
       } else {
         screenRef.current?.setDisplay(String(Math.round(bpmRef.current)));
       }
@@ -328,7 +332,8 @@ export function HeroEp133Unit({
       const role = keysMode ? (group === "B" ? "bass" : "keys") : (meta?.role ?? "kick");
       const synthNote = keysMode ? baseMidi + 12 : (meta?.note ?? baseMidi);
       const synth = getDemoSynth();
-      synth.trigger(role, 110, synthNote);
+      synth.trigger(role, 110, synthNote, fullLabel);
+      webMidiManager.sendNote(synthNote, 110, 120, 0);
 
       demoBus.emitNote({
         pad: fullLabel,
@@ -337,7 +342,7 @@ export function HeroEp133Unit({
         velocity: 110,
         on: true,
         kind: "play",
-        label: meta?.alias ?? role,
+        label: synth.getCustomSampleName(fullLabel) ?? meta?.alias ?? role,
       });
 
       if (recordArmed) {
@@ -457,14 +462,14 @@ export function HeroEp133Unit({
           <div className="ko-plate-left">
             <div className="ko-brand-row">
               <div className="ko-title-block">
-                <span className="ko-title-koii">K.O. II</span>
-                <span className="ko-title-jp">サンプラー</span>
+                <span className="ko-title-koii">EP-133</span>
+                <span className="ko-title-jp">STUDIO</span>
               </div>
-              <span className={`ko-conn-chip${playing ? " live" : ""}`}>
-                {playing ? "LIVE SIM" : "WEBAUDIO"}
+              <span className={`ko-conn-chip${midiConnectedName || playing ? " live" : ""}`}>
+                {midiConnectedName ? "USB MIDI" : playing ? "LIVE SIM" : "WEBAUDIO"}
               </span>
             </div>
-            <div className="ko-title-spec">128 MB SAMPLER COMPOSER</div>
+            <div className="ko-title-spec">128-STEP AI SAMPLER · WEBAUDIO</div>
           </div>
 
           <div className="ko-grille" aria-hidden="true">

@@ -7,8 +7,22 @@ import {
   DEMO_PRESETS,
   demoBus,
   type DemoTrack,
+  serializePatternText,
   velocityFromSymbol,
 } from "@/lib/demo-studio";
+import { parsePatternNotation } from "@/lib/pattern-parser";
+import { webMidiManager } from "@/lib/web-midi";
+
+export interface SavedLibraryItem {
+  id: string;
+  name: string;
+  bpm: number;
+  swing: number;
+  tracks: DemoTrack[];
+  updatedAt: number;
+}
+
+const STORAGE_KEY = "ep133_studio_library_v1";
 
 export function useDemoSequencer() {
   const initial = DEMO_PRESETS[0]!;
@@ -20,6 +34,30 @@ export function useDemoSequencer() {
   const [playing, setPlaying] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
   const [tracks, setTracks] = useState<DemoTrack[]>(() => clonePresetTracks(initial));
+  const [library, setLibrary] = useState<SavedLibraryItem[]>([]);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as SavedLibraryItem[];
+        if (Array.isArray(parsed)) setLibrary(parsed);
+      }
+    } catch {
+      // Ignore storage errors in private mode.
+    }
+  }, []);
+
+  const persistLibrary = useCallback((next: SavedLibraryItem[]) => {
+    setLibrary(next);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage errors.
+    }
+  }, []);
+
+  const totalSteps = Math.max(16, tracks[0]?.symbols.length ?? 16);
 
   const bpmRef = useRef(bpm);
   bpmRef.current = bpm;
@@ -29,6 +67,8 @@ export function useDemoSequencer() {
   loopRef.current = loop;
   const tracksRef = useRef(tracks);
   tracksRef.current = tracks;
+  const totalStepsRef = useRef(totalSteps);
+  totalStepsRef.current = totalSteps;
   const currentStepRef = useRef(currentStep);
   currentStepRef.current = currentStep;
 
@@ -45,16 +85,23 @@ export function useDemoSequencer() {
     let timer = 0;
 
     const tick = () => {
-      const idx = step % 16;
+      const len = totalStepsRef.current;
+      const idx = step % len;
       setCurrentStep(idx);
       demoBus.emitStep(idx);
 
-      for (const tr of tracksRef.current) {
+      const list = tracksRef.current;
+      const hasSolo = list.some((t) => t.solo);
+
+      for (const tr of list) {
+        if (tr.muted) continue;
+        if (hasSolo && !tr.solo) continue;
         const sym = tr.symbols[idx] ?? ".";
         const vel = velocityFromSymbol(sym);
         if (vel > 0) {
           const note = tr.note ?? 36;
-          synth.trigger(tr.role, vel, note);
+          synth.trigger(tr.role, vel, note, tr.pad);
+          webMidiManager.sendNote(note, vel, 100, 0);
           demoBus.emitNote({
             pad: tr.pad,
             role: tr.role,
@@ -67,20 +114,20 @@ export function useDemoSequencer() {
         }
       }
 
-      if (!loopRef.current && idx === 15) {
+      if (!loopRef.current && idx === len - 1) {
         timer = window.setTimeout(() => {
           setPlaying(false);
           setCurrentStep(0);
           demoBus.emitStep(null);
-        }, Math.max(55, (60 / Math.max(40, bpmRef.current) / 4) * 1000));
+        }, Math.max(50, (60 / Math.max(40, bpmRef.current) / 4) * 1000));
         return;
       }
 
       const baseMs = (60 / Math.max(40, bpmRef.current) / 4) * 1000;
       const swingFactor = (swingRef.current - 50) / 50;
       const nextDelay = idx % 2 === 0 ? baseMs * (1 + swingFactor * 0.45) : baseMs * (1 - swingFactor * 0.45);
-      step = (idx + 1) % 16;
-      timer = window.setTimeout(tick, Math.max(50, nextDelay));
+      step = (idx + 1) % len;
+      timer = window.setTimeout(tick, Math.max(45, nextDelay));
     };
 
     tick();
@@ -109,6 +156,20 @@ export function useDemoSequencer() {
     setLoop((l) => !l);
   }, []);
 
+  const setBars = useCallback((bars: 1 | 2 | 4) => {
+    const nextLen = bars * 16;
+    setTracks((prev) =>
+      prev.map((tr) => {
+        const out: string[] = [];
+        const src = tr.symbols.length > 0 ? tr.symbols : Array<string>(16).fill(".");
+        for (let i = 0; i < nextLen; i++) {
+          out.push(src[i % src.length] ?? ".");
+        }
+        return { ...tr, symbols: out };
+      }),
+    );
+  }, []);
+
   const updateStep = useCallback((trackIdx: number, stepIdx: number, nextSym: string) => {
     setTracks((prev) =>
       prev.map((tr, i) => {
@@ -120,8 +181,37 @@ export function useDemoSequencer() {
     );
   }, []);
 
+  const toggleMute = useCallback((trackIdx: number) => {
+    setTracks((prev) => prev.map((tr, i) => (i === trackIdx ? { ...tr, muted: !tr.muted } : tr)));
+  }, []);
+
+  const toggleSolo = useCallback((trackIdx: number) => {
+    setTracks((prev) => prev.map((tr, i) => (i === trackIdx ? { ...tr, solo: !tr.solo } : tr)));
+  }, []);
+
+  const addTrack = useCallback((name: string, pad: string, role: string, note: number) => {
+    setTracks((prev) => {
+      const len = Math.max(16, prev[0]?.symbols.length ?? 16);
+      return [
+        ...prev,
+        {
+          id: `${role}-${Date.now()}`,
+          name,
+          pad,
+          role,
+          note,
+          symbols: Array<string>(len).fill("."),
+        },
+      ];
+    });
+  }, []);
+
+  const removeTrack = useCallback((trackIdx: number) => {
+    setTracks((prev) => (prev.length <= 1 ? prev : prev.filter((_, i) => i !== trackIdx)));
+  }, []);
+
   const recordPadHit = useCallback((pad: string, role: string, note: number) => {
-    const step = currentStepRef.current % 16;
+    const step = currentStepRef.current % Math.max(1, totalStepsRef.current);
     setTracks((prev) => {
       const idx = prev.findIndex((t) => t.pad === pad);
       if (idx >= 0) {
@@ -132,7 +222,6 @@ export function useDemoSequencer() {
           return { ...t, symbols: nextSym };
         });
       }
-      // If pad isn't already a lane, map into the closest matching role lane or last lane
       const roleIdx = prev.findIndex((t) => t.role === role);
       const targetIdx = roleIdx >= 0 ? roleIdx : prev.length - 1;
       if (targetIdx < 0) return prev;
@@ -145,21 +234,78 @@ export function useDemoSequencer() {
     });
   }, []);
 
+  const applyNotationText = useCallback((text: string, autoPlay = false): string | null => {
+    const res = parsePatternNotation(text);
+    if (res.error) return res.error;
+    setBpm(res.bpm);
+    setSwing(res.swing);
+    setTracks(res.tracks);
+    if (autoPlay) setPlaying(true);
+    return null;
+  }, []);
+
+  const saveToLibrary = useCallback(() => {
+    const cleanName = patternName.trim() || `beat_${Math.round(bpm)}`;
+    const item: SavedLibraryItem = {
+      id: `${cleanName}-${Date.now()}`,
+      name: cleanName,
+      bpm,
+      swing,
+      tracks: tracks.map((t) => ({ ...t, symbols: [...t.symbols] })),
+      updatedAt: Date.now(),
+    };
+    const next = [item, ...library.filter((x) => x.name !== cleanName)].slice(0, 12);
+    persistLibrary(next);
+  }, [bpm, library, patternName, persistLibrary, swing, tracks]);
+
+  const loadFromLibrary = useCallback((item: SavedLibraryItem) => {
+    setPatternName(item.name);
+    setBpm(item.bpm);
+    setSwing(item.swing);
+    setTracks(item.tracks.map((t) => ({ ...t, symbols: [...t.symbols] })));
+  }, []);
+
+  const deleteFromLibrary = useCallback(
+    (id: string) => {
+      persistLibrary(library.filter((x) => x.id !== id));
+    },
+    [library, persistLibrary],
+  );
+
+  const getNotationText = useCallback(
+    () => serializePatternText(bpm, swing, tracks),
+    [bpm, swing, tracks],
+  );
+
   return {
     presetId,
     patternName,
+    setPatternName,
     bpm,
     swing,
     loop,
     playing,
     currentStep,
+    totalSteps,
+    bars: (totalSteps >= 64 ? 4 : totalSteps >= 32 ? 2 : 1) as 1 | 2 | 4,
     tracks,
+    library,
     setBpm,
     setSwing,
+    setBars,
     selectPreset,
     togglePlay,
     toggleLoop,
     updateStep,
+    toggleMute,
+    toggleSolo,
+    addTrack,
+    removeTrack,
     recordPadHit,
+    applyNotationText,
+    saveToLibrary,
+    loadFromLibrary,
+    deleteFromLibrary,
+    getNotationText,
   };
 }
