@@ -1,10 +1,11 @@
 "use client";
 
-import { BotIcon, CheckIcon, CopyIcon, Gamepad2Icon, KeyRoundIcon, Music2Icon, SendIcon } from "lucide-react";
+import { BotIcon, CheckIcon, CopyIcon, FolderOpenIcon, Gamepad2Icon, KeyRoundIcon, Music2Icon, SendIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Locale } from "@/lib/content";
 import { DEMO_PRESETS } from "@/lib/demo-studio";
 import { extractNotationFromAiReply } from "@/lib/pattern-parser";
+import type { SavedLibraryItem } from "@/lib/use-demo-sequencer";
 
 const SYSTEM_PROMPT = `You are an EP-133 Studio AI music composer. Reply ONLY with a markdown fenced block in strict step notation:
 @bpm 110
@@ -25,15 +26,21 @@ const AI_CFG_KEY = "ep133_studio_ai_cfg_v1";
 export interface AiComposerSidebarProps {
   locale: Locale;
   presetId: string;
+  library?: SavedLibraryItem[];
   onSelectPreset: (id: string, autoPlay?: boolean) => void;
   onApplyNotationText: (text: string, autoPlay?: boolean) => string | null;
+  onLoadFromLibrary?: (item: SavedLibraryItem) => void;
+  onDeleteFromLibrary?: (id: string) => void;
 }
 
 export function AiComposerSidebar({
   locale,
   presetId,
+  library = [],
   onSelectPreset,
   onApplyNotationText,
+  onLoadFromLibrary,
+  onDeleteFromLibrary,
 }: AiComposerSidebarProps) {
   const [mode, setMode] = useState<"presets" | "byok">("presets");
   const [showKeyForm, setShowKeyForm] = useState(false);
@@ -130,96 +137,153 @@ export function AiComposerSidebar({
   const beatPresets = DEMO_PRESETS.filter((p) => p.category === "beat");
 
   return (
-    <aside className="te-panel flex h-full flex-col overflow-hidden">
-      <div className="flex items-center justify-between border-b border-te-ink/12 bg-paper-2/80 px-3 py-2.5">
-        <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase text-te-ink">
-          <BotIcon className="size-3.5 text-te-orange" />
-          <span>{locale === "zh-CN" ? "AI 编曲副驾" : "AI Composer"}</span>
-        </div>
-        <div className="flex gap-1 font-mono text-[10px] font-bold">
+    <div className="flex h-full flex-col bg-white">
+      {/* Clean Underline Drawer Tabs */}
+      <div className="flex items-center justify-between border-b border-te-ink/10 px-3.5">
+        <div className="flex items-center gap-4">
           <button
             type="button"
             onClick={() => setMode("presets")}
-            className={`rounded-[4px] border px-2 py-0.5 cursor-pointer ${
+            className={`-mb-px border-b-2 py-2.5 text-xs transition-colors cursor-pointer ${
               mode === "presets"
-                ? "border-te-ink/25 bg-te-ink text-paper"
-                : "border-te-ink/15 bg-paper text-te-ink-2 hover:bg-white"
+                ? "border-te-ink font-semibold text-te-ink"
+                : "border-transparent font-medium text-te-muted hover:text-te-ink"
             }`}
           >
-            {locale === "zh-CN" ? "场景模板" : "Templates"}
+            {locale === "zh-CN" ? "音色 & 曲库" : "Library"}
           </button>
           <button
             type="button"
             onClick={() => setMode("byok")}
-            className={`rounded-[4px] border px-2 py-0.5 cursor-pointer ${
+            className={`-mb-px border-b-2 py-2.5 text-xs transition-colors cursor-pointer ${
               mode === "byok"
-                ? "border-te-ink/25 bg-te-orange text-te-ink"
-                : "border-te-ink/15 bg-paper text-te-ink-2 hover:bg-white"
+                ? "border-te-orange font-semibold text-te-ink"
+                : "border-transparent font-medium text-te-muted hover:text-te-ink"
             }`}
           >
-            {locale === "zh-CN" ? "AI 对话" : "Live AI"}
+            <span className="inline-flex items-center gap-1">
+              <BotIcon className="size-3 text-te-orange" />
+              <span>{locale === "zh-CN" ? "AI 编曲" : "AI Chat"}</span>
+            </span>
           </button>
         </div>
+
+        <kbd className="rounded-[3px] border border-te-ink/12 bg-paper-2 px-1.5 py-0.5 font-mono text-[9.5px] text-te-muted">
+          L
+        </kbd>
       </div>
 
-      <div className="flex-1 overflow-y-auto thin-scroll p-3 space-y-3 text-xs">
+      <div className="flex-1 overflow-y-auto thin-scroll p-3 space-y-4 text-xs">
         {mode === "presets" ? (
           <>
-            <div>
-              <div className="mb-1.5 flex items-center gap-1 font-mono text-[10px] font-bold uppercase text-te-orange">
-                <Gamepad2Icon className="size-3" />
-                <span>{locale === "zh-CN" ? "游戏开发 / Vibe Coding 模板" : "Game Dev & Vibe Coding"}</span>
+            {library.length > 0 && onLoadFromLibrary ? (
+              <div>
+                <div className="mb-1.5 flex items-center gap-1.5 px-1 font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-te-ink">
+                  <FolderOpenIcon className="size-3 text-te-orange" />
+                  <span>{locale === "zh-CN" ? "我的本地工程" : "User Projects"}</span>
+                </div>
+                <div className="space-y-1">
+                  {library.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between gap-2 rounded-[5px] border border-te-ink/10 bg-paper-2/50 px-2.5 py-1.5 font-mono text-[11px]"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onLoadFromLibrary(item)}
+                        className="min-w-0 flex-1 truncate text-left font-bold text-te-ink hover:text-te-orange cursor-pointer"
+                      >
+                        {item.name} · {Math.round(item.bpm)}
+                      </button>
+                      {onDeleteFromLibrary ? (
+                        <button
+                          type="button"
+                          onClick={() => onDeleteFromLibrary(item.id)}
+                          className="text-te-muted hover:text-te-red cursor-pointer"
+                          aria-label={`Delete ${item.name}`}
+                        >
+                          ×
+                        </button>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
               </div>
-              <div className="space-y-1.5">
-                {gamePresets.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => onSelectPreset(p.id, true)}
-                    className={`w-full rounded-[6px] border px-2.5 py-2 text-left transition-all cursor-pointer ${
-                      presetId === p.id
-                        ? "border-te-orange/50 bg-te-orange-soft/60 font-semibold shadow-[0_1px_2px_rgba(241,90,34,0.1)]"
-                        : "border-te-ink/12 bg-paper-2/60 hover:border-te-ink/25 hover:bg-white"
-                    }`}
-                  >
-                    <div className="flex justify-between font-mono text-[10px] font-bold text-te-ink">
-                      <span>{p.label}</span>
-                      <span className="text-te-orange">▶ LOAD</span>
-                    </div>
-                    <div className="mt-0.5 text-[10.5px] text-te-ink-2">
-                      {locale === "zh-CN" ? p.agentPromptZh : p.agentPromptEn}
-                    </div>
-                  </button>
-                ))}
+            ) : null}
+
+            <div>
+              <div className="mb-1.5 flex items-center gap-1.5 px-1 font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-te-orange">
+                <Gamepad2Icon className="size-3" />
+                <span>{locale === "zh-CN" ? "经典游戏配乐复刻" : "Classic Game Themes"}</span>
+              </div>
+              <div className="space-y-1">
+                {gamePresets.map((p) => {
+                  const active = presetId === p.id;
+                  const barCount = Math.max(1, Math.round((p.tracks[0]?.symbols.length ?? 16) / 16));
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => onSelectPreset(p.id, true)}
+                      className={`group w-full rounded-[6px] border px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                        active
+                          ? "border-te-orange/45 bg-te-orange-soft/45"
+                          : "border-transparent bg-paper-2/45 hover:border-te-ink/12 hover:bg-paper-2"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex min-w-0 items-center gap-1.5 truncate font-mono text-[11px] font-bold text-te-ink">
+                          {active ? <span className="inline-block size-1.5 shrink-0 rounded-full bg-te-orange" /> : null}
+                          <span className="truncate">{p.label}</span>
+                        </span>
+                        <span className="shrink-0 font-mono text-[9.5px] font-semibold text-te-muted group-hover:text-te-orange">
+                          {barCount}B · ▶
+                        </span>
+                      </div>
+                      <p className="mt-0.5 line-clamp-1 text-[11px] text-te-muted">
+                        {locale === "zh-CN" ? p.agentPromptZh : p.agentPromptEn}
+                      </p>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             <div>
-              <div className="mb-1.5 flex items-center gap-1 font-mono text-[10px] font-bold uppercase text-te-ink">
+              <div className="mb-1.5 flex items-center gap-1.5 px-1 font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-te-ink">
                 <Music2Icon className="size-3 text-te-blue" />
-                <span>{locale === "zh-CN" ? "经典鼓机律动" : "Beatmaker Grooves"}</span>
+                <span>{locale === "zh-CN" ? "电子 & 爵士律动" : "Grooves & Chords"}</span>
               </div>
-              <div className="space-y-1.5">
-                {beatPresets.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => onSelectPreset(p.id, true)}
-                    className={`w-full rounded-[6px] border px-2.5 py-2 text-left transition-all cursor-pointer ${
-                      presetId === p.id
-                        ? "border-te-orange/50 bg-te-orange-soft/60 font-semibold shadow-[0_1px_2px_rgba(241,90,34,0.1)]"
-                        : "border-te-ink/12 bg-paper-2/60 hover:border-te-ink/25 hover:bg-white"
-                    }`}
-                  >
-                    <div className="flex justify-between font-mono text-[10px] font-bold text-te-ink">
-                      <span>{p.label}</span>
-                      <span className="text-te-orange">▶ LOAD</span>
-                    </div>
-                    <div className="mt-0.5 text-[10.5px] text-te-ink-2">
-                      {locale === "zh-CN" ? p.agentPromptZh : p.agentPromptEn}
-                    </div>
-                  </button>
-                ))}
+              <div className="space-y-1">
+                {beatPresets.map((p) => {
+                  const active = presetId === p.id;
+                  const barCount = Math.max(1, Math.round((p.tracks[0]?.symbols.length ?? 16) / 16));
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => onSelectPreset(p.id, true)}
+                      className={`group w-full rounded-[6px] border px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                        active
+                          ? "border-te-orange/45 bg-te-orange-soft/45"
+                          : "border-transparent bg-paper-2/45 hover:border-te-ink/12 hover:bg-paper-2"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex min-w-0 items-center gap-1.5 truncate font-mono text-[11px] font-bold text-te-ink">
+                          {active ? <span className="inline-block size-1.5 shrink-0 rounded-full bg-te-orange" /> : null}
+                          <span className="truncate">{p.label}</span>
+                        </span>
+                        <span className="shrink-0 font-mono text-[9.5px] font-semibold text-te-muted group-hover:text-te-orange">
+                          {barCount}B · ▶
+                        </span>
+                      </div>
+                      <p className="mt-0.5 line-clamp-1 text-[11px] text-te-muted">
+                        {locale === "zh-CN" ? p.agentPromptZh : p.agentPromptEn}
+                      </p>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </>
@@ -248,21 +312,21 @@ export function AiComposerSidebar({
                     value={baseUrl}
                     onChange={(e) => saveCfg(e.currentTarget.value, apiKey, model)}
                     placeholder="https://api.openai.com/v1"
-                    className="w-full rounded-[2px] border border-te-ink bg-white px-2 py-1 font-mono text-[10.5px]"
+                    className="w-full rounded-[4px] border border-te-ink/20 bg-white px-2 py-1 font-mono text-[10.5px]"
                   />
                   <input
                     type="password"
                     value={apiKey}
                     onChange={(e) => saveCfg(baseUrl, e.currentTarget.value, model)}
                     placeholder="sk-... (stored locally in browser)"
-                    className="w-full rounded-[2px] border border-te-ink bg-white px-2 py-1 font-mono text-[10.5px]"
+                    className="w-full rounded-[4px] border border-te-ink/20 bg-white px-2 py-1 font-mono text-[10.5px]"
                   />
                   <input
                     type="text"
                     value={model}
                     onChange={(e) => saveCfg(baseUrl, apiKey, e.currentTarget.value)}
                     placeholder="gpt-4o-mini / deepseek-chat"
-                    className="w-full rounded-[2px] border border-te-ink bg-white px-2 py-1 font-mono text-[10.5px]"
+                    className="w-full rounded-[4px] border border-te-ink/20 bg-white px-2 py-1 font-mono text-[10.5px]"
                   />
                 </div>
               ) : null}
@@ -277,7 +341,7 @@ export function AiComposerSidebar({
                       ? "例：写一段 128 BPM 科幻 Boss 战循环，加一点激光音效..."
                       : "e.g. Write a 128 BPM sci-fi boss loop with laser hits..."
                   }
-                  className="w-full rounded-[2px] border border-te-ink bg-white p-2 text-[11px] focus:outline-2 focus:outline-te-orange"
+                  className="w-full rounded-[4px] border border-te-ink/20 bg-white p-2 text-[11px] focus:outline-2 focus:outline-te-orange"
                 />
                 <button
                   type="submit"
@@ -313,7 +377,7 @@ export function AiComposerSidebar({
                     // Ignore clipboard errors.
                   }
                 }}
-                className="inline-flex w-full items-center justify-center gap-1 rounded-[2px] border border-te-ink bg-paper-2 py-1 font-mono text-[10.5px] font-bold text-te-ink hover:bg-white cursor-pointer"
+                className="inline-flex w-full items-center justify-center gap-1 rounded-[4px] border border-te-ink/18 bg-paper-2 py-1 font-mono text-[10.5px] font-bold text-te-ink hover:bg-white cursor-pointer"
               >
                 {copiedPrompt ? <CheckIcon className="size-3 text-good" /> : <CopyIcon className="size-3" />}
                 {copiedPrompt
@@ -330,7 +394,7 @@ export function AiComposerSidebar({
                 value={pasteBox}
                 onChange={(e) => setPasteBox(e.currentTarget.value)}
                 placeholder="@bpm 110 ..."
-                className="w-full rounded-[2px] border border-te-ink bg-white p-2 font-mono text-[10.5px]"
+                className="w-full rounded-[4px] border border-te-ink/20 bg-white p-2 font-mono text-[10.5px]"
               />
               <button
                 type="button"
@@ -347,6 +411,6 @@ export function AiComposerSidebar({
           </div>
         )}
       </div>
-    </aside>
+    </div>
   );
 }

@@ -7,6 +7,7 @@ export interface DemoTrack {
   notes?: Array<number | null>;
   durations?: Array<number | null>;
   chords?: Array<number[] | null>;
+  gain?: number;
   muted?: boolean;
   solo?: boolean;
   symbols: string[];
@@ -599,6 +600,7 @@ export const DEMO_PRESETS: readonly DemoPreset[] = [
 export function clonePresetTracks(preset: DemoPreset): DemoTrack[] {
   return preset.tracks.map((t) => ({
     ...t,
+    gain: t.gain ?? 1,
     muted: false,
     solo: false,
     symbols: [...t.symbols],

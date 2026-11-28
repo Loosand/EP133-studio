@@ -154,6 +154,7 @@ export interface HeroEp133UnitProps {
   presetId: string;
   currentStep: number;
   midiConnectedName?: string | null;
+  hidePresetPills?: boolean;
   highlightedPad: string | null;
   onHighlightPad: (pad: string | null) => void;
   onTogglePlay: () => void;
@@ -174,6 +175,7 @@ export function HeroEp133Unit({
   presetId,
   currentStep,
   midiConnectedName = null,
+  hidePresetPills = false,
   highlightedPad,
   onHighlightPad,
   onTogglePlay,
@@ -1039,25 +1041,27 @@ export function HeroEp133Unit({
         </div>
 
         {/* Preset Switcher Pills */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          {DEMO_PRESETS.filter((p) => ["tetris", "turkish", "canon", "boombap"].includes(p.id)).map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => {
-                onSelectPreset(p.id);
-                flashScreen(String(p.bpm), `${p.label} loaded`);
-              }}
-              className={`rounded-[5px] border px-2.5 py-1 font-mono text-[10px] font-bold cursor-pointer transition-colors ${
-                presetId === p.id
-                  ? "border-te-ink/25 bg-te-ink text-paper"
-                  : "border-te-ink/15 bg-paper text-te-ink-2 hover:bg-white hover:text-te-ink"
-              }`}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
+        {!hidePresetPills ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {DEMO_PRESETS.filter((p) => ["tetris", "turkish", "canon", "boombap"].includes(p.id)).map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => {
+                  onSelectPreset(p.id);
+                  flashScreen(String(p.bpm), `${p.label} loaded`);
+                }}
+                className={`rounded-[5px] border px-2.5 py-1 font-mono text-[10px] font-bold cursor-pointer transition-colors ${
+                  presetId === p.id
+                    ? "border-te-ink/25 bg-te-ink text-paper"
+                    : "border-te-ink/15 bg-paper text-te-ink-2 hover:bg-white hover:text-te-ink"
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
 
         {/* On-demand Hardware Control Inspector (zero noise at rest, rich on hover) */}
         {inspectedDoc ? (

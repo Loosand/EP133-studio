@@ -100,15 +100,15 @@ export function SongWorkbenchPanel({ locale, bpm, isGuide }: { locale: Locale; b
   return (
     <div className="space-y-3">
       {isGuide ? (
-        <div className="rounded-[3px] border-[1.5px] border-te-ink bg-te-orange-soft/75 px-3 py-1.5 text-xs text-te-ink">
+        <div className="rounded-[6px] border border-te-orange/30 bg-te-orange-soft/55 px-3 py-2 text-xs text-te-ink">
           {locale === "zh-CN"
             ? "Song 编曲台：竖列代表时间段落（可点 ×1/×2/×4 改重复次数），横向声部点亮即叠奏。下方会自动生成标准 MCP 编曲表达式。"
             : "Song Arranger: Columns are timeline sections (click ×1/×2/×4 repeats); illuminated cells layer patterns vertically in sync."}
         </div>
       ) : null}
 
-      <div className="rounded-[4px] border-[1.5px] border-te-ink bg-paper p-3 shadow-te-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-paper-3 pb-2.5">
+      <div className="te-panel p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-te-ink/10 pb-2.5">
           <div className="flex items-center gap-2">
             <span className="font-mono text-xs font-bold text-te-ink">demo_arrangement</span>
             <span className="rounded-[2px] bg-paper-2 px-1.5 py-0.5 font-num text-[10px] font-bold text-te-ink-2">

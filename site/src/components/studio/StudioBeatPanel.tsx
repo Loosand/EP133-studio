@@ -1,12 +1,12 @@
 "use client";
 
-import { FolderOpenIcon, PlayIcon, PlusIcon, SaveIcon, Trash2Icon } from "lucide-react";
+import { PlayIcon, PlusIcon, SaveIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { trackRoleColor } from "@/components/studio/StudioMixerPanel";
 import { getDemoSynth } from "@/lib/browser-synth";
 import type { Locale } from "@/lib/content";
-import { demoBus, type DemoTrack, serializePatternText, velocityFromSymbol } from "@/lib/demo-studio";
+import { demoBus, type DemoTrack, velocityFromSymbol } from "@/lib/demo-studio";
 import { noteName } from "@/lib/ep133-device";
-import type { SavedLibraryItem } from "@/lib/use-demo-sequencer";
 import { webMidiManager } from "@/lib/web-midi";
 
 const BRUSHES = [
@@ -33,10 +33,10 @@ const TRACK_TEMPLATES = [
 
 const CYCLE: Record<string, string> = { ".": "x", x: "X", X: "o", o: "." };
 
-function cellClasses(symbol: string, step: number): string {
+function cellClasses(symbol: string, stepInView: number, absStep: number): string {
   const parts = ["step-cell"];
-  if (step % 16 === 0) parts.push("bar-start");
-  else if (step % 4 === 0) parts.push("beat-start");
+  if (absStep > 0 && absStep % 16 === 0 && stepInView > 0) parts.push("bar-start");
+  else if (stepInView > 0 && stepInView % 4 === 0) parts.push("beat-start");
   if (symbol !== "." && symbol !== "-") {
     parts.push("hit");
     if (symbol === "X") parts.push("accent");
@@ -47,7 +47,10 @@ function cellClasses(symbol: string, step: number): string {
 
 export interface StudioBeatPanelProps {
   locale: Locale;
-  isGuide: boolean;
+  playing: boolean;
+  currentStep: number;
+  canvasMode: "beat" | "song";
+  onChangeCanvasMode: (mode: "beat" | "song") => void;
   patternName: string;
   onChangePatternName: (name: string) => void;
   bpm: number;
@@ -55,10 +58,8 @@ export interface StudioBeatPanelProps {
   bars: 1 | 2 | 4;
   totalSteps: number;
   tracks: DemoTrack[];
-  library: SavedLibraryItem[];
   highlightedPad: string | null;
   onHighlightPad: (pad: string | null) => void;
-  onChangeBpm: (bpm: number) => void;
   onChangeSwing: (swing: number) => void;
   onChangeBars: (bars: 1 | 2 | 4) => void;
   onUpdateStep: (trackIdx: number, stepIdx: number, nextSym: string) => void;
@@ -66,15 +67,15 @@ export interface StudioBeatPanelProps {
   onToggleSolo: (trackIdx: number) => void;
   onAddTrack: (name: string, pad: string, role: string, note: number) => void;
   onRemoveTrack: (trackIdx: number) => void;
-  onApplyNotationText: (text: string) => string | null;
   onSaveToLibrary: () => void;
-  onLoadFromLibrary: (item: SavedLibraryItem) => void;
-  onDeleteFromLibrary: (id: string) => void;
 }
 
 export function StudioBeatPanel({
   locale,
-  isGuide,
+  playing,
+  currentStep,
+  canvasMode,
+  onChangeCanvasMode,
   patternName,
   onChangePatternName,
   bpm,
@@ -82,10 +83,8 @@ export function StudioBeatPanel({
   bars,
   totalSteps,
   tracks,
-  library,
   highlightedPad,
   onHighlightPad,
-  onChangeBpm,
   onChangeSwing,
   onChangeBars,
   onUpdateStep,
@@ -93,16 +92,12 @@ export function StudioBeatPanel({
   onToggleSolo,
   onAddTrack,
   onRemoveTrack,
-  onApplyNotationText,
   onSaveToLibrary,
-  onLoadFromLibrary,
-  onDeleteFromLibrary,
 }: StudioBeatPanelProps) {
-  const [subTab, setSubTab] = useState<"grid" | "text">("grid");
   const [brush, setBrush] = useState<string>("cycle");
+  const [viewBar, setViewBar] = useState<number | "all">(0);
+  const [followBar, setFollowBar] = useState(true);
   const [addChoice, setAddChoice] = useState("chipLead");
-  const [textDraft, setTextDraft] = useState(() => serializePatternText(bpm, swing, tracks));
-  const [textError, setTextError] = useState<string | null>(null);
   const [savedFlash, setSavedFlash] = useState(false);
 
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -111,8 +106,17 @@ export function StudioBeatPanel({
   const activeStepRef = useRef<number | null>(null);
 
   useEffect(() => {
-    setTextDraft(serializePatternText(bpm, swing, tracks));
-  }, [bpm, swing, tracks]);
+    if (viewBar !== "all" && viewBar >= bars) {
+      setViewBar(0);
+    }
+  }, [bars, viewBar]);
+
+  const activeBar = Math.floor(currentStep / 16);
+  useEffect(() => {
+    if (playing && followBar && viewBar !== "all" && activeBar < bars && activeBar !== viewBar) {
+      setViewBar(activeBar);
+    }
+  }, [activeBar, bars, followBar, playing, viewBar]);
 
   useEffect(() => {
     const updatePlayhead = (nextStep: number | null) => {
@@ -128,9 +132,10 @@ export function StudioBeatPanel({
       const scroller = scrollerRef.current;
       const firstCell = targets[0];
       if (scroller && firstCell && scroller.scrollWidth > scroller.clientWidth && !paintingRef.current) {
-        const left = firstCell.getBoundingClientRect().left - scroller.getBoundingClientRect().left + scroller.scrollLeft;
-        if (left < scroller.scrollLeft + 150 || left > scroller.scrollLeft + scroller.clientWidth - 40) {
-          scroller.scrollLeft = Math.max(0, left - 160);
+        const left =
+          firstCell.getBoundingClientRect().left - scroller.getBoundingClientRect().left + scroller.scrollLeft;
+        if (left < scroller.scrollLeft + 190 || left > scroller.scrollLeft + scroller.clientWidth - 40) {
+          scroller.scrollLeft = Math.max(0, left - 200);
         }
       }
     };
@@ -150,376 +155,370 @@ export function StudioBeatPanel({
   }, []);
 
   colRefs.current = {};
-  const registerCol = (step: number, el: HTMLElement | null) => {
+  const registerCol = (absStep: number, el: HTMLElement | null) => {
     if (!el) return;
-    const list = colRefs.current[step] ?? [];
+    const list = colRefs.current[absStep] ?? [];
     list.push(el);
-    colRefs.current[step] = list;
+    colRefs.current[absStep] = list;
   };
 
-  return (
-    <div className="space-y-3">
-      {isGuide ? (
-        <div className="rounded-[6px] border border-te-orange/30 bg-te-orange-soft/55 px-3 py-2 text-xs text-te-ink">
-          {locale === "zh-CN"
-            ? "纯网页 Studio：支持 1/2/4 小节、多轨 M/S 独奏静音、双向记号编辑与浏览本地保存；随时可用顶栏导出 .WAV / .MID 或连接真机。"
-            : "Full Web Studio: Toggle 1/2/4 bars, Mute/Solo tracks, edit Grid or Notation two-way, save locally, and export real .WAV / .MID anytime."}
-        </div>
-      ) : null}
+  const isPaged = viewBar !== "all";
+  const safeViewBar = typeof viewBar === "number" && viewBar < bars ? viewBar : 0;
+  const startStep = isPaged ? safeViewBar * 16 : 0;
+  const visibleCount = isPaged ? 16 : totalSteps;
 
-      <div className="te-panel p-3.5 space-y-3">
-        {/* Pattern Header Row */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-te-ink/10 pb-2.5">
-          <div className="flex flex-wrap items-center gap-1.5">
+  return (
+    <div className="flex flex-1 flex-col min-h-0 bg-[#faf9f6]">
+      {/* Slim Workspace Toolbar */}
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-te-ink/10 bg-white px-4 py-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Beat vs Song Canvas Switch */}
+          <div className="flex items-center gap-0.5 rounded-[5px] border border-te-ink/12 bg-paper-2 p-0.5 font-mono text-[10.5px] font-bold">
+            <button
+              type="button"
+              onClick={() => onChangeCanvasMode("beat")}
+              className={`rounded-[3px] px-2.5 py-0.5 cursor-pointer ${
+                canvasMode === "beat" ? "bg-te-ink text-paper" : "text-te-ink-2 hover:text-te-ink"
+              }`}
+            >
+              {locale === "zh-CN" ? "步进音序" : "Sequencer"}
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeCanvasMode("song")}
+              className={`rounded-[3px] px-2.5 py-0.5 cursor-pointer ${
+                canvasMode === "song" ? "bg-te-ink text-paper" : "text-te-ink-2 hover:text-te-ink"
+              }`}
+            >
+              {locale === "zh-CN" ? "段落编曲" : "Arranger"}
+            </button>
+          </div>
+
+          <input
+            type="text"
+            value={patternName}
+            onChange={(e) => onChangePatternName(e.currentTarget.value)}
+            aria-label="Pattern Name"
+            className="w-40 rounded-[5px] border border-te-ink/16 bg-[#faf9f6] px-2.5 py-1 font-mono text-xs font-bold text-te-ink focus:outline-2 focus:outline-te-orange"
+          />
+
+          <button
+            type="button"
+            onClick={() => {
+              onSaveToLibrary();
+              setSavedFlash(true);
+              window.setTimeout(() => setSavedFlash(false), 1200);
+            }}
+            className="inline-flex items-center gap-1 rounded-[5px] border border-te-ink/16 bg-paper-2 px-2.5 py-1 font-mono text-[10.5px] font-bold text-te-ink hover:bg-te-orange hover:border-te-orange/50 transition-colors cursor-pointer"
+          >
+            <SaveIcon className="size-3" />
+            <span>{savedFlash ? (locale === "zh-CN" ? "已存入曲库" : "Saved") : locale === "zh-CN" ? "存至曲库" : "Save"}</span>
+          </button>
+
+          <div className="inline-flex items-center gap-0.5 rounded-[5px] border border-te-ink/12 bg-paper-2 p-0.5 font-mono text-[10px] font-bold">
+            {([1, 2, 4] as const).map((b) => (
+              <button
+                key={b}
+                type="button"
+                onClick={() => onChangeBars(b)}
+                className={`rounded-[3px] px-1.5 py-0.5 cursor-pointer ${
+                  bars === b ? "bg-te-ink text-paper" : "text-te-ink-2 hover:text-te-ink"
+                }`}
+              >
+                {b}B
+              </button>
+            ))}
+          </div>
+
+          <label className="hidden xl:inline-flex items-center gap-1.5 text-xs">
+            <span className="font-mono text-[10px] font-semibold text-te-muted">SWING</span>
             <input
-              type="text"
-              value={patternName}
-              onChange={(e) => onChangePatternName(e.currentTarget.value)}
-              aria-label="Pattern Name"
-              className="w-40 rounded-[5px] border border-te-ink/20 bg-white px-2.5 py-1 font-mono text-xs font-bold text-te-ink focus:outline-2 focus:outline-te-orange"
+              type="range"
+              min={50}
+              max={75}
+              value={Math.round(swing)}
+              onChange={(e) => onChangeSwing(Number(e.currentTarget.value))}
+              className="w-16 accent-te-orange cursor-pointer"
             />
+            <span className="font-num text-[11px] font-bold text-te-ink">{Math.round(swing)}%</span>
+          </label>
+        </div>
+
+        {/* Right: Cycle Bar Pages + Brushes + Quick Add Track */}
+        <div className="flex flex-wrap items-center gap-2">
+          {bars > 1 ? (
+            <div className="flex items-center gap-0.5 rounded-[5px] border border-te-ink/12 bg-paper-2 p-0.5 font-mono text-[10.5px] font-bold">
+              {Array.from({ length: bars }, (_, bIdx) => {
+                const isSelected = viewBar === bIdx;
+                const isPlayingBar = playing && activeBar === bIdx;
+                return (
+                  <button
+                    key={`bar-tab-${bIdx + 1}`}
+                    type="button"
+                    onClick={() => {
+                      setFollowBar(false);
+                      setViewBar(bIdx);
+                    }}
+                    className={`inline-flex items-center gap-1 rounded-[3px] px-2 py-0.5 transition-colors cursor-pointer ${
+                      isSelected ? "bg-white text-te-ink shadow-[0_1px_1px_rgba(0,0,0,0.06)]" : "text-te-muted hover:text-te-ink"
+                    }`}
+                  >
+                    {isPlayingBar ? <span className="inline-block size-1.5 rounded-full bg-te-orange" /> : null}
+                    <span>B{bIdx + 1}</span>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => setViewBar("all")}
+                className={`rounded-[3px] px-2 py-0.5 transition-colors cursor-pointer ${
+                  viewBar === "all" ? "bg-white text-te-ink shadow-[0_1px_1px_rgba(0,0,0,0.06)]" : "text-te-muted hover:text-te-ink"
+                }`}
+              >
+                ALL
+              </button>
+            </div>
+          ) : null}
+
+          {bars > 1 && viewBar !== "all" ? (
+            <button
+              type="button"
+              aria-pressed={followBar}
+              onClick={() => setFollowBar((v) => !v)}
+              className={`rounded-[5px] border px-2 py-0.5 font-mono text-[10px] font-semibold cursor-pointer ${
+                followBar
+                  ? "border-te-orange/40 bg-te-orange-soft/60 text-te-ink"
+                  : "border-te-ink/12 bg-white text-te-muted hover:text-te-ink"
+              }`}
+            >
+              {locale === "zh-CN" ? "跟随" : "Follow"}
+            </button>
+          ) : null}
+
+          <div className="flex items-center gap-0.5 rounded-[5px] border border-te-ink/12 bg-paper-2 p-0.5">
+            {BRUSHES.map((b) => (
+              <button
+                key={b.symbol}
+                type="button"
+                title={locale === "zh-CN" ? b.titleZh : b.titleEn}
+                onClick={() => setBrush(b.symbol)}
+                className={`min-w-6 rounded-[3px] px-1.5 py-0.5 font-mono text-[11px] font-bold cursor-pointer ${
+                  brush === b.symbol ? "bg-te-ink text-paper" : "text-te-ink-2 hover:bg-white hover:text-te-ink"
+                }`}
+              >
+                {b.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-1">
+            <select
+              value={addChoice}
+              onChange={(e) => setAddChoice(e.currentTarget.value)}
+              aria-label="Track template"
+              className="rounded-[5px] border border-te-ink/15 bg-white px-2 py-1 font-mono text-[11px] text-te-ink"
+            >
+              {TRACK_TEMPLATES.map((t) => (
+                <option key={t.name} value={t.name}>
+                  + {t.name}
+                </option>
+              ))}
+            </select>
             <button
               type="button"
               onClick={() => {
-                onSaveToLibrary();
-                setSavedFlash(true);
-                window.setTimeout(() => setSavedFlash(false), 1200);
+                const found = TRACK_TEMPLATES.find((t) => t.name === addChoice) ?? TRACK_TEMPLATES[0];
+                onAddTrack(found.name, found.pad, found.role, found.note);
               }}
-              className="te-key inline-flex items-center gap-1 bg-te-orange px-2.5 py-1 font-mono text-[11px] font-bold text-te-ink cursor-pointer"
+              title={locale === "zh-CN" ? "添加轨道" : "Add Track"}
+              className="inline-flex items-center gap-0.5 rounded-[5px] border border-te-ink/15 bg-white px-2 py-1 font-mono text-[11px] font-bold text-te-ink hover:bg-paper-2 cursor-pointer"
             >
-              <SaveIcon className="size-3" />
-              {savedFlash ? (locale === "zh-CN" ? "已存本地" : "Saved") : locale === "zh-CN" ? "保存" : "Save"}
-            </button>
-          </div>
-
-          <div className="flex items-center gap-1 rounded-[6px] border border-te-ink/15 bg-paper-2 p-0.5 font-mono text-[11px] font-bold">
-            <button
-              type="button"
-              onClick={() => setSubTab("grid")}
-              className={`rounded-[4px] px-2.5 py-0.5 cursor-pointer ${
-                subTab === "grid" ? "bg-te-ink text-paper" : "text-te-ink-2 hover:text-te-ink"
-              }`}
-            >
-              {locale === "zh-CN" ? "步进网格 Grid" : "Grid"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSubTab("text")}
-              className={`rounded-[4px] px-2.5 py-0.5 cursor-pointer ${
-                subTab === "text" ? "bg-te-ink text-paper" : "text-te-ink-2 hover:text-te-ink"
-              }`}
-            >
-              {locale === "zh-CN" ? "双向文本 Text" : "Notation"}
+              <PlusIcon className="size-3" />
             </button>
           </div>
         </div>
+      </div>
 
-        {/* Controls Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-te-ink/10 bg-paper-2 px-2.5 py-1.5 text-xs">
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="inline-flex items-center gap-1.5">
-              <span className="font-num text-[10px] font-bold uppercase text-te-muted">BPM</span>
-              <input
-                type="number"
-                min={40}
-                max={240}
-                value={Math.round(bpm)}
-                onChange={(e) => {
-                  const n = Number(e.currentTarget.value);
-                  if (Number.isFinite(n)) onChangeBpm(Math.max(40, Math.min(240, Math.round(n))));
-                }}
-                className="w-14 rounded-[4px] border border-te-ink/20 bg-white px-1.5 py-0.5 font-num text-xs font-bold text-te-ink"
-              />
-            </label>
-
-            <label className="inline-flex items-center gap-1.5">
-              <span className="font-num text-[10px] font-bold uppercase text-te-muted">SWING</span>
-              <input
-                type="range"
-                min={50}
-                max={75}
-                value={Math.round(swing)}
-                onChange={(e) => onChangeSwing(Number(e.currentTarget.value))}
-                className="w-20 accent-te-orange cursor-pointer"
-              />
-              <span className="font-num text-xs font-bold text-te-ink">{Math.round(swing)}%</span>
-            </label>
-
-            <div className="inline-flex items-center gap-1 font-mono text-[10px] font-bold">
-              <span className="text-te-muted">{locale === "zh-CN" ? "小节" : "BARS"}</span>
-              {([1, 2, 4] as const).map((b) => (
-                <button
-                  key={b}
-                  type="button"
-                  onClick={() => onChangeBars(b)}
-                  className={`rounded-[4px] border px-1.5 py-0.5 cursor-pointer ${
-                    bars === b ? "border-te-ink/25 bg-te-ink text-paper" : "border-te-ink/15 bg-paper text-te-ink"
-                  }`}
-                >
-                  {b}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {subTab === "grid" ? (
-            <div className="flex items-center gap-1">
-              {BRUSHES.map((b) => (
-                <button
-                  key={b.symbol}
-                  type="button"
-                  title={locale === "zh-CN" ? b.titleZh : b.titleEn}
-                  onClick={() => setBrush(b.symbol)}
-                  className={`min-w-6 rounded-[4px] border px-1.5 py-0.5 font-mono text-[11px] font-bold cursor-pointer ${
-                    brush === b.symbol
-                      ? "border-te-ink/25 bg-te-ink text-paper"
-                      : "border-te-ink/15 bg-paper text-te-ink hover:bg-white"
-                  }`}
-                >
-                  {b.label}
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-
-        {/* Grid vs Two-Way Notation */}
-        {subTab === "grid" ? (
-          <>
-            <div ref={scrollerRef} className="step-grid-wrap thin-scroll">
-              <div className="step-grid" data-bars={bars} style={{ "--steps": totalSteps } as React.CSSProperties}>
-                <div className="step-grid-row step-grid-header">
-                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-te-muted">
-                    {locale === "zh-CN" ? "声部 / M / S" : "TRACK / M / S"}
-                  </div>
-                  <div className="step-cells">
-                    {Array.from({ length: totalSteps }, (_, step) => (
-                      <div key={`h-${step + 1}`} ref={(el) => registerCol(step, el)} className={cellClasses(".", step)}>
-                        {step % 4 === 0 ? `${Math.floor(step / 16) + 1}.${Math.floor((step % 16) / 4) + 1}` : ""}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {tracks.map((track, trackIdx) => {
-                  const isLinked = highlightedPad === track.pad;
+      {/* Main Multi-Track Timeline Canvas */}
+      <div className="thin-scroll flex-1 min-h-0 overflow-y-auto px-4 py-3.5">
+        <div ref={scrollerRef} className={isPaged ? "" : "step-grid-wrap thin-scroll"}>
+          <div
+            className={isPaged ? "step-grid studio-paged" : "step-grid"}
+            data-bars={isPaged ? 1 : bars}
+            style={{ "--steps": visibleCount } as React.CSSProperties}
+          >
+            {/* Logic-style Timeline Beat Ruler */}
+            <div className="step-grid-row step-grid-header">
+              <div className="flex items-center justify-between pr-2 font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-te-muted">
+                <span>
+                  {locale === "zh-CN"
+                    ? isPaged
+                      ? `第 ${safeViewBar + 1} 小节`
+                      : "全曲轨览"
+                    : isPaged
+                      ? `BAR ${safeViewBar + 1}`
+                      : "TIMELINE"}
+                </span>
+                <span>{tracks.length} TRK</span>
+              </div>
+              <div className="step-cells">
+                {Array.from({ length: visibleCount }, (_, i) => {
+                  const absStep = startStep + i;
                   return (
                     <div
-                      key={track.id}
-                      onMouseEnter={() => onHighlightPad(track.pad)}
-                      onMouseLeave={() => {
-                        if (highlightedPad === track.pad) onHighlightPad(null);
-                      }}
-                      className={`step-grid-row rounded-[2px] transition-colors ${
-                        isLinked ? "bg-te-orange-soft/65 ring-1 ring-te-orange/75" : ""
-                      } ${track.muted ? "opacity-50" : ""}`}
+                      key={`h-${absStep + 1}`}
+                      ref={(el) => registerCol(absStep, el)}
+                      className={cellClasses(".", i, absStep)}
                     >
-                      <div className="flex items-center justify-between gap-1 pr-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const firstIdx = track.symbols.findIndex((s) => velocityFromSymbol(s) > 0);
-                            const n = (firstIdx >= 0 ? track.notes?.[firstIdx] : undefined) ?? track.note ?? 36;
-                            const chord = (firstIdx >= 0 ? track.chords?.[firstIdx] : undefined) ?? undefined;
-                            const durSteps = (firstIdx >= 0 ? track.durations?.[firstIdx] : undefined) ?? undefined;
-                            const stepSec = 60 / Math.max(40, bpm) / 4;
-                            getDemoSynth().trigger(
-                              track.role,
-                              112,
-                              n,
-                              track.pad,
-                              durSteps ? durSteps * stepSec : undefined,
-                              chord,
-                            );
-                            webMidiManager.sendNote(n, 112, 110, 0);
-                            demoBus.emitNote({
-                              pad: track.pad,
-                              role: track.role,
-                              note: n,
-                              velocity: 112,
-                              on: true,
-                              kind: "play",
-                              label: track.name,
-                            });
-                          }}
-                          className="inline-flex min-w-0 items-center gap-1 truncate text-left font-mono text-[11px] font-bold text-te-ink hover:text-te-orange cursor-pointer"
-                          title={locale === "zh-CN" ? "点击试听" : "Audition"}
-                        >
-                          <PlayIcon className="size-2.5 text-te-orange shrink-0" />
-                          <span className="truncate">{track.name}</span>
-                        </button>
-
-                        <div className="flex shrink-0 items-center gap-0.5 font-mono text-[9px] font-bold">
-                          <button
-                            type="button"
-                            onClick={() => onToggleMute(trackIdx)}
-                            className={`rounded-[2px] border px-1 py-0.2 cursor-pointer ${
-                              track.muted ? "border-te-ink bg-te-ink text-paper" : "border-paper-3 text-te-muted hover:text-te-ink"
-                            }`}
-                            title="Mute"
-                          >
-                            M
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onToggleSolo(trackIdx)}
-                            className={`rounded-[2px] border px-1 py-0.2 cursor-pointer ${
-                              track.solo ? "border-te-ink bg-te-orange text-te-ink" : "border-paper-3 text-te-muted hover:text-te-ink"
-                            }`}
-                            title="Solo"
-                          >
-                            S
-                          </button>
-                          {tracks.length > 1 ? (
-                            <button
-                              type="button"
-                              onClick={() => onRemoveTrack(trackIdx)}
-                              className="rounded-[2px] p-0.5 text-te-muted hover:text-te-red cursor-pointer"
-                              title="Remove track"
-                            >
-                              <Trash2Icon className="size-2.5" />
-                            </button>
-                          ) : null}
-                        </div>
-                      </div>
-
-                      <div className="step-cells">
-                        {track.symbols.map((sym, stepIdx) => {
-                          const vel = velocityFromSymbol(sym);
-                          const stepNote = track.notes?.[stepIdx];
-                          const noteTag = vel > 0 && typeof stepNote === "number" ? ` · ${noteName(stepNote)}` : "";
-                          return (
-                            <button
-                              key={`${track.id}-${stepIdx + 1}`}
-                              ref={(el) => registerCol(stepIdx, el)}
-                              type="button"
-                              title={`${track.name} ${Math.floor(stepIdx / 16) + 1}.${Math.floor((stepIdx % 16) / 4) + 1}${noteTag}`}
-                              aria-label={`${track.name} step ${stepIdx + 1}: ${sym}`}
-                              onPointerDown={(ev) => {
-                                ev.preventDefault();
-                                const nextSym =
-                                  ev.button === 2 || ev.altKey
-                                    ? "."
-                                    : brush === "cycle"
-                                      ? (CYCLE[sym] ?? "x")
-                                      : brush;
-                                paintingRef.current = { trackIdx, value: nextSym };
-                                onUpdateStep(trackIdx, stepIdx, nextSym);
-                              }}
-                              onPointerEnter={() => {
-                                const sess = paintingRef.current;
-                                if (sess && sess.trackIdx === trackIdx) {
-                                  onUpdateStep(trackIdx, stepIdx, sess.value);
-                                }
-                              }}
-                              onContextMenu={(ev) => ev.preventDefault()}
-                              className={cellClasses(sym, stepIdx)}
-                              style={vel ? ({ "--v": (vel / 127).toFixed(2) } as React.CSSProperties) : undefined}
-                            />
-                          );
-                        })}
-                      </div>
+                      {absStep % 4 === 0 ? `${Math.floor(absStep / 16) + 1}.${Math.floor((absStep % 16) / 4) + 1}` : ""}
                     </div>
                   );
                 })}
               </div>
             </div>
 
-            {/* Add Track Bar */}
-            <div className="flex flex-wrap items-center gap-2 border-t border-te-ink/10 pt-2.5">
-              <span className="font-mono text-[10px] font-bold uppercase text-te-muted">
-                {locale === "zh-CN" ? "添加轨道" : "ADD TRACK"}
-              </span>
-              <select
-                value={addChoice}
-                onChange={(e) => setAddChoice(e.currentTarget.value)}
-                className="rounded-[5px] border border-te-ink/20 bg-white px-2 py-1 font-mono text-xs"
-              >
-                {TRACK_TEMPLATES.map((t) => (
-                  <option key={t.name} value={t.name}>
-                    {t.name} ({t.pad})
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={() => {
-                  const found = TRACK_TEMPLATES.find((t) => t.name === addChoice) ?? TRACK_TEMPLATES[0];
-                  onAddTrack(found.name, found.pad, found.role, found.note);
-                }}
-                className="te-key inline-flex items-center gap-1 bg-paper-2 px-2.5 py-1 font-mono text-[11px] font-bold text-te-ink hover:bg-white cursor-pointer"
-              >
-                <PlusIcon className="size-3" />
-                {locale === "zh-CN" ? "插入" : "Add"}
-              </button>
-            </div>
-          </>
-        ) : (
-          <div className="space-y-2">
-            <textarea
-              value={textDraft}
-              onChange={(e) => {
-                setTextDraft(e.currentTarget.value);
-                setTextError(null);
-              }}
-              spellCheck={false}
-              className="pattern-textarea"
-            />
-            {textError ? <p className="font-mono text-xs text-te-red">{textError}</p> : null}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-[10.5px] text-te-muted">
-                {locale === "zh-CN"
-                  ? "可直接修改或粘贴任意 AI 输出的 @bpm 记号文本，点击右侧按钮同步回步进网格。"
-                  : "Edit directly or paste @bpm notation from any AI chat, then apply to the grid."}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  const err = onApplyNotationText(textDraft);
-                  setTextError(err);
-                }}
-                className="te-key bg-te-orange px-3 py-1 font-mono text-xs font-bold text-te-ink cursor-pointer"
-              >
-                {locale === "zh-CN" ? "应用文本到网格" : "Apply to Step Grid"}
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
+            {/* Color-Coded Track Headers + Spacious Cells */}
+            {tracks.map((track, trackIdx) => {
+              const isLinked = highlightedPad === track.pad;
+              const visibleSlice = track.symbols.slice(startStep, startStep + visibleCount);
+              const roleColor = trackRoleColor(track.role);
 
-      {/* Browser Local Saved Library */}
-      {library.length > 0 ? (
-        <div className="te-panel p-3.5">
-          <div className="flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-[0.06em] text-te-ink">
-            <FolderOpenIcon className="size-3.5 text-te-orange" />
-            {locale === "zh-CN" ? "浏览器本地工程库 (Indexed / Local)" : "Saved Local Library"}
-          </div>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {library.map((item) => (
-              <div
-                key={item.id}
-                className="inline-flex items-center gap-1.5 rounded-[5px] border border-te-ink/15 bg-paper-2 px-2.5 py-1 font-mono text-[11px]"
-              >
-                <button
-                  type="button"
-                  onClick={() => onLoadFromLibrary(item)}
-                  className="font-bold text-te-ink hover:text-te-orange cursor-pointer"
+              return (
+                <div
+                  key={track.id}
+                  onMouseEnter={() => onHighlightPad(track.pad)}
+                  onMouseLeave={() => {
+                    if (highlightedPad === track.pad) onHighlightPad(null);
+                  }}
+                  className={`step-grid-row rounded-[5px] py-0.5 transition-colors ${
+                    isLinked ? "bg-te-orange-soft/45 ring-1 ring-te-orange/50" : "hover:bg-black/[0.015]"
+                  } ${track.muted ? "opacity-45" : ""}`}
                 >
-                  {item.name} · {Math.round(item.bpm)}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onDeleteFromLibrary(item.id)}
-                  className="text-te-muted hover:text-te-red cursor-pointer"
-                  aria-label={`Delete ${item.name}`}
-                >
-                  ×
-                </button>
-              </div>
-            ))}
+                  {/* Color-coded Track Header Strip */}
+                  <div className="flex items-center justify-between gap-2 rounded-[5px] border border-te-ink/10 bg-white pl-2 pr-1.5 py-1 shadow-[0_1px_1px_rgba(0,0,0,0.03)]">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        className="h-5 w-[3px] shrink-0 rounded-full"
+                        style={{ backgroundColor: roleColor }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const firstIdx = track.symbols.findIndex((s) => velocityFromSymbol(s) > 0);
+                          const n = (firstIdx >= 0 ? track.notes?.[firstIdx] : undefined) ?? track.note ?? 36;
+                          const chord = (firstIdx >= 0 ? track.chords?.[firstIdx] : undefined) ?? undefined;
+                          const durSteps = (firstIdx >= 0 ? track.durations?.[firstIdx] : undefined) ?? undefined;
+                          const stepSec = 60 / Math.max(40, bpm) / 4;
+                          getDemoSynth().trigger(
+                            track.role,
+                            Math.max(1, Math.min(127, Math.round(112 * (track.gain ?? 1)))),
+                            n,
+                            track.pad,
+                            durSteps ? durSteps * stepSec : undefined,
+                            chord,
+                          );
+                          webMidiManager.sendNote(n, 112, 110, 0);
+                          demoBus.emitNote({
+                            pad: track.pad,
+                            role: track.role,
+                            note: n,
+                            velocity: 112,
+                            on: true,
+                            kind: "play",
+                            label: track.name,
+                          });
+                        }}
+                        className="inline-flex min-w-0 items-center gap-1 truncate text-left font-mono text-xs font-bold text-te-ink hover:text-te-orange cursor-pointer"
+                        title={locale === "zh-CN" ? "点击试听" : "Audition"}
+                      >
+                        <PlayIcon className="size-2.5 text-te-orange shrink-0" />
+                        <span className="truncate">{track.name}</span>
+                      </button>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-0.5 font-mono text-[9.5px] font-bold">
+                      <span className="mr-0.5 hidden sm:inline text-[9px] font-medium text-te-muted">
+                        {track.pad}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onToggleMute(trackIdx)}
+                        className={`rounded-[3px] border px-1 py-0.5 cursor-pointer ${
+                          track.muted ? "border-te-ink bg-te-ink text-paper" : "border-te-ink/15 text-te-muted hover:text-te-ink"
+                        }`}
+                        title="Mute"
+                      >
+                        M
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onToggleSolo(trackIdx)}
+                        className={`rounded-[3px] border px-1 py-0.5 cursor-pointer ${
+                          track.solo ? "border-te-orange bg-te-orange text-te-ink" : "border-te-ink/15 text-te-muted hover:text-te-ink"
+                        }`}
+                        title="Solo"
+                      >
+                        S
+                      </button>
+                      {tracks.length > 1 ? (
+                        <button
+                          type="button"
+                          onClick={() => onRemoveTrack(trackIdx)}
+                          className="rounded-[3px] p-0.5 text-te-muted hover:text-te-red cursor-pointer"
+                          title="Remove track"
+                        >
+                          <Trash2Icon className="size-3" />
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  {/* Step Cells */}
+                  <div className="step-cells">
+                    {visibleSlice.map((sym, i) => {
+                      const absStep = startStep + i;
+                      const vel = velocityFromSymbol(sym);
+                      const stepNote = track.notes?.[absStep];
+                      const noteLabel = vel > 0 && typeof stepNote === "number" ? noteName(stepNote) : null;
+                      return (
+                        <button
+                          key={`${track.id}-${absStep + 1}`}
+                          ref={(el) => registerCol(absStep, el)}
+                          type="button"
+                          title={`${track.name} ${Math.floor(absStep / 16) + 1}.${Math.floor((absStep % 16) / 4) + 1}${noteLabel ? ` · ${noteLabel}` : ""}`}
+                          aria-label={`${track.name} step ${absStep + 1}: ${sym}`}
+                          onPointerDown={(ev) => {
+                            ev.preventDefault();
+                            const nextSym =
+                              ev.button === 2 || ev.altKey
+                                ? "."
+                                : brush === "cycle"
+                                  ? (CYCLE[sym] ?? "x")
+                                  : brush;
+                            paintingRef.current = { trackIdx, value: nextSym };
+                            onUpdateStep(trackIdx, absStep, nextSym);
+                          }}
+                          onPointerEnter={() => {
+                            const sess = paintingRef.current;
+                            if (sess && sess.trackIdx === trackIdx) {
+                              onUpdateStep(trackIdx, absStep, sess.value);
+                            }
+                          }}
+                          onContextMenu={(ev) => ev.preventDefault()}
+                          className={cellClasses(sym, i, absStep)}
+                          style={vel ? ({ "--v": (vel / 127).toFixed(2) } as React.CSSProperties) : undefined}
+                        >
+                          {isPaged && noteLabel && sym !== "o" ? <span>{noteLabel}</span> : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
-      ) : null}
+      </div>
     </div>
   );
 }

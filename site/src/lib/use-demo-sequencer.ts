@@ -97,25 +97,28 @@ export function useDemoSequencer() {
       for (const tr of list) {
         if (tr.muted) continue;
         if (hasSolo && !tr.solo) continue;
+        const gain = tr.gain ?? 1;
+        if (gain <= 0.01) continue;
         const sym = tr.symbols[idx] ?? ".";
         const vel = velocityFromSymbol(sym);
         if (vel > 0) {
+          const mixVel = Math.max(1, Math.min(127, Math.round(vel * gain)));
           const note = tr.notes?.[idx] ?? tr.note ?? 36;
           const chord = tr.chords?.[idx] ?? undefined;
           const durSteps = tr.durations?.[idx] ?? undefined;
           const durSec = durSteps ? durSteps * stepSec : undefined;
-          synth.trigger(tr.role, vel, note, tr.pad, durSec, chord);
+          synth.trigger(tr.role, mixVel, note, tr.pad, durSec, chord);
           const midiMs = Math.round((durSec ?? 0.12) * 1000);
           if (chord && chord.length > 0) {
-            for (const cn of chord) webMidiManager.sendNote(cn, vel, midiMs, 0);
+            for (const cn of chord) webMidiManager.sendNote(cn, mixVel, midiMs, 0);
           } else {
-            webMidiManager.sendNote(note, vel, midiMs, 0);
+            webMidiManager.sendNote(note, mixVel, midiMs, 0);
           }
           demoBus.emitNote({
             pad: tr.pad,
             role: tr.role,
             note,
-            velocity: vel,
+            velocity: mixVel,
             on: true,
             kind: "play",
             label: tr.name,
@@ -209,6 +212,17 @@ export function useDemoSequencer() {
 
   const toggleSolo = useCallback((trackIdx: number) => {
     setTracks((prev) => prev.map((tr, i) => (i === trackIdx ? { ...tr, solo: !tr.solo } : tr)));
+  }, []);
+
+  const updateTrackGain = useCallback((trackIdx: number, gain: number) => {
+    const clamped = Math.max(0, Math.min(1.2, gain));
+    setTracks((prev) => prev.map((tr, i) => (i === trackIdx ? { ...tr, gain: clamped } : tr)));
+  }, []);
+
+  const rewind = useCallback(() => {
+    setPlaying(false);
+    setCurrentStep(0);
+    demoBus.emitStep(null);
   }, []);
 
   const addTrack = useCallback((name: string, pad: string, role: string, note: number) => {
@@ -335,6 +349,8 @@ export function useDemoSequencer() {
     updateStep,
     toggleMute,
     toggleSolo,
+    updateTrackGain,
+    rewind,
     addTrack,
     removeTrack,
     recordPadHit,

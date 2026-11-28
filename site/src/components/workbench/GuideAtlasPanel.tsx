@@ -186,7 +186,7 @@ export function GuideAtlasPanel({ locale }: { locale: Locale }) {
   return (
     <div className="space-y-3">
       {/* Live Authentic 890x251 Official SVG Display */}
-      <div className="overflow-hidden rounded-[4px] border-[2px] border-te-ink bg-black shadow-te-sm">
+      <div className="overflow-hidden rounded-[8px] border border-te-ink/20 bg-black shadow-te-sm">
         <svg viewBox="0 0 890 251" role="img" aria-label="EP-133 Super Segment Interactive Atlas" className="block h-auto w-full">
           <rect width="890" height="251" fill="#000000" />
           <rect x="331" y="47" width="144" height="73" rx="5" fill="#0b0b0b" stroke="#1b1a19" strokeWidth="1" />
@@ -212,8 +212,8 @@ export function GuideAtlasPanel({ locale }: { locale: Locale }) {
       </div>
 
       {/* Category Filter + Icon Chips */}
-      <div className="rounded-[4px] border-[1.5px] border-te-ink bg-paper p-3 shadow-te-sm space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-paper-3 pb-2">
+      <div className="te-panel p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-te-ink/10 pb-2">
           <span className="font-mono text-[10.5px] font-bold uppercase tracking-[0.06em] text-te-ink">
             {locale === "zh-CN" ? "官方 Super Segment 屏幕图鉴" : "Official Super Segment Icon Atlas"}
           </span>
@@ -231,8 +231,10 @@ export function GuideAtlasPanel({ locale }: { locale: Locale }) {
                 key={k}
                 type="button"
                 onClick={() => setCat(k)}
-                className={`rounded-[2px] border border-te-ink px-2 py-0.5 cursor-pointer ${
-                  cat === k ? "bg-te-ink text-paper" : "bg-paper-2 text-te-ink-2 hover:bg-white"
+                className={`rounded-[4px] border px-2 py-0.5 cursor-pointer ${
+                  cat === k
+                    ? "border-te-ink/25 bg-te-ink text-paper"
+                    : "border-te-ink/12 bg-paper-2 text-te-ink-2 hover:bg-white"
                 }`}
               >
                 {label}
@@ -250,10 +252,10 @@ export function GuideAtlasPanel({ locale }: { locale: Locale }) {
                 type="button"
                 onClick={() => setSelectedId(item.id)}
                 onMouseEnter={() => setSelectedId(item.id)}
-                className={`rounded-[2px] border px-2.5 py-1 font-mono text-[10.5px] font-bold transition-colors cursor-pointer ${
+                className={`rounded-[5px] border px-2.5 py-1 font-mono text-[10.5px] font-bold transition-colors cursor-pointer ${
                   active
-                    ? "border-te-ink bg-te-orange text-te-ink shadow-te-key"
-                    : "border-te-ink/35 bg-paper-2 text-te-ink-2 hover:border-te-ink hover:bg-white"
+                    ? "border-te-ink/25 bg-te-orange text-te-ink shadow-te-key"
+                    : "border-te-ink/12 bg-paper-2 text-te-ink-2 hover:border-te-ink/25 hover:bg-white"
                 }`}
               >
                 {locale === "zh-CN" ? item.nameZh : item.nameEn}
@@ -263,7 +265,7 @@ export function GuideAtlasPanel({ locale }: { locale: Locale }) {
         </div>
 
         {/* Selected Icon Inspector */}
-        <div className="rounded-[3px] border border-te-ink bg-paper-2/80 p-3 text-xs">
+        <div className="rounded-[6px] border border-te-ink/12 bg-paper-2/80 p-3 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <strong className="font-mono text-sm text-te-ink">
               {locale === "zh-CN" ? activeDoc.nameZh : activeDoc.nameEn}

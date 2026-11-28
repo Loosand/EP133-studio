@@ -935,6 +935,40 @@ button.ko-cap-flat.btn:active {
   margin-left: 0;
 }
 
+.step-grid.studio-paged {
+  min-width: 0;
+  width: 100%;
+  gap: 6px;
+}
+
+.step-grid.studio-paged .step-grid-row {
+  grid-template-columns: 196px minmax(0, 1fr);
+  gap: 10px;
+}
+
+.step-grid.studio-paged .step-cells {
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.step-grid.studio-paged .step-cell {
+  height: 38px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.step-grid.studio-paged .step-grid-header .step-cell {
+  height: 18px;
+  font-size: 10px;
+}
+
+.step-grid.studio-paged .step-cell.beat-start {
+  margin-left: 6px;
+}
+
 .step-grid-header .step-cell {
   background: none;
   box-shadow: none;
