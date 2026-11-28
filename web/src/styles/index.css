@@ -1,0 +1,110 @@
+@layer ui-sdk;
+@import "tailwindcss";
+@import "./beat.css";
+@import "./song.css";
+@import "./sounds.css";
+
+@theme {
+  --color-ground: #e6e3dc;
+  --color-ground-dot: #c6c2b8;
+  --color-paper: #f8f7f3;
+  --color-paper-2: #ecebe5;
+  --color-paper-3: #d9d7cf;
+
+  --color-te-chassis: #e4e3df;
+  --color-te-plate: #f1f2f2;
+  --color-te-line-soft: #d1d3d4;
+  --color-te-grey: #989fa5;
+  --color-te-grey-dark: #818e95;
+  --color-te-ink: #231f20;
+  --color-te-ink-2: #4a4950;
+  --color-te-muted: #86848b;
+  --color-te-pad: #221f1f;
+  --color-te-pad-text: #ebe8de;
+
+  --color-te-orange: #f15a22;
+  --color-te-orange-soft: #ffd8c7;
+  --color-te-red: #e52817;
+
+  --color-te-screen: #000000;
+  --color-te-screen-text: #ffffff;
+  --color-te-screen-orange: #f05424;
+  --color-te-screen-blue: #5394b5;
+  --color-te-screen-magenta: #bc487d;
+  --color-te-screen-sand: #dda574;
+
+  --color-good: #3fa96b;
+  --color-warn: #efb02e;
+
+  --font-num: "DIN Alternate", Bahnschrift, "D-DIN", "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+  --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --shadow-te: 5px 5px 0 var(--color-te-ink);
+  --shadow-te-key: 0 2px 0 var(--color-te-ink);
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    min-height: 100%;
+    color-scheme: light;
+  }
+
+  body {
+    background-color: var(--color-ground);
+    background-image: radial-gradient(var(--color-ground-dot) 1px, transparent 1.4px);
+    background-size: 16px 16px;
+    color: var(--color-te-ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+}
+
+.font-num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes np-stripe {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 16px 0;
+  }
+}
+
+.np-fill-active {
+  background-color: var(--color-te-orange);
+  background-image: repeating-linear-gradient(-45deg, var(--color-te-orange) 0 4px, #ff7d4d 4px 8px);
+  background-size: 16px 16px;
+  animation: np-stripe 0.8s linear infinite;
+}
+
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-paper-3) transparent;
+}
+
+@media (min-width: 1100px) and (min-height: 600px) {
+  [data-studio-shell] {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  [data-studio-shell] > main > [data-slot="tabs-panel"]:not([hidden]) {
+    display: flex;
+    flex: 1 1 0%;
+    min-height: 0;
+  }
+
+  [data-studio-shell] .view-grid {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow: auto;
+    align-content: start;
+  }
+}
