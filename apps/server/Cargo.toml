@@ -13,9 +13,9 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 crc32fast = "1"
 form_urlencoded = "1"
 indexmap = { version = "2", features = ["serde"] }
-koii-device = { path = "../koii-device" }
-koii-notation = { path = "../koii-notation" }
-koii-studio = { path = "../koii-studio" }
+koii-device = { path = "../../crates/koii-device" }
+koii-notation = { path = "../../crates/koii-notation" }
+koii-studio = { path = "../../crates/koii-studio" }
 midir = "0.11"
 rmcp = { version = "3.12", default-features = false, features = ["macros", "server", "transport-io"] }
 serde = { version = "1", features = ["derive"] }

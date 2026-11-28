@@ -921,7 +921,7 @@ async fn static_file(path: &str) -> Response {
     };
 
     if cfg!(debug_assertions) {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../web/dist");
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../studio/dist");
         if let Ok(root) = tokio::fs::canonicalize(root).await {
             if let Ok(file) = tokio::fs::canonicalize(root.join(name)).await {
                 if file.starts_with(&root) && file.is_file() {
@@ -946,7 +946,7 @@ async fn static_file(path: &str) -> Response {
     if name == "index.html" {
         return error_response(
             StatusCode::SERVICE_UNAVAILABLE,
-            "Build the workbench with 'pnpm --dir web build' and rebuild koii-studio-server.",
+            "Build the workbench with 'pnpm --dir apps/studio build' and rebuild koii-studio-server.",
         );
     }
     error_response(StatusCode::NOT_FOUND, "not found")

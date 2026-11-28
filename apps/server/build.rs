@@ -24,7 +24,7 @@ fn collect(root: &Path, folder: &Path, assets: &mut Vec<(String, PathBuf)>) -> i
 fn main() -> io::Result<()> {
     let out =
         env::var_os("OUT_DIR").ok_or_else(|| io::Error::other("missing Cargo output directory"))?;
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../web/dist");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../studio/dist");
     println!("cargo:rerun-if-changed={}", root.display());
     let mut assets = Vec::new();
     if root.join("index.html").is_file() {

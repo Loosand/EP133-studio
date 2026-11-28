@@ -14,7 +14,7 @@ async function readJson(path) {
 
 const fixture = await readJson(new URL("./fixtures/backend_contract.json", import.meta.url));
 const catalog = await readJson(
-  new URL("../crates/koii-studio-server/assets/mcp-catalog.json", import.meta.url),
+  new URL("../apps/server/assets/mcp-catalog.json", import.meta.url),
 );
 const pattern = fixture.library.patterns.Verse.text;
 const binary = process.env.KOII_STUDIO_TEST_SERVER
@@ -150,7 +150,7 @@ test("standalone workbench serves the frontend and exports the same score", { ti
     const page = await get("/");
     assert.equal(page.status, 200);
     const bundle = (await page.text()).match(/src="(\/assets\/[^"]+\.js)"/)?.[1];
-    assert.ok(bundle, "Build web/dist before running the workbench contract");
+    assert.ok(bundle, "Build apps/studio/dist before running the workbench contract");
     const script = await get(bundle);
     assert.equal(script.status, 200);
     assert.match(script.headers.get("content-type"), /javascript/);
