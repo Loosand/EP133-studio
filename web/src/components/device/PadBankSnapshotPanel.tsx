@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { KitPadRow } from "@/api/types";
-import { Button } from "@/components/ui/button";
+import { Button, PlainButton } from "@/components/ui/button";
 import { GROUPS, type GroupId, PAD_ROWS } from "@/domain/device";
 import { useEditorStore } from "@/stores/editor-store";
 import { useI18n } from "@/stores/i18n-store";
@@ -28,7 +28,7 @@ export function PadBankSnapshotPanel() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="inline-flex rounded-[3px] border-[1.5px] border-te-ink bg-paper-2 p-0.5">
           {GROUPS.map((g) => (
-            <button
+            <PlainButton
               key={g}
               type="button"
               onClick={() => setGroup(g)}
@@ -37,7 +37,7 @@ export function PadBankSnapshotPanel() {
               }`}
             >
               {g}
-            </button>
+            </PlainButton>
           ))}
         </div>
 
@@ -67,7 +67,7 @@ export function PadBankSnapshotPanel() {
             const assigned = Boolean(soundNum || kitRow?.project_1_sound || kitRow?.aliases[0]);
 
             return (
-              <button
+              <PlainButton
                 key={label}
                 type="button"
                 onClick={() => {
@@ -90,7 +90,7 @@ export function PadBankSnapshotPanel() {
                   ) : null}
                 </div>
                 <span className="w-full truncate text-[10px] font-medium">{displayName}</span>
-              </button>
+              </PlainButton>
             );
           }),
         )}
@@ -98,13 +98,13 @@ export function PadBankSnapshotPanel() {
 
       <div className="flex items-center justify-between border-t border-te-ink/15 pt-1.5">
         <span className="font-mono text-[10px] text-te-muted">{messages.device.clickToAudition}</span>
-        <button
+        <PlainButton
           type="button"
           onClick={() => setView("sounds")}
           className="font-mono text-[10px] font-semibold uppercase text-te-orange hover:underline cursor-pointer"
         >
           {messages.device.openPadMap}
-        </button>
+        </PlainButton>
       </div>
     </div>
   );

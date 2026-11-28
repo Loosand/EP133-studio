@@ -1,7 +1,8 @@
 import { FilePlus2Icon, PlayIcon, RepeatIcon, SaveIcon, SquareIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Input, Textarea } from "@/components/ui/input";
 import type { SongSummary } from "@/api/types";
-import { Button } from "@/components/ui/button";
+import { Button, PlainButton } from "@/components/ui/button";
 import { TermTip } from "@/components/ui/term-tip";
 import { Toggle } from "@/components/ui/toggle";
 import {
@@ -219,27 +220,22 @@ export function SongArranger() {
     <div className="space-y-3">
       {/* Top Song Selector & Save Bar */}
       <div className="flex flex-wrap items-center gap-2">
-        <select
+        <SelectField
           aria-label="Open a saved song"
           value={savedMatch}
           disabled={songs.length === 0}
-          onChange={(ev) => {
-            const chosen = songs.find((s) => s.name === ev.currentTarget.value);
+          onValueChange={(value) => {
+            const chosen = songs.find((s) => s.name === value);
             if (chosen) openSong(chosen);
           }}
           className="min-w-[160px] max-w-[220px] rounded-[3px] border-[1.5px] border-te-ink bg-white px-2 py-1 font-mono text-xs text-te-ink disabled:opacity-50"
-        >
-          <option value="">
-            {songs.length ? `${messages.song.openSongPrefix} (${songs.length})…` : messages.song.noSavedSongs}
-          </option>
-          {songs.map((s) => (
-            <option key={s.name} value={s.name}>
-              {s.name}
-            </option>
-          ))}
-        </select>
+          items={[
+            { value: "", label: songs.length ? `${messages.song.openSongPrefix} (${songs.length})…` : messages.song.noSavedSongs },
+            ...songs.map(({ name }) => ({ value: name, label: name })),
+          ]}
+        />
 
-        <input
+        <Input
           type="text"
           value={name}
           onChange={(ev) => setName(ev.currentTarget.value)}
@@ -317,7 +313,7 @@ export function SongArranger() {
                 className={`arr-head${timing.problem ? " arr-problem" : ""}`}
               >
                 <div className="arr-head-top">
-                  <button
+                  <PlainButton
                     type="button"
                     draggable
                     aria-label={`Drag section ${col + 1} to reorder`}
@@ -329,9 +325,9 @@ export function SongArranger() {
                     className="arr-number cursor-grab bg-transparent border-0 p-0 text-left"
                   >
                     {col + 1}
-                  </button>
+                  </PlainButton>
                   <span className="arr-repeat">
-                    <button
+                    <PlainButton
                       type="button"
                       className="arr-tool"
                       aria-label={`Play section ${col + 1} fewer times`}
@@ -339,9 +335,9 @@ export function SongArranger() {
                       onClick={() => stepRepeat(col, -1)}
                     >
                       −
-                    </button>
+                    </PlainButton>
                     <span>×{section.repeat}</span>
-                    <button
+                    <PlainButton
                       type="button"
                       className="arr-tool"
                       aria-label={`Play section ${col + 1} more times`}
@@ -349,12 +345,12 @@ export function SongArranger() {
                       onClick={() => stepRepeat(col, 1)}
                     >
                       +
-                    </button>
+                    </PlainButton>
                   </span>
                 </div>
                 <div className="arr-detail">{detail}</div>
                 <div className="arr-head-tools">
-                  <button
+                  <PlainButton
                     type="button"
                     className="arr-tool"
                     aria-label={`Move section ${col + 1} earlier`}
@@ -362,8 +358,8 @@ export function SongArranger() {
                     onClick={() => moveSection(col, col - 1)}
                   >
                     ←
-                  </button>
-                  <button
+                  </PlainButton>
+                  <PlainButton
                     type="button"
                     className="arr-tool"
                     aria-label={`Move section ${col + 1} later`}
@@ -371,8 +367,8 @@ export function SongArranger() {
                     onClick={() => moveSection(col, col + 1)}
                   >
                     →
-                  </button>
-                  <button
+                  </PlainButton>
+                  <PlainButton
                     type="button"
                     className="arr-tool"
                     aria-label={`Duplicate section ${col + 1}`}
@@ -380,8 +376,8 @@ export function SongArranger() {
                     onClick={() => duplicateSection(col)}
                   >
                     ⧉
-                  </button>
-                  <button
+                  </PlainButton>
+                  <PlainButton
                     type="button"
                     className="arr-tool"
                     aria-label={`Remove section ${col + 1}`}
@@ -389,14 +385,14 @@ export function SongArranger() {
                     onClick={() => removeSection(col)}
                   >
                     ✕
-                  </button>
+                  </PlainButton>
                 </div>
                 <div className="arr-progress" />
               </div>
             );
           })}
 
-          <button
+          <PlainButton
             type="button"
             data-drop="new-section"
             style={{ gridArea: `1 / ${sections.length + 2}` }}
@@ -409,7 +405,7 @@ export function SongArranger() {
             className="arr-add-column"
           >
             +
-          </button>
+          </PlainButton>
 
           {lanes.map((lane, laneIdx) => {
             const color = LANE_COLOURS[laneIdx % LANE_COLOURS.length] ?? "#ff5a1f";
@@ -423,16 +419,16 @@ export function SongArranger() {
                   className={`arr-lane${missing ? " arr-problem" : ""}`}
                 >
                   <span className="arr-swatch" style={{ background: color }} />
-                  <button
+                  <PlainButton
                     type="button"
                     title="Click to hear it once"
                     onClick={() => void auditionOnce(lane)}
                     className="arr-lane-name"
                   >
                     {lane}
-                  </button>
+                  </PlainButton>
                   <span className="arr-lane-tools">
-                    <button
+                    <PlainButton
                       type="button"
                       className="arr-tool"
                       aria-label={`Move lane ${lane} up`}
@@ -440,8 +436,8 @@ export function SongArranger() {
                       onClick={() => moveLane(lane, -1)}
                     >
                       ↑
-                    </button>
-                    <button
+                    </PlainButton>
+                    <PlainButton
                       type="button"
                       className="arr-tool"
                       aria-label={`Move lane ${lane} down`}
@@ -449,8 +445,8 @@ export function SongArranger() {
                       onClick={() => moveLane(lane, 1)}
                     >
                       ↓
-                    </button>
-                    <button
+                    </PlainButton>
+                    <PlainButton
                       type="button"
                       className="arr-tool"
                       aria-label={`Remove lane ${lane}`}
@@ -458,14 +454,14 @@ export function SongArranger() {
                       onClick={() => removeLane(lane)}
                     >
                       ✕
-                    </button>
+                    </PlainButton>
                   </span>
                 </div>
 
                 {sections.map((section, col) => {
                   const on = section.layers.includes(lane);
                   return (
-                    <button
+                    <PlainButton
                       key={`${lane}-${section.id}`}
                       type="button"
                       data-column={col}
@@ -481,7 +477,7 @@ export function SongArranger() {
                       {on && section.repeat > 1 ? (
                         <span className="arr-cell-repeat">×{section.repeat}</span>
                       ) : null}
-                    </button>
+                    </PlainButton>
                   );
                 })}
 
@@ -543,7 +539,7 @@ export function SongArranger() {
         <span className="font-num text-[10px] font-semibold uppercase tracking-[0.08em] text-te-muted">
           {messages.song.asText}
         </span>
-        <textarea
+        <Textarea
           value={arrangement}
           onChange={(ev) => setText(ev.currentTarget.value)}
           placeholder={messages.song.asTextPlaceholder}
@@ -555,3 +551,4 @@ export function SongArranger() {
     </div>
   );
 }
+import { SelectField } from "@/components/ui/select";

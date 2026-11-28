@@ -68,19 +68,16 @@ export function DeviceIdentityPanel() {
       <div className="space-y-1.5">
         <label className="block font-mono text-[10px] uppercase tracking-[0.06em] text-te-muted">
           {messages.device.midiPort}
-          <select
+          <SelectField
             aria-label="MIDI Port"
             value={selectedPort}
-            onChange={(e) => setSelectedPort(e.target.value)}
-            className="mt-1 block h-7 w-full rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-2 text-xs text-te-ink"
-          >
-            {ports.map((port) => (
-              <option key={port} value={port}>
-                {port}
-              </option>
-            ))}
-            <option value="simulator">{messages.device.simulatorOption}</option>
-          </select>
+            onValueChange={setSelectedPort}
+            className="mt-1 h-7 w-full rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-2 text-xs text-te-ink"
+            items={[
+              ...ports.map((port) => ({ value: port, label: port })),
+              { value: "simulator", label: messages.device.simulatorOption },
+            ]}
+          />
         </label>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -156,3 +153,4 @@ export function DeviceIdentityPanel() {
     </div>
   );
 }
+import { SelectField } from "@/components/ui/select";

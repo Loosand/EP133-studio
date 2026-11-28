@@ -1,4 +1,5 @@
 import type * as React from "react";
+import { Textarea } from "@/components/ui/input";
 import { useEditorStore } from "@/stores/editor-store";
 
 export interface PatternTextProps {
@@ -10,7 +11,7 @@ export function PatternText({ textAreaRef }: PatternTextProps) {
   const setText = useEditorStore((s) => s.setText);
 
   return (
-    <textarea
+    <Textarea
       id="pattern-text"
       ref={textAreaRef}
       value={text}

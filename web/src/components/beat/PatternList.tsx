@@ -1,5 +1,7 @@
 import { PlayIcon, PlusIcon, SquareIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Input } from "@/components/ui/input";
+import { PlainButton } from "@/components/ui/button";
 import type { PatternSummary } from "@/api/types";
 import { studioToaster } from "@/components/ui/toast";
 import { DRAG_PATTERN_TYPE } from "@/domain/arranger";
@@ -50,7 +52,7 @@ export function PatternList() {
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <input
+        <Input
           type="search"
           value={filter}
           onChange={(ev) => setFilter(ev.currentTarget.value)}
@@ -91,7 +93,7 @@ export function PatternList() {
                 <span className="w-5 shrink-0 font-num text-[11px] text-te-muted">
                   {String(idx + 1).padStart(2, "0")}
                 </span>
-                <button
+                <PlainButton
                   type="button"
                   draggable
                   onDragStart={(ev) => {
@@ -104,7 +106,7 @@ export function PatternList() {
                   className="min-w-0 flex-1 truncate text-left font-mono font-semibold text-te-ink hover:text-te-orange cursor-pointer"
                 >
                   {p.name}
-                </button>
+                </PlainButton>
                 <span className="shrink-0 font-num text-[11px] text-te-muted">
                   {p.error ? (
                     <span className="text-te-red">{messages.beat.badParse}</span>
@@ -113,7 +115,7 @@ export function PatternList() {
                   )}
                 </span>
 
-                <button
+                <PlainButton
                   type="button"
                   aria-label={isPlaying ? `Stop ${p.name}` : `Play ${p.name}`}
                   title={isPlaying ? "Stop" : "Play pattern"}
@@ -127,9 +129,9 @@ export function PatternList() {
                   ) : (
                     <PlayIcon className="size-3" aria-hidden="true" />
                   )}
-                </button>
+                </PlainButton>
 
-                <button
+                <PlainButton
                   type="button"
                   aria-label={`Add ${p.name} to song`}
                   title="Add to the song as a new section"
@@ -140,9 +142,9 @@ export function PatternList() {
                   className="inline-flex size-6 items-center justify-center rounded-[2px] border border-te-ink bg-paper text-te-ink hover:bg-white cursor-pointer"
                 >
                   <PlusIcon className="size-3.5" aria-hidden="true" />
-                </button>
+                </PlainButton>
 
-                <button
+                <PlainButton
                   type="button"
                   aria-label={confirming ? `Confirm delete ${p.name}` : `Delete ${p.name}`}
                   title={`Delete '${p.name}' from the library`}
@@ -158,7 +160,7 @@ export function PatternList() {
                   ) : (
                     <Trash2Icon className="size-3.5" aria-hidden="true" />
                   )}
-                </button>
+                </PlainButton>
               </div>
             );
           })}

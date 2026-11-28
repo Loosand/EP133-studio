@@ -143,9 +143,7 @@ export function Topbar() {
         </div>
 
         <div className="flex flex-wrap items-center gap-1">
-          <HoverTip id="connection" align="end">
-            <ConnectionMenu />
-          </HoverTip>
+          <ConnectionMenu />
 
           <HoverTip id="usbAudio" align="end">
             <Toggle

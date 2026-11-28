@@ -28,6 +28,9 @@ describe("M1 studio shell", () => {
     if (!Element.prototype.getAnimations) {
       Element.prototype.getAnimations = () => [];
     }
+    if (!Element.prototype.scrollIntoView) {
+      Element.prototype.scrollIntoView = () => {};
+    }
     vi.stubGlobal("CSS", { supports: () => false });
     if (!window.matchMedia) {
       vi.stubGlobal("matchMedia", (query: string) => ({
@@ -184,5 +187,16 @@ describe("M1 studio shell", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /\+ Patterns/i }));
     expect(screen.getByRole("heading", { name: "Patterns" })).toBeInTheDocument();
+  });
+
+  it("opens the hardware connection menu and shows the available MIDI port", async () => {
+    render(<App />);
+    await screen.findByText(/1 bar · 120 BPM/i);
+    const trigger = screen.getByRole("button", { name: /^Hardware connection:/ });
+
+    fireEvent.click(trigger);
+
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(await screen.findByRole("menu", { hidden: true })).toHaveTextContent("EP-133 MIDI");
   });
 });

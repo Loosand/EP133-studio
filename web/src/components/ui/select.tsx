@@ -1,5 +1,7 @@
 import {
   SelectContent as SelectContentPrimitive,
+  SelectGroup,
+  SelectGroupLabel,
   SelectItemIndicator as SelectItemIndicatorPrimitive,
   SelectItem as SelectItemPrimitive,
   Select as SelectPrimitive,
@@ -50,12 +52,88 @@ export function SelectContent({
       sideOffset={sideOffset}
       className={(state) =>
         cn(
-          "z-50 max-h-[260px] min-w-[var(--anchor-width)] overflow-y-auto rounded-[4px] border-[1.5px] border-te-ink bg-paper p-1 text-te-ink shadow-te outline-none",
+          "z-50 max-h-[min(260px,var(--available-height,260px))] min-w-[min(var(--anchor-width),calc(100dvw-16px))] max-w-[calc(100dvw-16px)] overflow-y-auto rounded-[4px] border-[1.5px] border-te-ink bg-paper p-1 text-te-ink shadow-te outline-none",
           typeof className === "function" ? className(state) : className,
         )
       }
       {...props}
     />
+  );
+}
+
+type FieldOption = { value: string; label: string; disabled?: boolean };
+type FieldGroup = { type: "group"; label: string; items: FieldOption[] };
+
+interface SelectFieldProps
+  extends Pick<React.ComponentProps<typeof SelectTriggerPrimitive>, "id" | "title" | "aria-label" | "aria-labelledby"> {
+  items: (FieldOption | FieldGroup)[];
+  value: string;
+  onValueChange: (value: string) => void;
+  disabled?: boolean;
+  className?: string;
+}
+
+/** Standard select interaction with the caller's existing field styling. */
+export function SelectField({ items, value, onValueChange, disabled, className, ...props }: SelectFieldProps) {
+  const byKey = new Map<string, FieldOption>();
+  let selected: string | null = null;
+  let firstLabel = "";
+  let widthLabel = "";
+  const rememberWidth = (label: string) => {
+    if (label.length > widthLabel.length) widthLabel = label;
+  };
+  const optionEntry = (option: FieldOption) => {
+    const key = String(byKey.size);
+    if (byKey.size === 0) firstLabel = option.label;
+    byKey.set(key, option);
+    rememberWidth(option.label);
+    if (selected === null && option.value === value) selected = key;
+    return { ...option, value: key };
+  };
+  const entries = items.map((item) => {
+    if (!("items" in item)) return optionEntry(item);
+    rememberWidth(item.label);
+    return { ...item, items: item.items.map(optionEntry) };
+  });
+
+  const renderOption = ({ value, label, disabled }: FieldOption) => (
+    <SelectItem key={value} value={value} label={label} disabled={disabled} className="min-w-0">
+      <span className="min-w-0 break-words">{label}</span>
+    </SelectItem>
+  );
+
+  return (
+    <Select<string>
+      items={entries}
+      value={selected}
+      disabled={disabled}
+      onValueChange={(next) => {
+        const option = next === null ? undefined : byKey.get(next);
+        if (option) onValueChange(option.value);
+      }}
+    >
+      <SelectTriggerPrimitive
+        data-width-label={widthLabel}
+        className={cn(
+          "inline-grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5 text-left before:invisible before:col-start-1 before:row-start-1 before:truncate before:content-[attr(data-width-label)] disabled:cursor-default",
+          className,
+        )}
+        {...props}
+      >
+        <SelectValue className="col-start-1 row-start-1 min-w-0 truncate" placeholder={firstLabel} />
+        <ChevronDownIcon className="col-start-2 row-start-1 size-2.5 shrink-0" aria-hidden="true" />
+      </SelectTriggerPrimitive>
+      <SelectContent align="start" alignItemWithTrigger={false}>
+        {entries.map((item) => "items" in item ? (
+          <SelectGroup key={item.label}>
+            <SelectGroupLabel className="px-2 py-1 font-mono text-[10px] font-semibold text-te-muted">
+              {item.label}
+            </SelectGroupLabel>
+            {item.items.map(renderOption)}
+          </SelectGroup>
+        ) : renderOption(item))}
+      </SelectContent>
+    </Select>
   );
 }
 

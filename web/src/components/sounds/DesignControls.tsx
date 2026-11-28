@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { PlainButton } from "@/components/ui/button";
 import type { DesignSchema, ParamSpec, SoundDesign, SourceInfo } from "@/api/types";
 import { TermTip } from "@/components/ui/term-tip";
 import { noteName } from "@/domain/device";
@@ -74,13 +75,12 @@ function ParamRow({ spec, value, onChange }: ParamRowProps) {
     return (
       <label className="design-param" title={spec.help}>
         <span className="design-param-name">{displayLabel}</span>
-        <select value={current} onChange={(e) => onChange(e.target.value)} className="design-param-select">
-          {choices.map((choice) => (
-            <option key={choice} value={choice}>
-              {choice}
-            </option>
-          ))}
-        </select>
+        <SelectField
+          value={current}
+          onValueChange={onChange}
+          className="design-param-select"
+          items={choices.map((value) => ({ value, label: value }))}
+        />
         <span className="design-param-value" />
       </label>
     );
@@ -126,7 +126,7 @@ function ParamRow({ spec, value, onChange }: ParamRowProps) {
           className="design-param-exact font-num"
         />
       ) : (
-        <button
+        <PlainButton
           type="button"
           onDoubleClick={(e) => {
             e.preventDefault();
@@ -137,7 +137,7 @@ function ParamRow({ spec, value, onChange }: ParamRowProps) {
           className="design-param-value font-num text-right"
         >
           {formatSpecValue(spec, numValue)}
-        </button>
+        </PlainButton>
       )}
     </label>
   );
@@ -172,7 +172,7 @@ function ParamGroup({
   return (
     <fieldset className={`design-param-group ${folded ? "folded" : ""}`}>
       <legend className="design-param-legend">
-        <button
+        <PlainButton
           type="button"
           onClick={() => setFolded((f) => !f)}
           aria-expanded={!folded}
@@ -180,7 +180,7 @@ function ParamGroup({
         >
           <span>{folded ? "▸" : "▾"}</span>
           <span>{displayTitle}</span>
-        </button>
+        </PlainButton>
         {termId ? <TermTip id={termId} /> : null}
         {headerExtra}
       </legend>
@@ -279,21 +279,18 @@ export function DesignControls({
             {messages.sounds.layersHeader} ({design.layers.length}/{schema.max_layers})
           </h4>
           {design.layers.length < schema.max_layers && (
-            <select
+            <SelectField
               aria-label="Add layer"
               value=""
-              onChange={(e) => {
-                if (e.target.value) addLayer(e.target.value);
+              onValueChange={(value) => {
+                if (value) addLayer(value);
               }}
               className="design-adder-select"
-            >
-              <option value="">{messages.sounds.addLayer}</option>
-              {engineEntries.map(([engKey, engSpec]) => (
-                <option key={engKey} value={engKey}>
-                  {messages.sounds.engineLabels[engKey] ?? engSpec.label}
-                </option>
-              ))}
-            </select>
+              items={[
+                { value: "", label: messages.sounds.addLayer },
+                ...engineEntries.map(([value, spec]) => ({ value, label: messages.sounds.engineLabels[value] ?? spec.label })),
+              ]}
+            />
           )}
         </div>
 
@@ -309,22 +306,22 @@ export function DesignControls({
             return (
               <section key={cardKey} className="design-card">
                 <div className="design-card-head">
-                  <button type="button" onClick={() => toggleCard(cardKey)} className="design-card-toggle">
+                  <PlainButton type="button" onClick={() => toggleCard(cardKey)} className="design-card-toggle">
                     <span>{isCollapsed ? "▸" : "▾"}</span>
                     <span>
                       {index + 1} · {messages.sounds.engineLabels[layer.engine] ?? engSpec.label}
                     </span>
-                  </button>
+                  </PlainButton>
                   <div className="flex items-center gap-1">
-                    <button
+                    <PlainButton
                       type="button"
                       title="Hear this layer on its own"
                       onClick={() => onSoloLayer(index)}
                       className="design-mini-btn"
                     >
                       {messages.sounds.solo}
-                    </button>
-                    <button
+                    </PlainButton>
+                    <PlainButton
                       type="button"
                       title="Move up"
                       disabled={index === 0}
@@ -345,8 +342,8 @@ export function DesignControls({
                       className="design-mini-btn"
                     >
                       ↑
-                    </button>
-                    <button
+                    </PlainButton>
+                    <PlainButton
                       type="button"
                       title="Move down"
                       disabled={index >= design.layers.length - 1}
@@ -365,8 +362,8 @@ export function DesignControls({
                       className="design-mini-btn"
                     >
                       ↓
-                    </button>
-                    <button
+                    </PlainButton>
+                    <PlainButton
                       type="button"
                       title="Duplicate layer"
                       disabled={design.layers.length >= schema.max_layers}
@@ -391,8 +388,8 @@ export function DesignControls({
                       className="design-mini-btn"
                     >
                       ⧉
-                    </button>
-                    <button
+                    </PlainButton>
+                    <PlainButton
                       type="button"
                       title="Remove layer"
                       disabled={design.layers.length <= 1}
@@ -411,7 +408,7 @@ export function DesignControls({
                       className="design-mini-btn"
                     >
                       ✕
-                    </button>
+                    </PlainButton>
                   </div>
                 </div>
 
@@ -421,11 +418,11 @@ export function DesignControls({
                       <span className="font-mono text-[10px] uppercase text-te-muted">
                         {messages.sounds.engine}
                       </span>
-                      <select
+                      <SelectField
+                        aria-label={messages.sounds.engine}
                         title={engSpec.help}
                         value={layer.engine}
-                        onChange={(e) => {
-                          const nextEngine = e.target.value;
+                        onValueChange={(nextEngine) => {
                           const nextSpec = schema.engines[nextEngine];
                           if (!nextSpec) return;
                           onUpdate(
@@ -440,13 +437,8 @@ export function DesignControls({
                           );
                         }}
                         className="design-param-select flex-1"
-                      >
-                        {engineEntries.map(([engKey, spec]) => (
-                          <option key={engKey} value={engKey}>
-                            {messages.sounds.engineLabels[engKey] ?? spec.label}
-                          </option>
-                        ))}
-                      </select>
+                        items={engineEntries.map(([value, spec]) => ({ value, label: messages.sounds.engineLabels[value] ?? spec.label }))}
+                      />
                     </div>
 
                     {layer.engine === "sample" && (
@@ -454,10 +446,10 @@ export function DesignControls({
                         <span className="w-[74px] shrink-0 font-mono text-[10px] uppercase text-te-muted">
                           {messages.sounds.source}
                         </span>
-                        <select
+                        <SelectField
+                          aria-label={messages.sounds.source}
                           value={currentSource}
-                          onChange={(e) => {
-                            const val = e.target.value;
+                          onValueChange={(val) => {
                             onUpdate(
                               (draft) => {
                                 const target = draft.layers[index];
@@ -467,17 +459,12 @@ export function DesignControls({
                             );
                           }}
                           className="design-param-select min-w-0 flex-1"
-                        >
-                          {sources.length === 0 && !currentSource && <option value="">No sources yet</option>}
-                          {sources.map((src) => (
-                            <option key={src.id} value={src.id}>
-                              {src.name} · {src.seconds.toFixed(2)}s
-                            </option>
-                          ))}
-                          {currentSource && !knownSource && (
-                            <option value={currentSource}>{currentSource}</option>
-                          )}
-                        </select>
+                          items={[
+                            ...(sources.length === 0 && !currentSource ? [{ value: "", label: "No sources yet" }] : []),
+                            ...sources.map((src) => ({ value: src.id, label: `${src.name} · ${src.seconds.toFixed(2)}s` })),
+                            ...(currentSource && !knownSource ? [{ value: currentSource, label: currentSource }] : []),
+                          ]}
+                        />
                         <input
                           type="number"
                           min={1}
@@ -586,7 +573,7 @@ export function DesignControls({
                           specs={schema.lfo}
                           target={lfo as unknown as Record<string, unknown>}
                           headerExtra={
-                            <button
+                            <PlainButton
                               type="button"
                               title="Remove LFO"
                               onClick={() => {
@@ -605,7 +592,7 @@ export function DesignControls({
                               className="design-mini-btn ml-auto"
                             >
                               ✕
-                            </button>
+                            </PlainButton>
                           }
                           onFieldChange={(name, val) => {
                             onUpdate((draft) => {
@@ -620,7 +607,7 @@ export function DesignControls({
                     })}
 
                     {layer.lfos.length < 3 && (
-                      <button
+                      <PlainButton
                         type="button"
                         onClick={() => {
                           const nextLayerLfoKeys = [
@@ -643,7 +630,7 @@ export function DesignControls({
                         className="design-mini-btn"
                       >
                         + lfo
-                      </button>
+                      </PlainButton>
                     )}
                   </div>
                 )}
@@ -659,11 +646,10 @@ export function DesignControls({
           <h4 className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-te-muted">
             {messages.sounds.effectsHeader} ({design.effects.length})
           </h4>
-          <select
+          <SelectField
             aria-label="Add effect"
             value=""
-            onChange={(e) => {
-              const kind = e.target.value;
+            onValueChange={(kind) => {
               const fxSpec = schema.effects[kind];
               if (!fxSpec) return;
               onUpdate(
@@ -674,14 +660,11 @@ export function DesignControls({
               );
             }}
             className="design-adder-select"
-          >
-            <option value="">{messages.sounds.addEffect}</option>
-            {effectEntries.map(([fxKey, fxSpec]) => (
-              <option key={fxKey} value={fxKey}>
-                {messages.sounds.effectLabels[fxKey] ?? fxSpec.label}
-              </option>
-            ))}
-          </select>
+            items={[
+              { value: "", label: messages.sounds.addEffect },
+              ...effectEntries.map(([value, spec]) => ({ value, label: messages.sounds.effectLabels[value] ?? spec.label })),
+            ]}
+          />
         </div>
 
         <div className="space-y-2">
@@ -693,14 +676,14 @@ export function DesignControls({
             return (
               <section key={cardKey} className="design-card">
                 <div className="design-card-head">
-                  <button type="button" onClick={() => toggleCard(cardKey)} className="design-card-toggle">
+                  <PlainButton type="button" onClick={() => toggleCard(cardKey)} className="design-card-toggle">
                     <span>{isCollapsed ? "▸" : "▾"}</span>
                     <span>
                       {index + 1} · {messages.sounds.effectLabels[effect.type] ?? fxSpec.label}
                     </span>
-                  </button>
+                  </PlainButton>
                   <div className="flex items-center gap-1">
-                    <button
+                    <PlainButton
                       type="button"
                       title="Earlier in chain"
                       disabled={index === 0}
@@ -719,8 +702,8 @@ export function DesignControls({
                       className="design-mini-btn"
                     >
                       ↑
-                    </button>
-                    <button
+                    </PlainButton>
+                    <PlainButton
                       type="button"
                       title="Later in chain"
                       disabled={index >= design.effects.length - 1}
@@ -739,8 +722,8 @@ export function DesignControls({
                       className="design-mini-btn"
                     >
                       ↓
-                    </button>
-                    <button
+                    </PlainButton>
+                    <PlainButton
                       type="button"
                       title="Remove effect"
                       onClick={() => {
@@ -758,7 +741,7 @@ export function DesignControls({
                       className="design-mini-btn"
                     >
                       ✕
-                    </button>
+                    </PlainButton>
                   </div>
                 </div>
                 {!isCollapsed && (
@@ -792,10 +775,10 @@ export function DesignControls({
 
         <section className="design-card">
           <div className="design-card-head">
-            <button type="button" onClick={() => toggleCard("sample-card")} className="design-card-toggle">
+            <PlainButton type="button" onClick={() => toggleCard("sample-card")} className="design-card-toggle">
               <span>{collapsedCards["sample-card"] ? "▸" : "▾"}</span>
               <span>{messages.sounds.sampleCard}</span>
-            </button>
+            </PlainButton>
           </div>
           {!collapsedCards["sample-card"] && (
             <div className="design-card-body space-y-1">
@@ -837,14 +820,14 @@ export function DesignControls({
 
         <section className="design-card">
           <div className="design-card-head">
-            <button
+            <PlainButton
               type="button"
               onClick={() => toggleCard("instrument-card")}
               className="design-card-toggle"
             >
               <span>{collapsedCards["instrument-card"] ? "▸" : "▾"}</span>
               <span>{messages.sounds.onDeviceCard}</span>
-            </button>
+            </PlainButton>
           </div>
           {!collapsedCards["instrument-card"] && (
             <div className="design-card-body space-y-1">
@@ -863,25 +846,22 @@ export function DesignControls({
                         <span>{messages.sounds.rootNote}</span>
                         <TermTip id="rootNote" />
                       </span>
-                      <select
+                      <SelectField
+                        aria-label={messages.sounds.rootNote}
                         value={String(design.instrument.root)}
-                        onChange={(e) => {
-                          const raw = e.target.value;
+                        onValueChange={(raw) => {
                           const nextRoot = /^\d+$/.test(raw) ? Number(raw) : (raw as "auto" | "none");
                           onUpdate((draft) => {
                             draft.instrument.root = nextRoot;
                           });
                         }}
                         className="design-param-select"
-                      >
-                        <option value="auto">{messages.sounds.rootAuto}</option>
-                        <option value="none">{messages.sounds.rootNone}</option>
-                        {Array.from({ length: 73 }, (_, i) => i + 24).map((midi) => (
-                          <option key={`midi-${midi}`} value={String(midi)}>
-                            {noteName(midi)}
-                          </option>
-                        ))}
-                      </select>
+                        items={[
+                          { value: "auto", label: messages.sounds.rootAuto },
+                          { value: "none", label: messages.sounds.rootNone },
+                          ...Array.from({ length: 73 }, (_, i) => ({ value: String(i + 24), label: noteName(i + 24) })),
+                        ]}
+                      />
                       <span className="design-param-value" />
                     </label>
                   );
@@ -909,3 +889,4 @@ export function DesignControls({
     </div>
   );
 }
+import { SelectField } from "@/components/ui/select";

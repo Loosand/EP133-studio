@@ -8,8 +8,9 @@ import {
   XIcon,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Input } from "@/components/ui/input";
 import { SCREEN_LAYERS, type ScreenLayerId } from "@/components/beat/ep133-screen-data";
-import { Button } from "@/components/ui/button";
+import { Button, PlainButton } from "@/components/ui/button";
 import {
   Drawer,
   DrawerBackdrop,
@@ -173,7 +174,7 @@ export function GuideDrawer() {
                   const selected = lesson.id === activeLesson?.id;
                   const done = completedLessons.includes(lesson.id);
                   return (
-                    <button
+                    <PlainButton
                       key={lesson.id}
                       type="button"
                       onClick={() => setActiveLesson(lesson.id)}
@@ -188,7 +189,7 @@ export function GuideDrawer() {
                         {done ? <CheckCircle2Icon className="size-3 text-te-ink" aria-hidden="true" /> : null}
                       </span>
                       <span className="mt-0.5 line-clamp-1 font-mono text-[9px]">{lesson.duration}</span>
-                    </button>
+                    </PlainButton>
                   );
                 })}
               </div>
@@ -199,7 +200,7 @@ export function GuideDrawer() {
                     <span className="rounded-[2px] bg-te-ink px-1.5 py-0.5 font-num text-[10px] font-bold text-paper">
                       {activeLesson.num} · {activeLesson.duration}
                     </span>
-                    <button
+                    <PlainButton
                       type="button"
                       onClick={() => toggleLessonDone(activeLesson.id)}
                       className="inline-flex items-center gap-1 rounded-[2px] border border-te-ink/40 bg-paper px-2 py-0.5 font-mono text-[10px] font-semibold text-te-ink hover:border-te-ink cursor-pointer"
@@ -215,7 +216,7 @@ export function GuideDrawer() {
                           {gd.markDone}
                         </>
                       )}
-                    </button>
+                    </PlainButton>
                   </div>
 
                   <div>
@@ -273,7 +274,7 @@ export function GuideDrawer() {
                   const selected = node.id === activeWorkflow?.id;
                   return (
                     <div key={node.id} className="flex items-center gap-1.5">
-                      <button
+                      <PlainButton
                         type="button"
                         onClick={() => setSelectedWorkflowId(node.id)}
                         className={`rounded-[3px] border-[1.5px] px-2.5 py-1.5 font-mono text-[11px] font-bold transition-colors cursor-pointer ${
@@ -283,7 +284,7 @@ export function GuideDrawer() {
                         }`}
                       >
                         {node.title.split("（")[0]?.split(" (")[0]}
-                      </button>
+                      </PlainButton>
                       {idx < content.workflowNodes.length - 1 ? (
                         <ArrowRightIcon className="size-3 text-te-muted" aria-hidden="true" />
                       ) : null}
@@ -396,7 +397,7 @@ export function GuideDrawer() {
                         {icons.map((ic) => {
                           const selected = ic.layerId === selectedScreenLayer;
                           return (
-                            <button
+                            <PlainButton
                               key={ic.layerId}
                               type="button"
                               onClick={() => setSelectedScreenLayer(ic.layerId)}
@@ -408,7 +409,7 @@ export function GuideDrawer() {
                               }`}
                             >
                               {ic.label}
-                            </button>
+                            </PlainButton>
                           );
                         })}
                       </div>
@@ -424,7 +425,7 @@ export function GuideDrawer() {
                   className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-te-muted"
                   aria-hidden="true"
                 />
-                <input
+                <Input
                   type="search"
                   value={comboQuery}
                   onChange={(ev) => setComboQuery(ev.currentTarget.value)}
@@ -444,7 +445,7 @@ export function GuideDrawer() {
                     ["system", gd.categorySystem],
                   ] as const
                 ).map(([catId, label]) => (
-                  <button
+                  <PlainButton
                     key={catId}
                     type="button"
                     onClick={() => setComboCategory(catId)}
@@ -455,7 +456,7 @@ export function GuideDrawer() {
                     }`}
                   >
                     {label}
-                  </button>
+                  </PlainButton>
                 ))}
               </div>
 

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Input } from "@/components/ui/input";
 import { getPreviewOutput } from "@/audio/preview-output";
 import { DesignControls } from "@/components/sounds/DesignControls";
 import { drawSpectrogram, drawSpectrum, drawWave } from "@/components/sounds/design-draw";
 import { KitTab } from "@/components/sounds/KitTab";
 import { SampleTab } from "@/components/sounds/SampleTab";
 import { useConfirmAction } from "@/components/sounds/use-confirm-action";
-import { Button } from "@/components/ui/button";
+import { Button, PlainButton } from "@/components/ui/button";
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 import { TermTip } from "@/components/ui/term-tip";
 import { type DesignerTab, LOCK_CHOICES, useDesignerStore } from "@/stores/designer-store";
@@ -193,41 +194,34 @@ export function SoundDesigner() {
       {/* Top toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-te-ink/20 pb-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          <select
+          <SelectField
             aria-label="Start from preset or saved design"
             value=""
             disabled={!schema}
-            onChange={(e) => {
-              if (e.target.value) void startFrom(e.target.value);
+            onValueChange={(value) => {
+              if (value) void startFrom(value);
             }}
             className="h-7 rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-2 text-xs text-te-ink"
-          >
-            <option value="">{messages.sounds.startFrom}</option>
-            <optgroup label={messages.sounds.startNewGroup}>
-              <option value="new:">{messages.sounds.emptyDesign}</option>
-            </optgroup>
-            {presetGroups.map(([cat, names]) => (
-              <optgroup key={cat} label={`${messages.sounds.presetsPrefix} · ${cat}`}>
-                {names.map((name) => (
-                  <option key={`${cat}:${name}`} value={`preset:${name}`}>
-                    {name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-            {library.designs.length > 0 && (
-              <optgroup label={messages.sounds.savedGroup}>
-                {library.designs.map((saved) => (
-                  <option key={`saved:${saved.name}`} value={`saved:${saved.name}`}>
-                    {saved.name}
-                    {saved.slots.length > 0 ? ` · slot ${saved.slots.join(", ")}` : ""}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-          </select>
+            items={[
+              { value: "", label: messages.sounds.startFrom },
+              { type: "group", label: messages.sounds.startNewGroup, items: [{ value: "new:", label: messages.sounds.emptyDesign }] },
+              ...presetGroups.map(([label, names]) => ({
+                type: "group" as const,
+                label: `${messages.sounds.presetsPrefix} · ${label}`,
+                items: names.map((name) => ({ value: `preset:${name}`, label: name })),
+              })),
+              ...(library.designs.length > 0 ? [{
+                type: "group" as const,
+                label: messages.sounds.savedGroup,
+                items: library.designs.map(({ name, slots }) => ({
+                  value: `saved:${name}`,
+                  label: slots.length > 0 ? `${name} · slot ${slots.join(", ")}` : name,
+                })),
+              }] : []),
+            ]}
+          />
 
-          <input
+          <Input
             type="text"
             aria-label={messages.sounds.designNameAria}
             placeholder={messages.sounds.designNamePlaceholder}
@@ -336,27 +330,24 @@ export function SoundDesigner() {
                   </Button>
                 </div>
 
-                <select
+                <SelectField
                   aria-label="Preview audio output"
                   disabled={!canChooseOutput}
                   value={selectedSinkId}
-                  onChange={(e) => void selectSink(e.target.value)}
+                  onValueChange={(value) => void selectSink(value)}
                   title={
                     canChooseOutput
                       ? "Route previews through your computer or EP-133 USB output"
                       : "Output device switching is available in Chromium browsers"
                   }
                   className="h-7 max-w-[200px] rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-1.5 text-xs text-te-ink disabled:opacity-55"
-                >
-                  <option value="">{messages.sounds.outputComputer}</option>
-                  {outputs
-                    .filter((o) => Boolean(o.id))
-                    .map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.isDevice ? `EP-133 · ${o.label}` : o.label}
-                      </option>
-                    ))}
-                </select>
+                  items={[
+                    { value: "", label: messages.sounds.outputComputer },
+                    ...outputs.filter(({ id }) => Boolean(id)).map(({ id, label, isDevice }) => ({
+                      value: id, label: isDevice ? `EP-133 · ${label}` : label,
+                    })),
+                  ]}
+                />
               </div>
 
               {/* Audio & Device Facts */}
@@ -446,20 +437,20 @@ export function SoundDesigner() {
                         key={variationKey(v.name, v.layers.length, Number(v.layers[0]?.params.pitch ?? idx))}
                         className="flex items-center justify-between rounded-[2px] border border-te-ink/30 bg-paper-2 px-1 py-0.5"
                       >
-                        <button
+                        <PlainButton
                           type="button"
                           onClick={() => void auditionVariation(v)}
                           className="font-mono text-[10px] font-bold text-te-ink hover:text-te-orange cursor-pointer"
                         >
                           ▶ {idx + 1}
-                        </button>
-                        <button
+                        </PlainButton>
+                        <PlainButton
                           type="button"
                           onClick={() => void openDesign(v, { saved: null })}
                           className="font-mono text-[9px] uppercase text-te-muted hover:text-te-ink cursor-pointer"
                         >
                           {messages.sounds.useVariation}
-                        </button>
+                        </PlainButton>
                       </div>
                     ))}
                   </div>
@@ -470,31 +461,23 @@ export function SoundDesigner() {
                     {messages.sounds.morphTo}
                     <TermTip id="morph" />
                   </span>
-                  <select
+                  <SelectField
                     aria-label="Morph target"
                     value={morphTarget}
-                    onChange={(e) => setMorphTarget(e.target.value)}
+                    onValueChange={setMorphTarget}
                     className="h-6 min-w-0 flex-1 rounded-[2px] border-[1.5px] border-te-ink/35 bg-paper px-1.5 text-[11px]"
-                  >
-                    {presetGroups.map(([cat, names]) => (
-                      <optgroup key={`m-${cat}`} label={cat}>
-                        {names.map((name) => (
-                          <option key={`m-p-${name}`} value={`preset:${name}`}>
-                            {name}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                    {library.designs.length > 0 && (
-                      <optgroup label={messages.sounds.savedGroup}>
-                        {library.designs.map((saved) => (
-                          <option key={`m-s-${saved.name}`} value={`saved:${saved.name}`}>
-                            {saved.name}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-                  </select>
+                    items={[
+                      ...presetGroups.map(([label, names]) => ({
+                        type: "group" as const, label,
+                        items: names.map((name) => ({ value: `preset:${name}`, label: name })),
+                      })),
+                      ...(library.designs.length > 0 ? [{
+                        type: "group" as const,
+                        label: messages.sounds.savedGroup,
+                        items: library.designs.map(({ name }) => ({ value: `saved:${name}`, label: name })),
+                      }] : []),
+                    ]}
+                  />
                   <input
                     type="range"
                     min={0}
@@ -573,3 +556,4 @@ export function SoundDesigner() {
     </Tabs>
   );
 }
+import { SelectField } from "@/components/ui/select";

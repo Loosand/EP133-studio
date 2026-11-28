@@ -1,5 +1,6 @@
 import { BookOpenIcon, ChevronDownIcon, ChevronRightIcon, GraduationCapIcon } from "lucide-react";
 import { useState } from "react";
+import { PlainButton } from "@/components/ui/button";
 import { useGuideStore } from "@/stores/guide-store";
 import { useI18n } from "@/stores/i18n-store";
 import type { ViewId } from "@/stores/layout-store";
@@ -28,7 +29,7 @@ export function ViewGuideBanner({ view }: ViewGuideBannerProps) {
       className="col-span-12 rounded-[3px] border border-te-ink/30 bg-paper-2/70 px-2.5 py-1 text-xs"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
+        <PlainButton
           type="button"
           aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
@@ -46,25 +47,25 @@ export function ViewGuideBanner({ view }: ViewGuideBannerProps) {
               <ChevronRightIcon className="size-3" aria-hidden="true" />
             )}
           </span>
-        </button>
+        </PlainButton>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <button
+          <PlainButton
             type="button"
             onClick={() => openGuide("lessons")}
             className="inline-flex items-center gap-1 rounded-[2px] border border-te-ink/50 bg-paper px-2 py-0.5 font-mono text-[10px] font-semibold text-te-ink hover:border-te-ink hover:bg-te-orange/20 cursor-pointer"
           >
             <GraduationCapIcon className="size-3 text-te-orange" aria-hidden="true" />
             {messages.guides.openGuideBtn}
-          </button>
+          </PlainButton>
 
-          <button
+          <PlainButton
             type="button"
             onClick={() => setMode("pro")}
             className="rounded-[2px] px-1.5 py-0.5 font-mono text-[10px] text-te-muted hover:text-te-ink cursor-pointer"
           >
             {messages.guides.switchToPro}
-          </button>
+          </PlainButton>
         </div>
       </div>
 

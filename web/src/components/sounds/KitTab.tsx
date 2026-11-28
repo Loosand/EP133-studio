@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { KitItem } from "@/api/types";
 import { useConfirmAction } from "@/components/sounds/use-confirm-action";
-import { Button } from "@/components/ui/button";
+import { Button, PlainButton } from "@/components/ui/button";
 import { useDesignerStore } from "@/stores/designer-store";
 import { useI18n } from "@/stores/i18n-store";
 
@@ -41,7 +41,7 @@ export function KitTab() {
           {styles.map((style) => {
             const active = kitStyle === style;
             return (
-              <button
+              <PlainButton
                 key={style}
                 type="button"
                 onClick={() => {
@@ -54,7 +54,7 @@ export function KitTab() {
                 }`}
               >
                 {style}
-              </button>
+              </PlainButton>
             );
           })}
         </div>
@@ -105,15 +105,15 @@ export function KitTab() {
                   <span className="font-num rounded-[2px] bg-te-ink px-1.5 py-0.5 text-[11px] font-bold text-paper">
                     {item.pad}
                   </span>
-                  <button
+                  <PlainButton
                     type="button"
                     onClick={() => void openDesign(item.design, { saved: null, switchTab: true })}
                     className="font-mono text-[10px] uppercase text-te-muted hover:text-te-orange cursor-pointer"
                   >
                     {messages.sounds.editKitPad}
-                  </button>
+                  </PlainButton>
                 </div>
-                <button
+                <PlainButton
                   type="button"
                   onClick={() => handleAudition(item)}
                   onDoubleClick={() => void openDesign(item.design, { saved: null, switchTab: true })}
@@ -122,7 +122,7 @@ export function KitTab() {
                 >
                   <div className="truncate font-semibold text-te-ink">{item.design.name}</div>
                   <div className="font-mono text-[10px] uppercase text-te-muted">{item.role}</div>
-                </button>
+                </PlainButton>
               </div>
             );
           })}

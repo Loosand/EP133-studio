@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "@/App";
 import { HoverTip } from "@/components/ui/hover-tip";
@@ -175,11 +175,18 @@ describe("M6 i18n & beginner/pro mode", () => {
       </div>,
     );
 
-    expect(screen.getByRole("tooltip")).toHaveTextContent(zhCNMessages.hoverTips.stop.title);
+    const stop = screen.getByRole("button", { name: zhCNMessages.topbar.stop });
+    const tooltip = screen.getByRole("tooltip", { hidden: true });
+    expect(tooltip).toHaveAttribute("data-closed");
+    fireEvent.keyDown(document.body, { key: "Tab" });
+    act(() => stop.focus());
+    await waitFor(() => expect(tooltip).toHaveAttribute("data-open"));
+    expect(tooltip).toHaveTextContent(zhCNMessages.hoverTips.stop.title);
+    expect(stop).toHaveAttribute("aria-describedby", tooltip.id);
     const termBtn = screen.getByLabelText(zhCNMessages.terms.swing.title);
     expect(termBtn).toBeInTheDocument();
     fireEvent.click(termBtn);
-    expect(screen.getByRole("note")).toHaveTextContent("TIMING");
+    expect(await screen.findByRole("dialog", { hidden: true })).toHaveTextContent("TIMING");
 
     cleanup();
     render(<App />);

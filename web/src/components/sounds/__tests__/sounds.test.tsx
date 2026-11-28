@@ -293,7 +293,7 @@ describe("M4 sounds view components", () => {
           status: 200,
           json: async () => ({
             ok: true,
-            result: [{ pad: "A.", role: "kick", design: MOCK_DESIGN }],
+            result: [{ pad: "A.", role: "kick", design: { ...MOCK_DESIGN, name: "Kit kick" } }],
           }),
         };
       }
@@ -389,7 +389,7 @@ describe("M4 sounds view components", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Kit" }));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "808" })).toBeInTheDocument();
-      expect(screen.getByText("kick")).toBeInTheDocument();
+      expect(screen.getByText("Kit kick")).toBeInTheDocument();
     });
   });
 

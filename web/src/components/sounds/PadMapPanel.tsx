@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { KitPadRow, PadSetParams, PadSettings, PlayMode } from "@/api/types";
-import { Button } from "@/components/ui/button";
+import { Button, PlainButton } from "@/components/ui/button";
 import { TermTip } from "@/components/ui/term-tip";
 import { PAD_ROWS } from "@/domain/device";
 import { useEditorStore } from "@/stores/editor-store";
@@ -124,7 +124,7 @@ export function PadMapPanel() {
             {Array.from({ length: PROJECT_COUNT }, (_, n) => n + 1).map((projNum) => {
               const active = project === projNum;
               return (
-                <button
+                <PlainButton
                   key={`proj-${projNum}`}
                   type="button"
                   disabled={loading}
@@ -139,7 +139,7 @@ export function PadMapPanel() {
                   }`}
                 >
                   {projNum}
-                </button>
+                </PlainButton>
               );
             })}
           </fieldset>
@@ -163,7 +163,7 @@ export function PadMapPanel() {
           {GROUPS.map((g) => {
             const active = group === g;
             return (
-              <button
+              <PlainButton
                 key={g}
                 type="button"
                 onClick={() => setGroup(g)}
@@ -172,7 +172,7 @@ export function PadMapPanel() {
                 }`}
               >
                 {messages.sounds.groupPrefix} {g}
-              </button>
+              </PlainButton>
             );
           })}
         </div>
@@ -194,7 +194,7 @@ export function PadMapPanel() {
             const modeMark = pad?.mode ? (MODE_BADGE[pad.mode] ?? "") : "";
             const chTag = pad?.channel ? `ch${pad.channel}` : "";
             return (
-              <button
+              <PlainButton
                 key={label}
                 type="button"
                 data-pad={label}
@@ -227,7 +227,7 @@ export function PadMapPanel() {
                     <span className="font-num shrink-0 text-[9px] opacity-70">{soundNum}</span>
                   ) : null}
                 </div>
-              </button>
+              </PlainButton>
             );
           }),
         )}
@@ -289,18 +289,15 @@ export function PadMapPanel() {
             <span className="font-mono text-[10px] uppercase text-te-muted">
               {messages.sounds.midiChannel}
             </span>
-            <select
+            <SelectField
               value={draft.channel}
-              onChange={(e) => setDraft((d) => ({ ...d, channel: e.target.value }))}
+              onValueChange={(channel) => setDraft((d) => ({ ...d, channel }))}
               className="h-7 rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-1.5 text-xs text-te-ink"
-            >
-              <option value="none">{messages.sounds.channelNone}</option>
-              {Array.from({ length: 16 }, (_, i) => i + 1).map((ch) => (
-                <option key={`ch-${ch}`} value={String(ch)}>
-                  ch {ch}
-                </option>
-              ))}
-            </select>
+              items={[
+                { value: "none", label: messages.sounds.channelNone },
+                ...Array.from({ length: 16 }, (_, i) => ({ value: String(i + 1), label: `ch ${i + 1}` })),
+              ]}
+            />
           </label>
 
           <div className="flex flex-col gap-0.5">
@@ -308,16 +305,13 @@ export function PadMapPanel() {
               {messages.sounds.playMode}
               <TermTip id="playMode" />
             </span>
-            <select
+            <SelectField
               aria-label={messages.sounds.playMode}
               value={draft.mode}
-              onChange={(e) => setDraft((d) => ({ ...d, mode: e.target.value as PlayMode }))}
+              onValueChange={(value) => setDraft((d) => ({ ...d, mode: value as PlayMode }))}
               className="h-7 rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-1.5 text-xs text-te-ink"
-            >
-              <option value="oneshot">oneshot</option>
-              <option value="key">key</option>
-              <option value="legato">legato</option>
-            </select>
+              items={["oneshot", "key", "legato"].map((mode) => ({ value: mode, label: mode }))}
+            />
           </div>
 
           <label className="flex flex-col gap-0.5">
@@ -406,3 +400,4 @@ export function PadMapPanel() {
     </div>
   );
 }
+import { SelectField } from "@/components/ui/select";

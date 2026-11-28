@@ -3,6 +3,8 @@ import { cva, type VariantProps } from "class-variance-authority";
 import type * as React from "react";
 import { cn } from "@/lib/cn";
 
+export { ButtonPrimitive as PlainButton };
+
 export const buttonVariants = cva(
   "inline-flex items-center justify-center gap-1.5 whitespace-nowrap select-none rounded-[3px] border-[1.5px] border-te-ink font-medium text-sm transition-[transform,box-shadow,background-color] duration-75 cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-te-orange focus-visible:outline-offset-2 active:translate-y-[2px] active:shadow-none disabled:opacity-50 disabled:pointer-events-none data-[pending]:opacity-75",
   {

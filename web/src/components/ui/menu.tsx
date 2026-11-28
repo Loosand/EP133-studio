@@ -40,7 +40,7 @@ export function MenuContent({
       sideOffset={sideOffset}
       className={(state) =>
         cn(
-          "z-50 min-w-[230px] max-w-[320px] rounded-[4px] border-[1.5px] border-te-ink bg-paper p-1.5 text-te-ink shadow-te outline-none",
+          "z-50 min-w-[min(230px,calc(100dvw-16px))] max-w-[min(320px,calc(100dvw-16px))] max-h-[var(--available-height,100dvh)] overflow-y-auto rounded-[4px] border-[1.5px] border-te-ink bg-paper p-1.5 text-te-ink shadow-te outline-none",
           typeof className === "function" ? className(state) : className,
         )
       }

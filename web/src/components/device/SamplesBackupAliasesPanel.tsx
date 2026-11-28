@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Input } from "@/components/ui/input";
 import type { DeviceSound } from "@/api/types";
 import { drawWave } from "@/components/sounds/design-draw";
 import { useConfirmAction } from "@/components/sounds/use-confirm-action";
-import { Button } from "@/components/ui/button";
+import { Button, PlainButton } from "@/components/ui/button";
 import { TermTip } from "@/components/ui/term-tip";
 import { GROUP_BASE, GROUPS, PAD_KEYS } from "@/domain/device";
 import { useDesignerStore } from "@/stores/designer-store";
@@ -143,7 +144,7 @@ export function SamplesBackupAliasesPanel() {
                   : messages.device.readLibrary}
             </Button>
 
-            <input
+            <Input
               type="search"
               aria-label="Filter device samples"
               placeholder={messages.device.searchPlaceholder}
@@ -241,7 +242,7 @@ export function SamplesBackupAliasesPanel() {
               filteredSounds.map((sound) => {
                 const active = sound.slot === selectedSlot;
                 return (
-                  <button
+                  <PlainButton
                     key={sound.slot}
                     type="button"
                     onClick={() => void selectSample(sound)}
@@ -258,7 +259,7 @@ export function SamplesBackupAliasesPanel() {
                     <span className="font-num shrink-0 text-[10px] opacity-75">
                       {sound.seconds.toFixed(2)}s{sound.channels === 2 ? " · st" : ""}
                     </span>
-                  </button>
+                  </PlainButton>
                 );
               })
             )}
@@ -393,7 +394,7 @@ export function SamplesBackupAliasesPanel() {
           }}
           className="flex flex-wrap items-center gap-1.5"
         >
-          <input
+          <Input
             type="text"
             aria-label="Alias name"
             placeholder={messages.device.aliasPlaceholder}
@@ -401,30 +402,24 @@ export function SamplesBackupAliasesPanel() {
             onChange={(e) => setAliasName(e.target.value)}
             className="h-7 min-w-0 flex-1 rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-2 text-xs text-te-ink"
           />
-          <select
+          <SelectField
             aria-label="Alias target"
             value={aliasTarget}
-            onChange={(e) => setAliasTarget(e.target.value)}
+            onValueChange={setAliasTarget}
             className="h-7 rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-1.5 font-mono text-xs text-te-ink"
-          >
-            {GROUPS.map((g) => (
-              <optgroup key={`ag-${g}`} label={`Group ${g} (MIDI ${GROUP_BASE[g]}+)`}>
-                {PAD_KEYS.map((key) => (
-                  <option key={`${g}${key}`} value={`${g}${key}`}>
-                    {g}
-                    {key}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-            <optgroup label="MIDI Channels">
-              {Array.from({ length: 16 }, (_, i) => i + 1).map((ch) => (
-                <option key={`ch${ch}`} value={`ch${ch}`}>
-                  ch{ch}
-                </option>
-              ))}
-            </optgroup>
-          </select>
+            items={[
+              ...GROUPS.map((group) => ({
+                type: "group" as const,
+                label: `Group ${group} (MIDI ${GROUP_BASE[group]}+)`,
+                items: PAD_KEYS.map((key) => ({ value: `${group}${key}`, label: `${group}${key}` })),
+              })),
+              {
+                type: "group",
+                label: "MIDI Channels",
+                items: Array.from({ length: 16 }, (_, i) => ({ value: `ch${i + 1}`, label: `ch${i + 1}` })),
+              },
+            ]}
+          />
           <Button type="submit" size="sm" variant="primary">
             {messages.device.add}
           </Button>
@@ -444,13 +439,13 @@ export function SamplesBackupAliasesPanel() {
                 <span className="truncate font-semibold text-te-ink">
                   {name} <span className="text-te-muted">→</span> {target}
                 </span>
-                <button
+                <PlainButton
                   type="button"
                   onClick={() => void removeAlias(name)}
                   className="text-[10px] text-te-muted hover:text-te-red cursor-pointer"
                 >
                   {messages.device.remove}
-                </button>
+                </PlainButton>
               </div>
             ))
           )}
@@ -473,3 +468,4 @@ export function SamplesBackupAliasesPanel() {
     </div>
   );
 }
+import { SelectField } from "@/components/ui/select";

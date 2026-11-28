@@ -152,19 +152,17 @@ export function PackListPanel() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5 border-t border-te-ink/15 pt-2">
-                  <select
+                  <SelectField
                     aria-label={`Project to install ${pack.title} into`}
                     value={String(targetProject)}
-                    onChange={(e) => setPackProject(pack.name, Number(e.target.value))}
+                    onValueChange={(value) => setPackProject(pack.name, Number(value))}
                     className="h-7 min-w-0 flex-1 rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-1.5 text-[11px] text-te-ink"
-                  >
-                    {Array.from({ length: PROJECT_COUNT }, (_, i) => i + 1).map((projNum) => (
-                      <option key={`${pack.name}-proj-${projNum}`} value={String(projNum)}>
-                        {messages.sounds.projectPrefix} {projNum}
-                        {projNum >= FIRST_EMPTY_PROJECT ? ` (${messages.sounds.startsEmpty})` : ""}
-                      </option>
-                    ))}
-                  </select>
+                    items={Array.from({ length: PROJECT_COUNT }, (_, index) => {
+                      const project = index + 1;
+                      const suffix = project >= FIRST_EMPTY_PROJECT ? ` (${messages.sounds.startsEmpty})` : "";
+                      return { value: String(project), label: `${messages.sounds.projectPrefix} ${project}${suffix}` };
+                    })}
+                  />
 
                   <Button
                     type="button"
@@ -210,3 +208,4 @@ export function PackListPanel() {
     </div>
   );
 }
+import { SelectField } from "@/components/ui/select";

@@ -3,7 +3,7 @@ import type { SourceEdit } from "@/api/types";
 import { getPreviewOutput } from "@/audio/preview-output";
 import { drawWave } from "@/components/sounds/design-draw";
 import { useConfirmAction } from "@/components/sounds/use-confirm-action";
-import { Button } from "@/components/ui/button";
+import { Button, PlainButton } from "@/components/ui/button";
 import { TermTip } from "@/components/ui/term-tip";
 import { useDesignerStore } from "@/stores/designer-store";
 import { useI18n } from "@/stores/i18n-store";
@@ -192,24 +192,17 @@ export function SampleTab() {
 
         <div className="flex items-center gap-1 ml-auto">
           <TermTip id="bounce" />
-          <select
+          <SelectField
             aria-label="Bounce target"
             value={bounceChoice}
-            onChange={(e) => setBounceChoice(e.target.value)}
+            onValueChange={setBounceChoice}
             className="h-7 rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-1.5 text-xs text-te-ink"
-          >
-            <option value="current">{messages.sounds.currentPattern}</option>
-            {patterns.map((p) => (
-              <option key={`pat-${p.name}`} value={p.name}>
-                pattern · {p.name}
-              </option>
-            ))}
-            {songs.map((s) => (
-              <option key={`song-${s.name}`} value={s.name}>
-                song · {s.name}
-              </option>
-            ))}
-          </select>
+            items={[
+              { value: "current", label: messages.sounds.currentPattern },
+              ...patterns.map(({ name }) => ({ value: name, label: `pattern · ${name}` })),
+              ...songs.map(({ name }) => ({ value: name, label: `song · ${name}` })),
+            ]}
+          />
           <Button
             type="button"
             size="sm"
@@ -236,7 +229,7 @@ export function SampleTab() {
             library.sources.map((src) => {
               const active = src.id === selectedSourceId;
               return (
-                <button
+                <PlainButton
                   key={src.id}
                   type="button"
                   onClick={() => {
@@ -252,7 +245,7 @@ export function SampleTab() {
                   <span className="font-num shrink-0 text-[10px] opacity-75">
                     {src.seconds.toFixed(2)}s{src.bpm ? ` · ${src.bpm}bpm` : ""}
                   </span>
-                </button>
+                </PlainButton>
               );
             })
           )}
@@ -438,7 +431,7 @@ export function SampleTab() {
               </span>
             ) : (
               sourceEdits.map((step, i) => (
-                <button
+                <PlainButton
                   key={editKeys[i] ?? step.op}
                   type="button"
                   onClick={() => void removeSourceEdit(i)}
@@ -446,7 +439,7 @@ export function SampleTab() {
                   className="rounded-[2px] border border-te-ink/40 bg-paper-2 px-1.5 py-0.5 font-mono text-[10px] text-te-ink hover:border-te-red hover:text-te-red cursor-pointer"
                 >
                   {editLabel(step)} ✕
-                </button>
+                </PlainButton>
               ))
             )}
           </div>
@@ -496,15 +489,16 @@ export function SampleTab() {
 
             <div className="flex flex-wrap items-center gap-1.5">
               <TermTip id="onsets" />
-              <select
+              <SelectField
                 aria-label="Chop mode"
                 value={chopMode}
-                onChange={(e) => setChopMode(e.target.value as "onset" | "even")}
+                onValueChange={(value) => setChopMode(value as "onset" | "even")}
                 className="h-7 rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-1.5 text-xs text-te-ink"
-              >
-                <option value="onset">{messages.sounds.chopOnsets}</option>
-                <option value="even">{messages.sounds.chopEven}</option>
-              </select>
+                items={[
+                  { value: "onset", label: messages.sounds.chopOnsets },
+                  { value: "even", label: messages.sounds.chopEven },
+                ]}
+              />
               {chopMode === "even" ? (
                 <input
                   type="number"
@@ -558,3 +552,4 @@ export function SampleTab() {
     </div>
   );
 }
+import { SelectField } from "@/components/ui/select";

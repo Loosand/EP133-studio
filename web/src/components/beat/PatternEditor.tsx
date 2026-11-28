@@ -9,11 +9,12 @@ import {
   Undo2Icon,
 } from "lucide-react";
 import { useRef } from "react";
+import { Input } from "@/components/ui/input";
 import { midiUrl, musicxmlUrl } from "@/api/client";
 import { PatternText } from "@/components/beat/PatternText";
 import { ScoreView } from "@/components/beat/ScoreView";
 import { StepGrid } from "@/components/beat/StepGrid";
-import { Button } from "@/components/ui/button";
+import { Button, PlainButton } from "@/components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
@@ -87,7 +88,7 @@ export function PatternEditor() {
       className={stale ? "space-y-3 opacity-85" : "space-y-3"}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <input
+        <Input
           type="text"
           value={name}
           onChange={(ev) => setName(ev.currentTarget.value)}
@@ -292,7 +293,7 @@ export function PatternEditor() {
               ? `line ${issue.line}${issue.column ? `, col ${issue.column}` : ""}: `
               : "";
             return (
-              <button
+              <PlainButton
                 key={key}
                 type="button"
                 onClick={() => {
@@ -302,7 +303,7 @@ export function PatternEditor() {
               >
                 {prefix}
                 {issue.message}
-              </button>
+              </PlainButton>
             );
           })}
           {warnings.map((w) => (

@@ -2,7 +2,7 @@ import { DownloadIcon, PlayIcon, SquareIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { midiUrl, musicxmlUrl } from "@/api/client";
 import type { SongSummary } from "@/api/types";
-import { buttonVariants } from "@/components/ui/button";
+import { PlainButton, buttonVariants } from "@/components/ui/button";
 import { TermTip } from "@/components/ui/term-tip";
 import { formatSeconds, measureSection, parseArrangement } from "@/domain/arranger";
 import { useI18n } from "@/stores/i18n-store";
@@ -112,19 +112,19 @@ export function SongExportPanel() {
                   <span className="w-5 shrink-0 font-num text-[11px] text-te-muted">
                     {String(idx + 1).padStart(2, "0")}
                   </span>
-                  <button
+                  <PlainButton
                     type="button"
                     onClick={() => openSong(song)}
                     title={`Open song '${song.name}'`}
                     className="min-w-0 flex-1 truncate text-left font-mono font-semibold text-te-ink hover:text-te-orange cursor-pointer"
                   >
                     {song.name}
-                  </button>
+                  </PlainButton>
                   <span className="shrink-0 font-num text-[11px] text-te-muted">
                     {count} sec{song.bpm ? ` · ${song.bpm} BPM` : ""}
                   </span>
 
-                  <button
+                  <PlainButton
                     type="button"
                     aria-label={isPlaying ? `Stop ${song.name}` : `Play ${song.name}`}
                     onClick={() => void toggleNamedPattern(song.name)}
@@ -137,9 +137,9 @@ export function SongExportPanel() {
                     ) : (
                       <PlayIcon className="size-3" aria-hidden="true" />
                     )}
-                  </button>
+                  </PlainButton>
 
-                  <button
+                  <PlainButton
                     type="button"
                     aria-label={confirming ? `Confirm delete song ${song.name}` : `Delete song ${song.name}`}
                     onClick={() => {
@@ -157,7 +157,7 @@ export function SongExportPanel() {
                     }`}
                   >
                     {confirming ? "delete?" : <Trash2Icon className="size-3.5" aria-hidden="true" />}
-                  </button>
+                  </PlainButton>
                 </div>
               );
             })}

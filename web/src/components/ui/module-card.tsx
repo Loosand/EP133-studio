@@ -1,5 +1,6 @@
 import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronRightIcon, EyeOffIcon } from "lucide-react";
 import type * as React from "react";
+import { PlainButton } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import type { ModuleId, ModuleSpan } from "@/stores/layout-store";
 
@@ -78,7 +79,7 @@ export function ModuleCard({
               className="m-0 flex items-center gap-1 border-0 p-0"
               aria-label={`Layout controls for ${title}`}
             >
-              <button
+              <PlainButton
                 type="button"
                 aria-label="Move module earlier"
                 disabled={!canMoveUp}
@@ -86,8 +87,8 @@ export function ModuleCard({
                 className="inline-flex size-5 items-center justify-center rounded-[2px] border border-te-ink bg-paper text-te-ink hover:bg-white disabled:opacity-35"
               >
                 <ArrowUpIcon className="size-3" aria-hidden="true" />
-              </button>
-              <button
+              </PlainButton>
+              <PlainButton
                 type="button"
                 aria-label="Move module later"
                 disabled={!canMoveDown}
@@ -95,9 +96,9 @@ export function ModuleCard({
                 className="inline-flex size-5 items-center justify-center rounded-[2px] border border-te-ink bg-paper text-te-ink hover:bg-white disabled:opacity-35"
               >
                 <ArrowDownIcon className="size-3" aria-hidden="true" />
-              </button>
+              </PlainButton>
               {([1, 2, 3] as const).map((cols) => (
-                <button
+                <PlainButton
                   key={cols}
                   type="button"
                   aria-label={`Set width to ${cols} of 3 columns`}
@@ -109,9 +110,9 @@ export function ModuleCard({
                   )}
                 >
                   {cols}
-                </button>
+                </PlainButton>
               ))}
-              <button
+              <PlainButton
                 type="button"
                 aria-label={collapsed ? "Expand module" : "Collapse module"}
                 aria-pressed={collapsed}
@@ -123,19 +124,19 @@ export function ModuleCard({
                 ) : (
                   <ChevronDownIcon className="size-3" aria-hidden="true" />
                 )}
-              </button>
-              <button
+              </PlainButton>
+              <PlainButton
                 type="button"
                 aria-label={`Hide ${title}`}
                 onClick={() => onHide?.()}
                 className="inline-flex size-5 items-center justify-center rounded-[2px] border border-te-ink bg-paper text-te-ink hover:bg-te-red hover:text-paper"
               >
                 <EyeOffIcon className="size-3" aria-hidden="true" />
-              </button>
+              </PlainButton>
             </fieldset>
           ) : (
             onToggleCollapse && (
-              <button
+              <PlainButton
                 type="button"
                 aria-label={collapsed ? `Expand ${title}` : `Collapse ${title}`}
                 aria-expanded={!collapsed}
@@ -147,7 +148,7 @@ export function ModuleCard({
                 ) : (
                   <ChevronDownIcon className="size-3.5" aria-hidden="true" />
                 )}
-              </button>
+              </PlainButton>
             )
           )}
         </div>

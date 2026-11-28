@@ -1,7 +1,9 @@
 import { CableIcon, CheckIcon, ChevronDownIcon, RefreshCwIcon, UnplugIcon } from "lucide-react";
+import { HoverTip } from "@/components/ui/hover-tip";
 import {
   Menu,
   MenuContent,
+  MenuGroup,
   MenuGroupLabel,
   MenuItem,
   MenuSeparator,
@@ -33,40 +35,44 @@ export function ConnectionMenu() {
 
   return (
     <Menu>
-      <MenuTrigger aria-label={`Hardware connection: ${label}`}>
-        <span
-          className={`inline-block size-2 rounded-full border border-te-ink ${dotClass}`}
-          aria-hidden="true"
-        />
-        <span className="max-w-[130px] truncate font-mono text-[11px]">{label}</span>
-        <ChevronDownIcon className="size-3.5 text-te-muted" aria-hidden="true" />
-      </MenuTrigger>
+      <HoverTip id="connection" align="end">
+        <MenuTrigger aria-label={`Hardware connection: ${label}`}>
+          <span
+            className={`inline-block size-2 rounded-full border border-te-ink ${dotClass}`}
+            aria-hidden="true"
+          />
+          <span className="max-w-[130px] truncate font-mono text-[11px]">{label}</span>
+          <ChevronDownIcon className="size-3.5 text-te-muted" aria-hidden="true" />
+        </MenuTrigger>
+      </HoverTip>
 
       <MenuContent align="end">
-        <MenuGroupLabel>{messages.connection.portsGroup}</MenuGroupLabel>
-        {ports.length === 0 ? (
-          <MenuItem disabled>{messages.connection.noPorts}</MenuItem>
-        ) : (
-          ports.map((port) => {
-            const isCurrent = connected && connection?.port === port;
-            return (
-              <MenuItem
-                key={port}
-                onSelect={() => {
-                  void connectPort(port);
-                }}
-              >
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <CableIcon className="size-3.5 shrink-0 text-te-muted" aria-hidden="true" />
-                  <span className="truncate">{port}</span>
-                </span>
-                {isCurrent ? (
-                  <CheckIcon className="size-3.5 shrink-0 text-te-orange" aria-hidden="true" />
-                ) : null}
-              </MenuItem>
-            );
-          })
-        )}
+        <MenuGroup>
+          <MenuGroupLabel>{messages.connection.portsGroup}</MenuGroupLabel>
+          {ports.length === 0 ? (
+            <MenuItem disabled>{messages.connection.noPorts}</MenuItem>
+          ) : (
+            ports.map((port) => {
+              const isCurrent = connected && connection?.port === port;
+              return (
+                <MenuItem
+                  key={port}
+                  onSelect={() => {
+                    void connectPort(port);
+                  }}
+                >
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <CableIcon className="size-3.5 shrink-0 text-te-muted" aria-hidden="true" />
+                    <span className="truncate">{port}</span>
+                  </span>
+                  {isCurrent ? (
+                    <CheckIcon className="size-3.5 shrink-0 text-te-orange" aria-hidden="true" />
+                  ) : null}
+                </MenuItem>
+              );
+            })
+          )}
+        </MenuGroup>
 
         <MenuSeparator />
         <MenuItem

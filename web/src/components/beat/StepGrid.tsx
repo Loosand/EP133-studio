@@ -1,7 +1,10 @@
+import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import { ArrowDownIcon, ArrowUpIcon, HelpCircleIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Input } from "@/components/ui/input";
 import type { PatternTarget } from "@/api/types";
-import { Button } from "@/components/ui/button";
+import { Button, PlainButton } from "@/components/ui/button";
+import { SelectField } from "@/components/ui/select";
 import { studioToaster } from "@/components/ui/toast";
 import { noteToPad } from "@/domain/device";
 import {
@@ -96,28 +99,9 @@ export function StepGrid() {
   const [trackChoice, setTrackChoice] = useState<string>("kick");
 
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const velMenuRef = useRef<HTMLDivElement>(null);
   const columnRefs = useRef<Record<number, HTMLElement[]>>({});
   const activeStepRef = useRef<number | null>(null);
   const paintingRef = useRef<PaintSession | null>(null);
-
-  useEffect(() => {
-    if (!velMenuOpen) return;
-    const onPointerDown = (ev: PointerEvent) => {
-      if (velMenuRef.current && !velMenuRef.current.contains(ev.target as Node)) {
-        setVelMenuOpen(false);
-      }
-    };
-    const onKeyDown = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") setVelMenuOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [velMenuOpen]);
 
   const trackOptions = useMemo(() => {
     const aliasNames = Object.keys(aliases ?? {}).sort();
@@ -298,7 +282,7 @@ export function StepGrid() {
           {CORE_BRUSHES.map((b) => {
             const loc = messages.beat.brushes[b.symbol];
             return (
-              <button
+              <PlainButton
                 key={b.symbol}
                 type="button"
                 title={loc?.title ?? b.title}
@@ -309,16 +293,13 @@ export function StepGrid() {
                 }`}
               >
                 {loc?.label ?? b.label}
-              </button>
+              </PlainButton>
             );
           })}
 
-          <div ref={velMenuRef} className="relative">
-            <button
-              type="button"
-              aria-expanded={velMenuOpen}
+          <Popover open={velMenuOpen} onOpenChange={setVelMenuOpen}>
+            <PopoverTrigger
               title="Velocity levels 1–9"
-              onClick={() => setVelMenuOpen((v) => !v)}
               className={`rounded-[3px] border border-te-ink px-2 py-0.5 font-mono text-xs shadow-te-key cursor-pointer ${
                 isVelocityBrush ? "bg-te-ink text-paper" : "bg-paper text-te-ink hover:bg-white"
               }`}
@@ -326,11 +307,16 @@ export function StepGrid() {
               {isVelocityBrush
                 ? `${messages.beat.velocityMenuLabel} ${brush}`
                 : `${messages.beat.velocityMenuLabel} ▾`}
-            </button>
-            {velMenuOpen ? (
-              <div className="absolute left-0 top-full z-30 mt-1 grid w-[124px] grid-cols-3 gap-1 rounded-[3px] border-[1.5px] border-te-ink bg-paper p-1.5 shadow-te">
+            </PopoverTrigger>
+            <PopoverContent
+              aria-label="Velocity levels 1–9"
+              align="start"
+              sideOffset={4}
+              className="z-30 w-[124px] max-h-[var(--available-height,100dvh)] overflow-y-auto rounded-[3px] border-[1.5px] border-te-ink bg-paper p-1.5 shadow-te"
+            >
+              <div className="grid grid-cols-3 gap-1">
                 {VELOCITY_BRUSHES.map((lvl) => (
-                  <button
+                  <PlainButton
                     key={lvl}
                     type="button"
                     aria-pressed={brush === lvl}
@@ -346,11 +332,11 @@ export function StepGrid() {
                     }`}
                   >
                     {lvl}
-                  </button>
+                  </PlainButton>
                 ))}
               </div>
-            ) : null}
-          </div>
+            </PopoverContent>
+          </Popover>
         </fieldset>
 
         <Button
@@ -455,7 +441,7 @@ export function StepGrid() {
                 >
                   <div className="step-grid-row group">
                     <div className="flex min-w-0 items-center gap-1.5">
-                      <button
+                      <PlainButton
                         type="button"
                         title="Click to audition, double-click to rename"
                         onClick={() => void auditionTrack(trackIdx)}
@@ -463,12 +449,12 @@ export function StepGrid() {
                         className="max-w-[74px] truncate text-left font-mono text-xs font-semibold text-te-ink hover:text-te-orange cursor-pointer"
                       >
                         {track.name}
-                      </button>
+                      </PlainButton>
                       <span className="truncate font-num text-[10px] text-te-muted">
                         {describeTarget(track.target)}
                       </span>
                       <div className="ml-auto hidden items-center gap-0.5 group-hover:flex group-focus-within:flex">
-                        <button
+                        <PlainButton
                           type="button"
                           aria-label={`Move ${track.name} up`}
                           disabled={trackIdx === 0}
@@ -484,8 +470,8 @@ export function StepGrid() {
                           className="rounded-[2px] p-0.5 text-te-muted hover:text-te-ink disabled:opacity-30"
                         >
                           <ArrowUpIcon className="size-3" aria-hidden="true" />
-                        </button>
-                        <button
+                        </PlainButton>
+                        <PlainButton
                           type="button"
                           aria-label={`Move ${track.name} down`}
                           disabled={trackIdx === model.tracks.length - 1}
@@ -501,8 +487,8 @@ export function StepGrid() {
                           className="rounded-[2px] p-0.5 text-te-muted hover:text-te-ink disabled:opacity-30"
                         >
                           <ArrowDownIcon className="size-3" aria-hidden="true" />
-                        </button>
-                        <button
+                        </PlainButton>
+                        <PlainButton
                           type="button"
                           aria-label={`Remove ${track.name}`}
                           onClick={() =>
@@ -513,7 +499,7 @@ export function StepGrid() {
                           className="rounded-[2px] p-0.5 text-te-muted hover:text-te-red"
                         >
                           <Trash2Icon className="size-3" aria-hidden="true" />
-                        </button>
+                        </PlainButton>
                       </div>
                     </div>
 
@@ -571,7 +557,7 @@ export function StepGrid() {
                       <span className="pr-1.5 text-right font-num text-[10px] uppercase tracking-[0.06em] text-te-muted">
                         {messages.beat.notesLabel}
                       </span>
-                      <input
+                      <Input
                         type="text"
                         defaultValue={track.notes}
                         key={`${rowKey}-${track.notes}`}
@@ -603,43 +589,28 @@ export function StepGrid() {
 
       <div className="flex flex-wrap items-center gap-2 pt-1">
         <label
+          id="add-track-label"
           htmlFor="add-track-select"
           className="font-mono text-[10px] font-semibold uppercase text-te-muted"
         >
           {messages.beat.addTrack}
         </label>
-        <select
+        <SelectField
           id="add-track-select"
+          aria-labelledby="add-track-label"
           value={trackChoice}
-          onChange={(ev) => setTrackChoice(ev.target.value)}
+          onValueChange={setTrackChoice}
           className="max-w-[220px] rounded-[3px] border-[1.5px] border-te-ink bg-white px-2 py-1 font-mono text-xs text-te-ink"
-        >
-          {trackOptions.aliasNames.length > 0 ? (
-            <optgroup label={messages.beat.groupKitNames}>
-              {trackOptions.aliasNames.map((val) => (
-                <option key={val} value={val}>
-                  {val}
-                </option>
-              ))}
-            </optgroup>
-          ) : null}
-          {trackOptions.padNames.length > 0 ? (
-            <optgroup label={messages.beat.groupPads}>
-              {trackOptions.padNames.map((val) => (
-                <option key={val} value={val}>
-                  {val}
-                </option>
-              ))}
-            </optgroup>
-          ) : null}
-          <optgroup label={messages.beat.groupChannels}>
-            {trackOptions.channels.map((val) => (
-              <option key={val} value={val}>
-                {val}
-              </option>
-            ))}
-          </optgroup>
-        </select>
+          items={[
+            { label: messages.beat.groupKitNames, values: trackOptions.aliasNames },
+            { label: messages.beat.groupPads, values: trackOptions.padNames },
+            { label: messages.beat.groupChannels, values: trackOptions.channels },
+          ].filter(({ values }) => values.length > 0).map(({ label, values }) => ({
+            type: "group",
+            label,
+            items: values.map((value) => ({ value, label: value })),
+          }))}
+        />
 
         <Button
           size="sm"
