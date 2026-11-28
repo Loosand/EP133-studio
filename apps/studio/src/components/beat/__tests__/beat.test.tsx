@@ -212,7 +212,18 @@ describe("M2 beat view components", () => {
   it("shows a confirmed empty device pad and restores aliases in the browser simulator", () => {
     usePadsStore.setState({
       project: 6,
-      pads: { "A.": { pad: "A.", sound: null, channel: null, mode: null, level: null, attack: null, release: null, pan: null } },
+      pads: {
+        "A.": {
+          pad: "A.",
+          sound: null,
+          channel: null,
+          mode: null,
+          level: null,
+          attack: null,
+          release: null,
+          pan: null,
+        },
+      },
     });
     render(<Ep133Unit />);
 
@@ -221,7 +232,11 @@ describe("M2 beat view components", () => {
 
     const server = useStudioStore.getState().server;
     if (!server) throw new Error("Missing server fixture");
-    act(() => useStudioStore.setState({ server: { ...server, connection: { ...server.connection, simulated: true } } }));
+    act(() =>
+      useStudioStore.setState({
+        server: { ...server, connection: { ...server.connection, simulated: true } },
+      }),
+    );
 
     expect(screen.getByRole("button", { name: /Pad A\./i })).toHaveAttribute("title", "A. · note 36 · kick");
     expect(screen.getByText("Workbench pad aliases")).toBeInTheDocument();

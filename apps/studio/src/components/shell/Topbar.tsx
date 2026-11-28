@@ -1,3 +1,4 @@
+import { BrandMark } from "@ep133/ui/brand-logo";
 import { Button } from "@ep133/ui/button";
 import { Menu, MenuContent, MenuGroup, MenuGroupLabel, MenuItem, MenuTrigger } from "@ep133/ui/menu";
 import { TabsIndicator, TabsList, TabsTab } from "@ep133/ui/tabs";
@@ -62,9 +63,7 @@ export function Topbar() {
       <div className="flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1.5 px-2 py-1.5">
         <div className="flex flex-wrap items-center gap-1.5">
           <div className="flex items-center gap-1.5 select-none">
-            <span className="inline-flex size-6 items-center justify-center rounded-[3px] border-[1.5px] border-te-ink bg-te-orange font-mono text-[11px] font-black text-te-ink shadow-te-key">
-              EP
-            </span>
+            <BrandMark size={26} />
             <div className="hidden 2xl:block leading-tight">
               <div className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-te-ink">
                 K.O. II

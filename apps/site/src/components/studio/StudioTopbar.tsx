@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { BrandMark, BrandWordmark } from "@ep133/ui/brand-logo";
 import { Button } from "@ep133/ui/button";
 import { Input } from "@ep133/ui/input";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ep133/ui/menu";
@@ -123,10 +124,13 @@ export function StudioTopbar({
     <header className="sticky top-0 z-30 flex min-h-[52px] flex-wrap items-center justify-between gap-2.5 border-b border-te-ink/14 bg-[#f5f4f0] px-3.5 py-1.5">
       {/* Left Cluster: Brand + Drawer & Hardware Toggles */}
       <div className="flex flex-wrap items-center gap-2">
-        <Link href="/" className="mr-1 flex items-center gap-2 no-underline" title="Back to Landing Page">
-          <span className="inline-flex size-7 items-center justify-center rounded-[6px] border border-te-ink/20 bg-te-orange font-mono text-[11px] font-black text-te-ink shadow-[0_1.5px_0_rgba(35,31,32,0.22)]">
-            EP
-          </span>
+        <Link
+          href="/"
+          className="group mr-1 flex items-center gap-2.5 no-underline"
+          title="Back to Landing Page"
+        >
+          <BrandMark size={26} className="transition-opacity group-hover:opacity-85" />
+          <BrandWordmark height={14} className="hidden 2xl:inline-block" />
         </Link>
 
         <Toggle

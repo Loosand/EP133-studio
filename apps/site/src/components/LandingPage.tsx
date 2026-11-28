@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { HeroEp133Unit } from "@/components/HeroEp133Unit";
 import { InteractiveWorkbench, type WorkbenchTabId } from "@/components/InteractiveWorkbench";
+import { BrandWordmark } from "@ep133/ui/brand-logo";
 import { Button, buttonVariants } from "@ep133/ui/button";
 import { Panel } from "@ep133/ui/surface";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ep133/ui/tabs";
@@ -99,19 +100,9 @@ export function LandingPage() {
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }
             }}
-            className="group flex items-center gap-2.5 no-underline"
+            className="group flex items-center no-underline"
           >
-            <span className="inline-flex size-7 items-center justify-center rounded-[5px] border border-te-ink/22 bg-te-orange font-mono text-xs font-black text-te-ink shadow-[0_1.5px_0_rgba(35,31,32,0.24)] transition-transform group-hover:-translate-y-[1px]">
-              EP
-            </span>
-            <div className="leading-tight">
-              <span className="block font-mono text-xs font-bold uppercase tracking-[0.09em] text-te-ink">
-                EP-133 STUDIO
-              </span>
-              <span className="block font-mono text-[9px] uppercase tracking-[0.11em] text-te-muted">
-                ANY AGENT × K.O. II
-              </span>
-            </div>
+            <BrandWordmark height={20} className="transition-opacity group-hover:opacity-75" />
           </Link>
 
           <nav className="hidden items-center gap-1 font-mono text-xs font-semibold text-te-ink-2 md:flex">
@@ -464,12 +455,15 @@ export function LandingPage() {
       </main>
 
       <footer className="border-t border-te-ink/12 bg-te-chassis/85 py-7">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 text-xs text-te-ink-2 sm:px-6 md:flex-row md:items-center md:justify-between">
-          <div className="max-w-xl">
-            <strong className="font-mono text-te-ink">EP-133 STUDIO</strong> — {copy.footer.tagline}
-            <p className="mt-1 text-[11px] text-te-muted">{copy.footer.trademark}</p>
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 text-xs text-te-ink-2 sm:px-6 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0 max-w-xl space-y-1.5">
+            <div>
+              <BrandWordmark height={15} />
+            </div>
+            <p className="text-xs leading-relaxed text-te-ink-2">{copy.footer.tagline}</p>
+            <p className="text-[11px] text-te-muted">{copy.footer.trademark}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 shrink-0 font-mono text-[11px] text-te-ink">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-[11px] text-te-ink lg:justify-end lg:pt-0.5">
             <Link href="/studio" className="hover:text-te-orange transition-colors">
               /studio
             </Link>

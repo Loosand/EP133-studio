@@ -166,6 +166,8 @@ export function Ep133Unit() {
   padLabelsRef.current = padLabels;
 
   useEffect(() => {
+    void hardware;
+    void livePads;
     screenRef.current?.setStatusText("");
   }, [hardware, livePads]);
   const flashTimerRef = useRef<number | null>(null);
@@ -314,7 +316,7 @@ export function Ep133Unit() {
       refreshPadClasses(groupRef.current);
       if (midi >= 0) {
         levelsRef.current[groupRef.current] = Math.max(levelsRef.current[groupRef.current], 0.85);
-      const alias = padLabelsRef.current[fullLabel];
+        const alias = padLabelsRef.current[fullLabel];
         screenRef.current?.setStatusText(
           `${fullLabel}${alias ? ` ${alias}` : ""} · ${noteName(midi)} (${midi})`,
         );

@@ -314,7 +314,9 @@ describe("M4 stores (pads, packs, designer)", () => {
 
   it("discards an older hardware read after an active project change", async () => {
     let finishOldRead!: (response: Response) => void;
-    const oldResult = new Promise<Response>((resolve) => { finishOldRead = resolve; });
+    const oldResult = new Promise<Response>((resolve) => {
+      finishOldRead = resolve;
+    });
     const response = (project: number, sound: number | null) =>
       Response.json({ ok: true, result: { project, pads: [{ pad: "A2", sound }] } });
     vi.stubGlobal("fetch", vi.fn().mockReturnValueOnce(oldResult).mockResolvedValueOnce(response(6, null)));

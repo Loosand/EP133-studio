@@ -1,4 +1,12 @@
 export { cn } from "./cn";
+export {
+  BrandLockup,
+  BrandMark,
+  BrandWordmark,
+  type BrandLockupProps,
+  type BrandMarkProps,
+  type BrandWordmarkProps,
+} from "./brand-logo";
 export { Button, PlainButton, buttonVariants, type ButtonProps } from "./button";
 export { Checkbox, type CheckboxProps } from "./checkbox";
 export { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "./collapsible";

@@ -49,14 +49,22 @@ export function PadBankSnapshotPanel() {
             {hardware ? messages.device.padSnapshot : messages.device.padAliases}
             {hardware && project !== null ? ` · P${project}` : ""}
           </span>
-          <Button type="button" size="sm" variant="outline" disabled={loading || !hardware} onClick={() => void loadMap()}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={loading || !hardware}
+            onClick={() => void loadMap()}
+          >
             {loading ? messages.device.reading : messages.device.readEp133}
           </Button>
         </div>
       </div>
 
       {hardware && statusError ? (
-        <p role="status" className="font-mono text-[10px] text-te-red">{messages.device.padReadFailed}</p>
+        <p role="status" className="font-mono text-[10px] text-te-red">
+          {messages.device.padReadFailed}
+        </p>
       ) : null}
 
       <section className="grid grid-cols-3 gap-1.5" aria-label={`Snapshot group ${group}`}>

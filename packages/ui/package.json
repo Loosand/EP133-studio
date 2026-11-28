@@ -9,6 +9,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./tokens.css": "./src/tokens.css",
+    "./brand-logo": "./src/brand-logo.tsx",
     "./cn": "./src/cn.ts",
     "./button": "./src/button.tsx",
     "./checkbox": "./src/checkbox.tsx",

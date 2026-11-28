@@ -49,7 +49,13 @@ describe("M5 device view components", () => {
           status: 200,
           json: async () => ({
             ok: true,
-            result: { project: 6, pads: [{ pad: "A.", sound: null }, { pad: "A1", sound: 618 }] },
+            result: {
+              project: 6,
+              pads: [
+                { pad: "A.", sound: null },
+                { pad: "A1", sound: 618 },
+              ],
+            },
           }),
         };
       }
