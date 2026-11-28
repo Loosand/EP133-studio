@@ -1,0 +1,66 @@
+{
+  "patterns": [
+    {
+      "id": "swing-triplets-and-repeated-track",
+      "text": "@grid 1/8t\n@swing 65\n@map low = ch2\nA.: x..\nlow: .x-.X.\nlow notes: C1+Eb1 G1",
+      "aliases": {},
+      "summary": {"bpm": 120, "swing": 65, "grid": "1/8t", "steps": 6, "beats": "2", "warnings": []},
+      "events": [
+        ["0", "note_on", 36, 100, null],
+        ["13/30", "note_off", 36, 0, null],
+        ["13/30", "note_on", 24, 100, 2],
+        ["13/30", "note_on", 27, 100, 2],
+        ["11/10", "note_off", 24, 0, 2],
+        ["11/10", "note_off", 27, 0, 2],
+        ["11/10", "note_on", 36, 100, null],
+        ["4/3", "note_off", 36, 0, null],
+        ["4/3", "note_on", 31, 127, 2],
+        ["53/30", "note_off", 31, 0, 2]
+      ]
+    },
+    {
+      "id": "hold-across-track-lines-and-custom-aliases",
+      "text": "@bpm 90\nclave: X-\nclave: -o\nhat: x.",
+      "aliases": {"clave": "B1", "hat": "A2"},
+      "summary": {"bpm": 90, "swing": 50, "grid": "1/16", "steps": 4, "beats": "1", "warnings": []},
+      "events": [
+        ["0", "note_on", 40, 100, null],
+        ["0", "note_on", 51, 127, null],
+        ["1/4", "note_off", 40, 0, null],
+        ["1/2", "note_on", 40, 100, null],
+        ["3/4", "note_off", 40, 0, null],
+        ["3/4", "note_off", 51, 0, null],
+        ["3/4", "note_on", 51, 50, null],
+        ["1", "note_off", 51, 0, null]
+      ]
+    },
+    {
+      "id": "unicode-diagnostic-uses-character-columns",
+      "text": "A.: x💥0.",
+      "aliases": {},
+      "issues": [
+        {"line": 1, "column": 6, "message": "unknown step '💥'. Steps are x X o 1-9 (hits), . (rest), - (hold); spaces and | are ignored"},
+        {"line": 1, "column": 7, "message": "'0' is not a step; use '.' for a rest or 1-9 for a level"}
+      ]
+    }
+  ],
+  "arrangements": [
+    {
+      "id": "layering-and-repeats",
+      "text": "intro x2, Verse + bass ×3\nfill # coda",
+      "sections": [
+        {"names": ["intro"], "repeat": 2},
+        {"names": ["Verse", "bass"], "repeat": 3},
+        {"names": ["fill"], "repeat": 1}
+      ]
+    },
+    {
+      "id": "multiple-arrangement-errors",
+      "text": "verse x0, a++b",
+      "issues": [
+        {"line": 1, "column": null, "message": "repeat count in 'verse x0' must be 1-999"},
+        {"line": 1, "column": null, "message": "can't read section 'a++b'. Write 'name', 'name x4' or 'a+b x2'"}
+      ]
+    }
+  ]
+}

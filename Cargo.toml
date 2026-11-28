@@ -1,0 +1,3 @@
+[workspace]
+members = ["crates/koii-notation", "crates/koii-studio"]
+resolver = "2"

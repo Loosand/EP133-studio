@@ -1,0 +1,274 @@
+"""Replay the public backend contract against Python or KOII_MIGRATION_SERVER."""
+
+import asyncio
+import io
+import json
+import os
+import re
+import shlex
+import socket
+import sys
+from contextlib import asynccontextmanager
+from datetime import timedelta
+from pathlib import Path
+from urllib.parse import quote
+from xml.etree import ElementTree
+
+import anyio
+import httpx
+import mido
+import pytest
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+
+PYTHON_SERVER = (sys.executable, str(Path(__file__).resolve().parents[1] / "koii_studio_server.py"))
+COMMAND_HEADERS = {"X-Koii-Studio": "1"}
+TOOL_NAMES = set("""
+    audition backup_device cancel_backup change_sound_settings check_pattern chop_source
+    connect delete delete_upload design_sound disconnect export_midi export_musicxml get_pads
+    install_pack kit_status list_designs list_device_sounds list_factory_sounds list_library
+    list_midi_ports list_packs make_kit morph_sounds open_project open_visualiser pack_status
+    play play_sample remove_alias remove_pack save_design save_pattern save_song set_alias
+    set_pad show show_kit sound_design_schema sound_presets status stop undo_pad_change
+    upload_design upload_sample vary_sound
+""".split())
+PROMPT_NAMES = {"design_a_sound", "device_guide", "make_a_beat", "notation_guide", "sound_design_guide"}
+
+PATTERN = "@bpm 120\n@swing 60\n@map bass = ch2\nkick: X..o\nbass: .x-.\nbass notes: C1+Eb1"
+INVALID_PATTERN = "kick: x.v.\nhat: x0.."
+ISSUES = [
+    {"line": 1, "column": 9, "message": "unknown step 'v'. Steps are x X o 1-9 (hits), . (rest), - (hold); "
+                                         "spaces and | are ignored"},
+    {"line": 2, "column": 7, "message": "'0' is not a step; use '.' for a rest or 1-9 for a level"},
+]
+NOTATION_ERROR = "\n".join(f"line {i['line']}, col {i['column']}: {i['message']}" for i in ISSUES)
+
+
+async def tool_text(session, name, arguments=None):
+    result = await session.call_tool(name, arguments)
+    assert not result.isError, result.content
+    assert len(result.content) == 1 and result.content[0].type == "text"
+    return result.content[0].text
+
+
+@asynccontextmanager
+async def backend(home, *, reference=False):
+    configured = os.environ.get("KOII_MIGRATION_SERVER")
+    argv = PYTHON_SERVER if reference or configured is None else shlex.split(configured)
+    assert argv, "KOII_MIGRATION_SERVER must contain an executable command"
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
+    parameters = StdioServerParameters(command=argv[0], args=list(argv[1:]), env={
+        "HOME": str(home),
+        "KOII_STUDIO_HOME": str(home),
+        "KOII_STUDIO_WEB_PORT": str(port),
+        "KOII_STUDIO_WEB": "on",
+    })
+    # Process startup can contend with other builds. Startup performance is measured separately.
+    with anyio.fail_after(90):
+        async with stdio_client(parameters) as (read, write):
+            async with ClientSession(read, write, read_timeout_seconds=timedelta(seconds=30)) as session:
+                initialized = await session.initialize()
+                assert initialized.serverInfo.name == "koii-studio"
+                status = await tool_text(session, "status")
+                visualiser = re.search(r"^visualiser: (http://127\.0\.0\.1:\d+/)$", status, re.MULTILINE)
+                assert visualiser, f"the MCP process did not start the loopback visualiser: {status!r}"
+                async with httpx.AsyncClient(base_url=visualiser.group(1), timeout=10, trust_env=False) as http:
+                    yield session, http
+
+
+def http_result(response):
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"].split(";")[0] == "application/json"
+    assert response.headers["cache-control"] == "no-store"
+    payload = response.json()
+    assert payload["ok"] is True and set(payload) == {"ok", "result"}
+    return payload["result"]
+
+
+async def command(http, endpoint, **body):
+    return http_result(await http.post(f"/api/{endpoint}", json=body, headers=COMMAND_HEADERS))
+
+
+async def catalog(list_page, key):
+    page = await list_page()
+    items = list(getattr(page, key))
+    while page.nextCursor is not None:
+        page = await list_page(cursor=page.nextCursor)
+        items.extend(getattr(page, key))
+    return {entry.name: entry for entry in items}
+
+
+def test_mcp_catalog_and_notation(tmp_path):
+    async def scenario():
+        async with backend(tmp_path) as (mcp, http):
+            tools = await catalog(mcp.list_tools, "tools")
+            assert set(tools) == TOOL_NAMES
+            assert set(await catalog(mcp.list_prompts, "prompts")) == PROMPT_NAMES
+            check = tools["check_pattern"].inputSchema
+            assert check["required"] == ["text"] and set(check["properties"]) == {"text"}
+            assert check["properties"]["text"]["type"] == "string"
+            play = tools["play"].inputSchema
+            assert play["required"] == ["what"]
+            assert set(play["properties"]) == {"what", "repeat", "loop", "bpm"}
+            assert play["properties"]["repeat"]["default"] == 1
+            assert play["properties"]["loop"]["default"] is False
+            assert await tool_text(mcp, "open_visualiser", {"open_browser": False}) == f"visualiser at {http.base_url}"
+            prompt = await mcp.get_prompt("make_a_beat", {"style": "swing", "bpm": "96"})
+            assert "a swing beat at around 96 BPM" in prompt.messages[0].content.text
+            assert await tool_text(mcp, "check_pattern", {"text": PATTERN}) == (
+                "OK\n4 steps of 1/16 (1 beats) · 120 BPM · swing 60%\n"
+                "  kick  A. (36)    X..o\n  bass  ch2        .x-.   C1+Eb1"
+            )
+            result = await mcp.call_tool("check_pattern", {"text": INVALID_PATTERN})
+            assert result.isError and NOTATION_ERROR in result.content[0].text
+            missing = await mcp.call_tool("check_pattern", {})
+            assert missing.isError and "text" in missing.content[0].text
+
+    asyncio.run(scenario())
+
+
+def test_http_notation_and_exports(tmp_path):
+    async def scenario():
+        async with backend(tmp_path) as (_, http):
+            page = await http.get("/")
+            assert page.status_code == 200 and page.headers["content-type"].startswith("text/html")
+            assert "<title>koii studio</title>" in page.text
+            parsed = await command(http, "check", text=PATTERN)
+            assert {key: value for key, value in parsed.items() if key not in {"tracks", "score"}} == {
+                "bpm": 120, "swing": 60, "grid": "1/16", "steps_per_beat": 4, "step_beats": 0.25,
+                "length": 4, "beats": 1, "maps": {"bass": "ch2"}, "warnings": [], "source": PATTERN,
+            }
+            assert parsed["tracks"] == [
+                {"name": "kick", "target": {"kind": "pad", "label": "A.", "note": 36, "channel": None},
+                 "symbols": list("X..o"), "notes": [], "midi_notes": [], "line": 4},
+                {"name": "bass", "target": {"kind": "channel", "label": "ch2", "note": None, "channel": 2},
+                 "symbols": list(".x-."), "notes": ["C1+Eb1"], "midi_notes": [[24, 27]], "line": 5},
+            ]
+            drums, bass = parsed["score"]["staves"]
+            assert (drums["kind"], bass["kind"]) == ("drums", "pitched")
+            hit = next(item for item in bass["bars"][0] if not item["rest"])
+            assert (hit["start"], hit["length"], [head["midi"] for head in hit["heads"]]) == (0.25, 0.5, [24, 27])
+
+            invalid = await http.post("/api/check", json={"text": INVALID_PATTERN}, headers=COMMAND_HEADERS)
+            assert invalid.status_code == 400
+            assert invalid.json() == {"ok": False, "error": NOTATION_ERROR, "issues": ISSUES}
+            assert (await http.post("/api/stop", json={})).status_code == 403
+            assert (await http.get("/api/state", headers={"Host": "nonlocal.invalid"})).status_code == 403
+            assert (await http.post("/api/no_such_command", headers=COMMAND_HEADERS)).status_code == 404
+
+            midi = await http.get(f"/api/midi?what={quote(PATTERN)}")
+            assert midi.status_code == 200 and midi.headers["content-type"] == "audio/midi"
+            assert midi.headers["content-disposition"] == 'attachment; filename="pattern.mid"'
+            smf = mido.MidiFile(file=io.BytesIO(midi.content))
+            assert smf.ticks_per_beat == 480 and len(smf.tracks) == 1
+            track = smf.tracks[0]
+            assert [message.type for message in track if message.is_meta] == ["track_name", "set_tempo", "end_of_track"]
+            assert (track[0].name, track[1].tempo, track[1].time) == ("koii studio", 500000, 0)
+            tick = 0
+            events = []
+            for message in track:
+                tick += message.time
+                if not message.is_meta:
+                    events.append((tick, message.type, message.channel, message.note, message.velocity))
+            assert tick == 480
+            assert events == [
+                (0, "note_on", 0, 36, 127), (144, "note_off", 0, 36, 0),
+                (144, "note_on", 1, 24, 100), (144, "note_on", 1, 27, 100),
+                (384, "note_off", 1, 24, 0), (384, "note_off", 1, 27, 0),
+                (384, "note_on", 0, 36, 50), (480, "note_off", 0, 36, 0),
+            ]
+
+            xml = await http.get(f"/api/musicxml?what={quote(PATTERN)}")
+            assert xml.status_code == 200 and xml.headers["content-type"] == "application/vnd.recordare.musicxml+xml"
+            assert xml.headers["content-disposition"] == 'attachment; filename="pattern.musicxml"'
+            score = ElementTree.fromstring(xml.content)
+            assert score.tag == "score-partwise"
+            assert [part.text for part in score.findall("./part-list/score-part/part-name")] == ["drums", "bass"]
+            drum_part, bass_part = score.findall("./part")
+            assert len(drum_part.findall("./measure/note/unpitched")) == 2
+            measure = bass_part.find("./measure")
+            divisions = int(measure.findtext("./attributes/divisions"))
+            pitched = [note for note in measure.findall("./note") if note.find("./pitch") is not None]
+            assert [(note.findtext("./pitch/step"), note.findtext("./pitch/alter", "0"),
+                     note.findtext("./pitch/octave"), note.find("./chord") is not None,
+                     int(note.findtext("./duration")) / divisions) for note in pitched] == [
+                         ("C", "0", "1", False, 0.5), ("E", "-1", "1", True, 0.5),
+                     ]
+
+    asyncio.run(scenario())
+
+
+def test_mcp_and_http_share_state_and_sse(tmp_path):
+    async def scenario():
+        async with backend(tmp_path) as (mcp, http):
+            async with http.stream("GET", "/api/events") as stream:
+                assert stream.status_code == 200 and stream.headers["content-type"].split(";")[0] == "text/event-stream"
+                assert stream.headers["cache-control"] == "no-store"
+                lines = stream.aiter_lines()
+                assert await lines.__anext__() == "retry: 1000"
+                assert await lines.__anext__() == ""
+                await tool_text(mcp, "connect", {"port": "simulator", "channel": 5})
+                state = http_result(await http.get("/api/state"))
+                assert state["connection"] == {"connected": True, "port": "Browser simulator", "channel": 5,
+                                               "simulated": True, "listening": False}
+                await command(http, "play", what="@bpm 300\nkick: x.x.")
+
+                events = []
+                async for line in lines:
+                    if line.startswith("data:"):
+                        event = json.loads(line[5:])
+                        assert isinstance(event["time"], (int, float)) and event["time"] > 0
+                        events.append(event)
+                        if event["type"] == "stopped":
+                            break
+
+            playing = [event for event in events if event["type"] in {"pass", "note", "stopped"}]
+            assert [event["type"] for event in playing] == ["pass", "note", "note", "note", "note", "stopped"]
+            first_pass = playing[0]
+            assert (first_pass["number"], first_pass["duration"], first_pass["loop"]) == (1, 0.2, False)
+            assert first_pass["info"]["order"] == [0]
+            assert [(e["on"], e["note"], e["channel"], e["velocity"]) for e in playing[1:-1]] == [
+                (True, 36, 5, 100), (False, 36, 5, 0), (True, 36, 5, 100), (False, 36, 5, 0),
+            ]
+            assert any(e["type"] == "connection" and e["simulated"] for e in events)
+            assert any(e["type"] == "activity" and (e["source"], e["action"]) == ("claude", "connect") for e in events)
+            state = http_result(await http.get("/api/state"))
+            assert state["pass"] is None
+            assert any((e.get("source"), e.get("action")) == ("browser", "play") for e in state["activity"])
+            assert "channel 5" in await tool_text(mcp, "status")
+
+    asyncio.run(scenario())
+
+
+def test_library_is_readable_by_python_after_candidate_writes(tmp_path):
+    async def scenario():
+        async with backend(tmp_path, reference=True) as (mcp, _):
+            await tool_text(mcp, "save_pattern", {"name": "Verse", "text": PATTERN})
+
+        async with backend(tmp_path) as (mcp, http):
+            state = http_result(await http.get("/api/state"))
+            assert state["library"]["patterns"] == [
+                {"name": "Verse", "text": PATTERN, "bpm": 120, "length": 4, "beats": 1, "tracks": ["kick", "bass"]},
+            ]
+            await command(http, "save_pattern", name="fill", text="@bpm 150\nsnare: xxxx")
+            await tool_text(mcp, "save_song", {"name": "Beat", "arrangement": "verse x2, fill"})
+            assert (await tool_text(mcp, "show", {"name": "FILL"})).startswith("pattern 'fill':")
+            arrangement = await command(http, "arrangement", arrangement="beat")
+            assert arrangement["order"] == [0, 0, 1]
+            assert [(s["label"], s["bpm"], s["beats"]) for s in arrangement["sections"]] == [
+                ("verse", 120, 1), ("fill", 150, 1),
+            ]
+            assert arrangement["seconds"] == pytest.approx(1.4)
+
+        stored = json.loads((tmp_path / "library.json").read_text())
+        assert stored["version"] == 1
+        async with backend(tmp_path, reference=True) as (mcp, http):
+            state = http_result(await http.get("/api/state"))
+            assert state["library"]["songs"] == [{"name": "Beat", "arrangement": "verse x2, fill", "bpm": None}]
+            assert PATTERN in await tool_text(mcp, "show", {"name": "VERSE"})
+            assert "@bpm 150\nsnare: xxxx" in await tool_text(mcp, "show", {"name": "FILL"})
+
+    asyncio.run(scenario())
