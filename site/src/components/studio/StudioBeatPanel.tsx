@@ -341,9 +341,9 @@ export function StudioBeatPanel({
 
       {/* Main Multi-Track Timeline Canvas */}
       <div className="thin-scroll flex-1 min-h-0 overflow-y-auto px-4 py-3.5">
-        <div ref={scrollerRef} className={isPaged ? "" : "step-grid-wrap thin-scroll"}>
+        <div ref={scrollerRef} className="step-grid-wrap thin-scroll">
           <div
-            className={isPaged ? "step-grid studio-paged" : "step-grid"}
+            className={isPaged ? "step-grid studio-paged" : "step-grid studio-all"}
             data-bars={isPaged ? 1 : bars}
             style={{ "--steps": visibleCount } as React.CSSProperties}
           >
@@ -508,7 +508,7 @@ export function StudioBeatPanel({
                           className={cellClasses(sym, i, absStep)}
                           style={vel ? ({ "--v": (vel / 127).toFixed(2) } as React.CSSProperties) : undefined}
                         >
-                          {isPaged && noteLabel && sym !== "o" ? <span>{noteLabel}</span> : null}
+                          {isPaged && noteLabel ? <span>{noteLabel}</span> : null}
                         </button>
                       );
                     })}

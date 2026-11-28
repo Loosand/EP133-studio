@@ -1,7 +1,7 @@
 "use client";
 
 import { PlayIcon, SlidersHorizontalIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { getDemoSynth } from "@/lib/browser-synth";
 import type { Locale } from "@/lib/content";
 import { demoBus, type DemoTrack, velocityFromSymbol } from "@/lib/demo-studio";
@@ -33,7 +33,7 @@ export interface StudioMixerPanelProps {
   onToggleSolo: (trackIdx: number) => void;
 }
 
-export function StudioMixerPanel({
+export const StudioMixerPanel = memo(function StudioMixerPanel({
   locale,
   tracks,
   bpm,
@@ -49,21 +49,15 @@ export function StudioMixerPanel({
   const meterBarRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   useEffect(() => {
-    const offNote = demoBus.onNote((ev) => {
-      if (!ev.on) return;
-      const lvl = Math.min(1, ev.velocity / 127);
-      const key = `${ev.pad}::${ev.label ?? ev.role}`;
-      peaksRef.current[key] = Math.max(peaksRef.current[key] ?? 0, lvl);
-      peaksRef.current[ev.pad] = Math.max(peaksRef.current[ev.pad] ?? 0, lvl);
-    });
-
     let raf = 0;
     let last = performance.now();
+
     const tick = () => {
       const now = performance.now();
       const dt = (now - last) / 1000;
       last = now;
       const decay = dt * 2.8;
+      let anyActive = false;
 
       for (const tr of tracks) {
         const key = `${tr.pad}::${tr.name}`;
@@ -75,14 +69,31 @@ export function StudioMixerPanel({
         if (bar) {
           bar.style.height = `${Math.round(next * 100)}%`;
         }
+        if (next > 0.005) anyActive = true;
       }
-      raf = window.requestAnimationFrame(tick);
+
+      if (anyActive) {
+        raf = window.requestAnimationFrame(tick);
+      } else {
+        raf = 0;
+      }
     };
-    raf = window.requestAnimationFrame(tick);
+
+    const offNote = demoBus.onNote((ev) => {
+      if (!ev.on) return;
+      const lvl = Math.min(1, ev.velocity / 127);
+      const key = `${ev.pad}::${ev.label ?? ev.role}`;
+      peaksRef.current[key] = Math.max(peaksRef.current[key] ?? 0, lvl);
+      peaksRef.current[ev.pad] = Math.max(peaksRef.current[ev.pad] ?? 0, lvl);
+      if (!raf) {
+        last = performance.now();
+        raf = window.requestAnimationFrame(tick);
+      }
+    });
 
     return () => {
       offNote();
-      window.cancelAnimationFrame(raf);
+      if (raf) window.cancelAnimationFrame(raf);
     };
   }, [tracks]);
 
@@ -270,4 +281,4 @@ export function StudioMixerPanel({
       </div>
     </div>
   );
-}
+});

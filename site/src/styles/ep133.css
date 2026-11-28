@@ -936,24 +936,27 @@ button.ko-cap-flat.btn:active {
 }
 
 .step-grid.studio-paged {
-  min-width: 0;
-  width: 100%;
+  min-width: 100%;
+  width: max-content;
   gap: 6px;
 }
 
 .step-grid.studio-paged .step-grid-row {
-  grid-template-columns: 196px minmax(0, 1fr);
-  gap: 10px;
+  grid-template-columns: 196px max-content;
+  gap: 12px;
 }
 
 .step-grid.studio-paged .step-cells {
-  grid-template-columns: repeat(16, minmax(0, 1fr));
-  gap: 4px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
 }
 
 .step-grid.studio-paged .step-cell {
-  height: 38px;
-  border-radius: 4px;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 5px;
   font-family: var(--font-mono);
   font-size: 9.5px;
   font-weight: 700;
@@ -961,12 +964,61 @@ button.ko-cap-flat.btn:active {
 }
 
 .step-grid.studio-paged .step-grid-header .step-cell {
+  width: 36px;
   height: 18px;
+  flex: 0 0 36px;
   font-size: 10px;
 }
 
 .step-grid.studio-paged .step-cell.beat-start {
-  margin-left: 6px;
+  margin-left: 8px;
+}
+
+.step-grid.studio-paged .step-cell.beat-start:first-child {
+  margin-left: 0;
+}
+
+.step-grid.studio-all {
+  min-width: 100%;
+  width: max-content;
+  gap: 5px;
+}
+
+.step-grid.studio-all .step-grid-row {
+  grid-template-columns: 196px max-content;
+  gap: 10px;
+}
+
+.step-grid.studio-all .step-cells {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.step-grid.studio-all .step-cell {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  border-radius: 4px;
+}
+
+.step-grid.studio-all .step-grid-header .step-cell {
+  width: 26px;
+  height: 16px;
+  flex: 0 0 26px;
+}
+
+.step-grid.studio-all .step-cell.beat-start {
+  margin-left: 5px;
+}
+
+.step-grid.studio-all .step-cell.bar-start {
+  margin-left: 10px;
+}
+
+.step-grid.studio-all .step-cell.bar-start:first-child,
+.step-grid.studio-all .step-cell.beat-start:first-child {
+  margin-left: 0;
 }
 
 .step-grid-header .step-cell {
@@ -993,16 +1045,9 @@ button.ko-cap-flat.btn:active {
 }
 
 .step-cell.ghost {
-  background: var(--color-paper);
-  box-shadow: inset 0 0 0 1.5px var(--color-te-ink);
-}
-
-.step-cell.ghost::after {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--color-te-ink);
+  background: rgba(35, 31, 32, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(35, 31, 32, 0.24);
+  color: var(--color-te-ink);
 }
 
 .step-cell.playhead {

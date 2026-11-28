@@ -9,7 +9,6 @@ import {
   FileAudioIcon,
   FileCode2Icon,
   GlobeIcon,
-  LibraryIcon,
   PianoIcon,
   PlayIcon,
   RepeatIcon,
@@ -28,8 +27,6 @@ import { type MidiConnectionState, webMidiManager } from "@/lib/web-midi";
 export interface StudioTopbarProps {
   locale: Locale;
   onToggleLocale: () => void;
-  libraryOpen: boolean;
-  onToggleLibrary: () => void;
   bottomOpen: boolean;
   onToggleBottom: () => void;
   hardwareOpen: boolean;
@@ -58,8 +55,6 @@ export interface StudioTopbarProps {
 export function StudioTopbar({
   locale,
   onToggleLocale,
-  libraryOpen,
-  onToggleLibrary,
   bottomOpen,
   onToggleBottom,
   hardwareOpen,
@@ -146,22 +141,6 @@ export function StudioTopbar({
 
         <button
           type="button"
-          aria-pressed={libraryOpen}
-          onClick={onToggleLibrary}
-          title={locale === "zh-CN" ? "曲库与 AI 抽屉 (快捷键 L)" : "Toggle Library Drawer (L)"}
-          className={`inline-flex items-center gap-1.5 rounded-[5px] border px-2.5 py-1.5 font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
-            libraryOpen
-              ? "border-te-ink/25 bg-white text-te-ink shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
-              : "border-te-ink/12 bg-transparent text-te-ink-2 hover:bg-white/70 hover:text-te-ink"
-          }`}
-        >
-          <LibraryIcon className="size-3.5" />
-          <span className="hidden sm:inline">{locale === "zh-CN" ? "曲库" : "Library"}</span>
-          <kbd className="hidden xl:inline text-[9px] text-te-muted">L</kbd>
-        </button>
-
-        <button
-          type="button"
           aria-pressed={bottomOpen}
           onClick={onToggleBottom}
           title={locale === "zh-CN" ? "混音台与工具抽屉 (快捷键 X)" : "Toggle Mixer & Smart Drawer (X)"}
@@ -180,15 +159,20 @@ export function StudioTopbar({
           type="button"
           aria-pressed={hardwareOpen}
           onClick={onToggleHardware}
-          title={locale === "zh-CN" ? "弹出 / 收起 EP-133 硬件乐器窗 (快捷键 K)" : "Toggle Floating EP-133 Hardware (K)"}
-          className={`inline-flex items-center gap-1.5 rounded-[5px] border px-2.5 py-1.5 font-mono text-[11px] font-bold transition-colors cursor-pointer ${
+          title={
+            locale === "zh-CN"
+              ? "显隐 EP-133 硬件乐器窗 · 自动记住偏好 · 快捷键 K"
+              : "Toggle Floating EP-133 Hardware · Saved Preference · Shortcut K"
+          }
+          className={`inline-flex items-center gap-1.5 rounded-[5px] border px-3 py-1.5 font-mono text-[11px] font-bold transition-colors cursor-pointer ${
             hardwareOpen
-              ? "border-te-orange/50 bg-te-orange text-te-ink shadow-[0_1px_2px_rgba(241,90,34,0.2)]"
-              : "border-te-ink/18 bg-white text-te-ink hover:border-te-orange/45"
+              ? "border-te-orange/60 bg-te-orange text-te-ink shadow-[0_1px_2px_rgba(241,90,34,0.22)]"
+              : "border-te-orange/45 bg-white text-te-ink hover:bg-te-orange-soft/45"
           }`}
         >
+          <span className={`inline-block size-2 rounded-full ${hardwareOpen ? "bg-te-ink" : "bg-te-orange"}`} />
           <PianoIcon className="size-3.5" />
-          <span>{locale === "zh-CN" ? "EP-133 硬件" : "EP-133"}</span>
+          <span>{locale === "zh-CN" ? "EP-133 硬件" : "EP-133 Hardware"}</span>
           <kbd className={`hidden xl:inline text-[9px] ${hardwareOpen ? "text-te-ink/75" : "text-te-muted"}`}>K</kbd>
         </button>
       </div>

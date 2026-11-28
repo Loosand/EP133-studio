@@ -1,7 +1,7 @@
 "use client";
 
-import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ChevronDownIcon, ChevronUpIcon, PanelLeftOpenIcon } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AiComposerSidebar } from "@/components/studio/AiComposerSidebar";
 import { FloatingHardwareWindow } from "@/components/studio/FloatingHardwareWindow";
 import { StudioBeatPanel } from "@/components/studio/StudioBeatPanel";
@@ -16,6 +16,20 @@ import { type MidiConnectionState, webMidiManager } from "@/lib/web-midi";
 
 type BottomTabId = "mixer" | "sounds" | "text" | "atlas";
 
+const LAYOUT_PREFS_KEY = "ep133_studio_layout_v1";
+const DEFAULT_BOTTOM_HEIGHT = 300;
+const MIN_BOTTOM_HEIGHT = 180;
+const MAX_BOTTOM_HEIGHT = 560;
+
+interface StudioLayoutPrefs {
+  libraryOpen: boolean;
+  bottomOpen: boolean;
+  bottomTab: BottomTabId;
+  bottomHeight: number;
+  hardwareOpen: boolean;
+  hardwarePos: { x: number; y: number } | null;
+}
+
 function isInputFocused(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable) return true;
@@ -24,11 +38,15 @@ function isInputFocused(target: EventTarget | null): boolean {
 
 export function FullWebStudio() {
   const [locale, setLocale] = useState<Locale>("zh-CN");
+  const [prefsReady, setPrefsReady] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(true);
   const [bottomOpen, setBottomOpen] = useState(true);
   const [bottomTab, setBottomTab] = useState<BottomTabId>("mixer");
+  const [bottomHeight, setBottomHeight] = useState<number>(DEFAULT_BOTTOM_HEIGHT);
   const [canvasMode, setCanvasMode] = useState<"beat" | "song">("beat");
-  const [hardwareOpen, setHardwareOpen] = useState(false);
+  const [hardwareOpen, setHardwareOpen] = useState(true);
+  const [hardwarePos, setHardwarePos] = useState<{ x: number; y: number } | null>(null);
+  const drawerBodyRef = useRef<HTMLDivElement>(null);
 
   const [highlightedPad, setHighlightedPad] = useState<string | null>(null);
   const [midiState, setMidiState] = useState<MidiConnectionState>(() => webMidiManager.getState());
@@ -37,9 +55,58 @@ export function FullWebStudio() {
 
   const seq = useDemoSequencer();
 
+  // Load saved user layout preferences once on mount (prevents flash for returning users)
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(LAYOUT_PREFS_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as Partial<StudioLayoutPrefs>;
+        if (typeof saved.libraryOpen === "boolean") setLibraryOpen(saved.libraryOpen);
+        if (typeof saved.bottomOpen === "boolean") setBottomOpen(saved.bottomOpen);
+        if (saved.bottomTab && ["mixer", "sounds", "text", "atlas"].includes(saved.bottomTab)) {
+          setBottomTab(saved.bottomTab);
+        }
+        if (typeof saved.bottomHeight === "number" && Number.isFinite(saved.bottomHeight)) {
+          setBottomHeight(Math.round(Math.max(MIN_BOTTOM_HEIGHT, Math.min(MAX_BOTTOM_HEIGHT, saved.bottomHeight))));
+        }
+        if (typeof saved.hardwareOpen === "boolean") setHardwareOpen(saved.hardwareOpen);
+        if (
+          saved.hardwarePos &&
+          typeof saved.hardwarePos.x === "number" &&
+          typeof saved.hardwarePos.y === "number"
+        ) {
+          setHardwarePos(saved.hardwarePos);
+        }
+      }
+    } catch {
+      // Ignore storage errors in restricted browsing modes.
+    } finally {
+      setPrefsReady(true);
+    }
+  }, []);
+
+  // Persist user layout preferences whenever changed
+  useEffect(() => {
+    if (!prefsReady) return;
+    try {
+      const payload: StudioLayoutPrefs = {
+        libraryOpen,
+        bottomOpen,
+        bottomTab,
+        bottomHeight,
+        hardwareOpen,
+        hardwarePos,
+      };
+      window.localStorage.setItem(LAYOUT_PREFS_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage errors.
+    }
+  }, [prefsReady, libraryOpen, bottomOpen, bottomTab, bottomHeight, hardwareOpen, hardwarePos]);
+
+  // Only refresh notation draft when actual pattern data changes (never on playback step ticks!)
   useEffect(() => {
     setNotationDraft(seq.getNotationText());
-  }, [seq]);
+  }, [seq.bpm, seq.swing, seq.tracks, seq.getNotationText]);
 
   useEffect(() => {
     const offMidi = webMidiManager.onChange(setMidiState);
@@ -70,12 +137,29 @@ export function FullWebStudio() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [seq]);
+  }, [seq.togglePlay]);
 
-  const handleConnectMidi = async () => {
+  const handleConnectMidi = useCallback(async () => {
     const st = await webMidiManager.connect();
     setMidiState(st);
-  };
+  }, []);
+
+  const handleCloseHardware = useCallback(() => setHardwareOpen(false), []);
+  const handleCollapseLibrary = useCallback(() => setLibraryOpen(false), []);
+  const handleExpandLibrary = useCallback(() => setLibraryOpen(true), []);
+  const handleSelectPresetNoAuto = useCallback((id: string) => seq.selectPreset(id, false), [seq.selectPreset]);
+  const handleNavigateFromHardware = useCallback((tab: "beat" | "song" | "sounds" | "guide") => {
+    if (tab === "song") setCanvasMode("song");
+    else if (tab === "sounds") {
+      setBottomTab("sounds");
+      setBottomOpen(true);
+    } else if (tab === "guide") {
+      setBottomTab("atlas");
+      setBottomOpen(true);
+    } else {
+      setCanvasMode("beat");
+    }
+  }, []);
 
   const bottomTabs: ReadonlyArray<{ id: BottomTabId; zh: string; en: string }> = [
     { id: "mixer", zh: "混音台", en: "Mixer" },
@@ -89,16 +173,63 @@ export function FullWebStudio() {
     setBottomOpen(true);
   };
 
-  const drawerHeightClass =
-    bottomTab === "sounds" || bottomTab === "atlas" ? "h-[272px]" : "h-[238px]";
+  const handleBottomResizePointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      const handleEl = e.currentTarget;
+      handleEl.setPointerCapture(e.pointerId);
+
+      const startY = e.clientY;
+      const startH = drawerBodyRef.current?.getBoundingClientRect().height ?? bottomHeight;
+      const maxH = Math.min(MAX_BOTTOM_HEIGHT, Math.max(240, window.innerHeight - 210));
+      let latestH = Math.round(startH);
+      let rafId: number | null = null;
+
+      document.body.style.cursor = "row-resize";
+      document.body.style.userSelect = "none";
+
+      const flush = () => {
+        rafId = null;
+        if (drawerBodyRef.current) {
+          drawerBodyRef.current.style.height = `${latestH}px`;
+        }
+      };
+
+      const onMove = (moveEv: PointerEvent) => {
+        latestH = Math.round(Math.max(MIN_BOTTOM_HEIGHT, Math.min(maxH, startH + (startY - moveEv.clientY))));
+        if (rafId === null) {
+          rafId = window.requestAnimationFrame(flush);
+        }
+      };
+
+      const onUp = () => {
+        if (rafId !== null) window.cancelAnimationFrame(rafId);
+        document.body.style.cursor = "";
+        document.body.style.userSelect = "";
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
+        if (handleEl.hasPointerCapture(e.pointerId)) {
+          handleEl.releasePointerCapture(e.pointerId);
+        }
+        if (drawerBodyRef.current) {
+          drawerBodyRef.current.style.height = `${latestH}px`;
+        }
+        setBottomHeight(latestH);
+      };
+
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
+    },
+    [bottomHeight],
+  );
 
   return (
     <div className="flex min-h-dvh flex-col bg-[#f2f0ea] lg:h-dvh lg:overflow-hidden">
       <StudioTopbar
         locale={locale}
         onToggleLocale={() => setLocale((l) => (l === "zh-CN" ? "en" : "zh-CN"))}
-        libraryOpen={libraryOpen}
-        onToggleLibrary={() => setLibraryOpen((v) => !v)}
         bottomOpen={bottomOpen}
         onToggleBottom={() => setBottomOpen((v) => !v)}
         hardwareOpen={hardwareOpen}
@@ -136,13 +267,25 @@ export function FullWebStudio() {
               onApplyNotationText={seq.applyNotationText}
               onLoadFromLibrary={seq.loadFromLibrary}
               onDeleteFromLibrary={seq.deleteFromLibrary}
+              onCollapse={handleCollapseLibrary}
             />
           </aside>
-        ) : null}
+        ) : (
+          <aside className="flex shrink-0 items-center justify-start border-b border-te-ink/12 bg-[#f5f4f0] px-2.5 py-1.5 lg:w-10 lg:flex-col lg:border-b-0 lg:border-r lg:px-0 lg:pt-2.5">
+            <button
+              type="button"
+              onClick={handleExpandLibrary}
+              title={locale === "zh-CN" ? "展开音色 & 曲库侧边栏 (快捷键 L)" : "Expand Library Sidebar (L)"}
+              aria-label={locale === "zh-CN" ? "展开侧边栏" : "Expand Sidebar"}
+              className="inline-flex size-7 items-center justify-center rounded-[5px] border border-te-ink/12 bg-white text-te-ink-2 shadow-[0_1px_1px_rgba(0,0,0,0.04)] transition-colors hover:border-te-ink/25 hover:text-te-ink cursor-pointer"
+            >
+              <PanelLeftOpenIcon className="size-4" />
+            </button>
+          </aside>
+        )}
 
         {/* Right / Main Split: Primary Tracks Canvas + Collapsible Bottom Drawer */}
         <div className="flex min-w-0 flex-1 flex-col min-h-0">
-          {/* Top Stage: Sequencer or Song Arranger */}
           <main className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[#faf9f6]">
             {canvasMode === "beat" ? (
               <StudioBeatPanel
@@ -199,8 +342,22 @@ export function FullWebStudio() {
             )}
           </main>
 
-          {/* Bottom: Logic-style Collapsible Drawer (Mixer / Sounds / Notation / Atlas) */}
+          {/* Bottom: Logic-style Unified-Height Resizable & Collapsible Drawer */}
           <section className="shrink-0 flex flex-col border-t border-te-ink/14 bg-white">
+            {bottomOpen ? (
+              <div
+                role="separator"
+                aria-orientation="horizontal"
+                aria-label={locale === "zh-CN" ? "上下拖拽调整底部面板高度" : "Drag to resize bottom drawer"}
+                title={locale === "zh-CN" ? "上下拖拽拉高/调低 · 双击恢复默认高度" : "Drag to resize · Double-click to reset"}
+                onPointerDown={handleBottomResizePointerDown}
+                onDoubleClick={() => setBottomHeight(DEFAULT_BOTTOM_HEIGHT)}
+                className="group relative flex h-2 shrink-0 cursor-row-resize items-center justify-center bg-[#f4f2ec] transition-colors hover:bg-te-orange/15 select-none touch-none"
+              >
+                <span className="h-[3px] w-10 rounded-full bg-te-ink/18 transition-colors group-hover:bg-te-orange" />
+              </div>
+            ) : null}
+
             <div className="flex h-9 shrink-0 items-center justify-between border-b border-te-ink/10 bg-[#f4f2ec] px-3.5">
               <div className="flex items-center gap-4">
                 {bottomTabs.map((t) => {
@@ -242,7 +399,7 @@ export function FullWebStudio() {
             </div>
 
             {bottomOpen ? (
-              <div className={`${drawerHeightClass} min-h-0 overflow-hidden`}>
+              <div ref={drawerBodyRef} style={{ height: `${bottomHeight}px` }} className="min-h-0 overflow-hidden">
                 {bottomTab === "mixer" ? (
                   <StudioMixerPanel
                     locale={locale}
@@ -298,10 +455,12 @@ export function FullWebStudio() {
         </div>
       </div>
 
-      {/* Floating Draggable EP-133 Hardware Instrument Window (shortcut: K) */}
+      {/* Floating Draggable EP-133 Hardware Instrument Window (open by default on first visit; remembers user pref) */}
       <FloatingHardwareWindow
-        open={hardwareOpen}
-        onClose={() => setHardwareOpen(false)}
+        open={prefsReady && hardwareOpen}
+        onClose={handleCloseHardware}
+        initialPos={hardwarePos}
+        onPosChange={setHardwarePos}
         locale={locale}
         playing={seq.playing}
         loop={seq.loop}
@@ -316,14 +475,9 @@ export function FullWebStudio() {
         onToggleLoop={seq.toggleLoop}
         onChangeBpm={seq.setBpm}
         onChangeSwing={seq.setSwing}
-        onSelectPreset={(id) => seq.selectPreset(id, false)}
+        onSelectPreset={handleSelectPresetNoAuto}
         onRecordPadHit={seq.recordPadHit}
-        onNavigateWorkbenchTab={(tab) => {
-          if (tab === "song") setCanvasMode("song");
-          else if (tab === "sounds") selectBottomTab("sounds");
-          else if (tab === "guide") selectBottomTab("atlas");
-          else setCanvasMode("beat");
-        }}
+        onNavigateWorkbenchTab={handleNavigateFromHardware}
       />
     </div>
   );

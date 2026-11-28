@@ -1,7 +1,17 @@
 "use client";
 
-import { BotIcon, CheckIcon, CopyIcon, FolderOpenIcon, Gamepad2Icon, KeyRoundIcon, Music2Icon, SendIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+  BotIcon,
+  CheckIcon,
+  CopyIcon,
+  FolderOpenIcon,
+  Gamepad2Icon,
+  KeyRoundIcon,
+  Music2Icon,
+  PanelLeftCloseIcon,
+  SendIcon,
+} from "lucide-react";
+import { memo, useEffect, useState } from "react";
 import type { Locale } from "@/lib/content";
 import { DEMO_PRESETS } from "@/lib/demo-studio";
 import { extractNotationFromAiReply } from "@/lib/pattern-parser";
@@ -31,9 +41,10 @@ export interface AiComposerSidebarProps {
   onApplyNotationText: (text: string, autoPlay?: boolean) => string | null;
   onLoadFromLibrary?: (item: SavedLibraryItem) => void;
   onDeleteFromLibrary?: (id: string) => void;
+  onCollapse?: () => void;
 }
 
-export function AiComposerSidebar({
+export const AiComposerSidebar = memo(function AiComposerSidebar({
   locale,
   presetId,
   library = [],
@@ -41,6 +52,7 @@ export function AiComposerSidebar({
   onApplyNotationText,
   onLoadFromLibrary,
   onDeleteFromLibrary,
+  onCollapse,
 }: AiComposerSidebarProps) {
   const [mode, setMode] = useState<"presets" | "byok">("presets");
   const [showKeyForm, setShowKeyForm] = useState(false);
@@ -168,9 +180,17 @@ export function AiComposerSidebar({
           </button>
         </div>
 
-        <kbd className="rounded-[3px] border border-te-ink/12 bg-paper-2 px-1.5 py-0.5 font-mono text-[9.5px] text-te-muted">
-          L
-        </kbd>
+        {onCollapse ? (
+          <button
+            type="button"
+            onClick={onCollapse}
+            title={locale === "zh-CN" ? "收起侧边栏 (快捷键 L)" : "Collapse Sidebar (L)"}
+            aria-label={locale === "zh-CN" ? "收起侧边栏" : "Collapse Sidebar"}
+            className="inline-flex size-7 items-center justify-center rounded-[5px] text-te-muted transition-colors hover:bg-paper-2 hover:text-te-ink cursor-pointer"
+          >
+            <PanelLeftCloseIcon className="size-4" />
+          </button>
+        ) : null}
       </div>
 
       <div className="flex-1 overflow-y-auto thin-scroll p-3 space-y-4 text-xs">
@@ -413,4 +433,4 @@ export function AiComposerSidebar({
       </div>
     </div>
   );
-}
+});
