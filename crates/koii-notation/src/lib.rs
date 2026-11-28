@@ -7,8 +7,8 @@ mod sequence;
 
 pub use beats::Beat;
 pub use notation::{
-    default_aliases, parse_arrangement, parse_bpm, parse_pattern, parse_target, render_pattern,
-    AliasMap, ArrangementEntry, Issue, NotationError, Pattern, Target,
+    default_aliases, note_pad, parse_arrangement, parse_bpm, parse_pattern, parse_target,
+    render_pattern, AliasMap, ArrangementEntry, Issue, NotationError, Pattern, Target,
 };
 pub use score::{build_score, Score};
 pub use sequence::{

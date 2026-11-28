@@ -260,6 +260,14 @@ impl Pattern {
         self.bpm
     }
 
+    pub fn step_count(&self) -> usize {
+        self.length
+    }
+
+    pub fn track_names(&self) -> impl Iterator<Item = &str> {
+        self.tracks.iter().map(|track| track.name.as_str())
+    }
+
     pub fn step_beats(&self) -> Beat {
         Beat::fraction(1, self.grid.steps() as i64)
     }
@@ -344,7 +352,8 @@ pub fn parse_bpm(text: &str) -> Option<u16> {
     decimal(text).filter(|n| (20..=300).contains(n))
 }
 
-fn note_pad(note: u8) -> Option<String> {
+/// Return the EP-133 pad for a MIDI note in its default pad range.
+pub fn note_pad(note: u8) -> Option<String> {
     (36..=83).contains(&note).then(|| {
         let index = (note - 36) as usize;
         format!(

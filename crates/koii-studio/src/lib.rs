@@ -2,4 +2,4 @@
 
 mod library;
 
-pub use library::{Entry, Library, LibraryError, SavedPattern, SavedSong};
+pub use library::{tempo_override, Entry, Library, LibraryError, SavedPattern, SavedSong};

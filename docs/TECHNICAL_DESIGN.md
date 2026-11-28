@@ -173,6 +173,8 @@ crates/
 
 ## 5. 测试、对拍与真机验收体系
 
+后端替换的逐批验收标准、Python 参考与候选程序的运行方式见 [Python 后端迁移到 Rust 的验收标准](RUST_MIGRATION.md)。
+
 | 验证层级 | 工具与范围 | 执行时机与门禁 |
 | :--- | :--- | :--- |
 | **前端静态与单测** | `tsc -b` + `biome check src` + `vitest run` + `@testing-library/react` | 每次前端提交；覆盖 `model`/`arranger`/`roles`/`device` 纯函数、`api/client` 与 `@ui-sdk` 组件键盘/ARIA 交互 |

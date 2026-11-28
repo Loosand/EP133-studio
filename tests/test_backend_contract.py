@@ -272,3 +272,59 @@ def test_library_is_readable_by_python_after_candidate_writes(tmp_path):
             assert "@bpm 150\nsnare: xxxx" in await tool_text(mcp, "show", {"name": "FILL"})
 
     asyncio.run(scenario())
+
+
+def test_shared_library_across_interfaces_and_sse(tmp_path):
+    async def scenario():
+        async with backend(tmp_path) as (mcp, http):
+            tools = await catalog(mcp.list_tools, "tools")
+            assert {"check_pattern", "save_pattern", "save_song", "show", "export_midi", "export_musicxml"} <= set(tools)
+            assert await tool_text(mcp, "open_visualiser", {"open_browser": False}) == f"visualiser at {http.base_url}"
+            invalid = await mcp.call_tool("check_pattern", {"text": INVALID_PATTERN})
+            assert invalid.isError and NOTATION_ERROR in invalid.content[0].text
+
+            async with http.stream("GET", "/api/events") as stream:
+                assert stream.status_code == 200 and stream.headers["cache-control"] == "no-store"
+                lines = stream.aiter_lines()
+                assert await lines.__anext__() == "retry: 1000"
+                assert await lines.__anext__() == ""
+                await command(http, "save_pattern", name="Verse", text=PATTERN)
+                saved = await tool_text(mcp, "save_song", {"name": "Song", "arrangement": "verse x2", "bpm": 96})
+                assert saved == "saved song 'Song'\n  verse ×2  (1 beats @ 96 BPM)\ntotal 1.2s"
+
+                events = []
+                async for line in lines:
+                    if line.startswith("data:"):
+                        events.append(json.loads(line[5:]))
+                        if len(events) == 4:
+                            break
+                assert [event["type"] for event in events] == ["library", "activity", "library", "activity"]
+                assert [(event["source"], event["action"]) for event in events if event["type"] == "activity"] == [
+                    ("browser", "save_pattern"), ("claude", "save_song"),
+                ]
+
+            assert PATTERN in await tool_text(mcp, "show", {"name": "VERSE"})
+            state = http_result(await http.get("/api/state"))
+            assert state["library"]["songs"] == [{"name": "Song", "arrangement": "verse x2", "bpm": 96}]
+            assert (await command(http, "arrangement", arrangement="song"))["order"] == [0, 0]
+
+            async with http.stream("GET", "/api/events") as stream:
+                lines = stream.aiter_lines()
+                assert await lines.__anext__() == "retry: 1000"
+                assert await lines.__anext__() == ""
+                assert await tool_text(mcp, "set_alias", {"name": "Clave", "target": "A1"}) == "'clave' now plays A1"
+                async for line in lines:
+                    if line.startswith("data:"):
+                        assert json.loads(line[5:])["type"] == "library"
+                        break
+                else:
+                    pytest.fail("the reconnected stream did not receive the library event")
+            assert http_result(await http.get("/api/state"))["kit"]["custom"] == {"clave": "A1"}
+
+            for name, suffix, kind in (("export_midi", "mid", "midi"), ("export_musicxml", "musicxml", "musicxml")):
+                assert (await tool_text(mcp, name, {"what": "verse", "filename": "example"})).startswith("wrote ")
+                downloaded = await http.get(f"/api/{kind}?what=verse")
+                assert downloaded.status_code == 200
+                assert (tmp_path / "exports" / f"example.{suffix}").read_bytes() == downloaded.content
+
+    asyncio.run(scenario())

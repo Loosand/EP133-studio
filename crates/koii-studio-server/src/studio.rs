@@ -1,0 +1,482 @@
+use koii_notation::{build_score, layer, midi_file, note_pad, render_pattern, Section};
+use koii_studio::{tempo_override, Entry, Library, LibraryError};
+use serde_json::{json, Value};
+use std::collections::{HashMap, VecDeque};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::{SystemTime, UNIX_EPOCH};
+use tokio::sync::{broadcast, Mutex};
+
+pub type SharedStudio = Arc<Mutex<Studio>>;
+
+pub struct Studio {
+    library: Library,
+    history: VecDeque<Value>,
+    events: broadcast::Sender<Value>,
+}
+
+impl Studio {
+    pub fn new(library: Library) -> SharedStudio {
+        let (events, _) = broadcast::channel(2000);
+        Arc::new(Mutex::new(Self {
+            library,
+            history: VecDeque::new(),
+            events,
+        }))
+    }
+
+    pub fn subscribe(&self) -> broadcast::Receiver<Value> {
+        self.events.subscribe()
+    }
+
+    pub fn activity(
+        &mut self,
+        source: &str,
+        action: &str,
+        mut arguments: Value,
+        result: Result<Option<&str>, &LibraryError>,
+    ) {
+        if let Some(arguments) = arguments.as_object_mut() {
+            for value in arguments.values_mut() {
+                if let Some(text) = value.as_str() {
+                    let mut chars = text.chars();
+                    let mut short: String = chars.by_ref().take(5000).collect();
+                    if chars.next().is_some() {
+                        short.push('…');
+                        *value = json!(short);
+                    }
+                }
+            }
+        }
+        let (summary, error) = match result {
+            Ok(result) => (result.and_then(|text| text.lines().next()), None),
+            Err(error) => (None, Some(error.to_string())),
+        };
+        let event = json!({
+            "type": "activity", "time": timestamp(), "source": source, "action": action,
+            "arguments": arguments, "result": summary, "error": error,
+        });
+        if self.history.len() == 100 {
+            self.history.pop_front();
+        }
+        self.history.push_back(event.clone());
+        let _ = self.events.send(event);
+    }
+
+    fn library_changed(&self) {
+        let _ = self
+            .events
+            .send(json!({"type": "library", "time": timestamp()}));
+    }
+
+    pub fn check(&self, text: &str) -> Result<String, LibraryError> {
+        Ok(format!(
+            "OK\n{}",
+            render_pattern(&self.library.parse(text)?)
+        ))
+    }
+
+    pub fn check_pattern(&self, text: &str) -> Result<Value, LibraryError> {
+        let pattern = self.library.parse(text)?;
+        let mut result = pattern.to_json();
+        result["score"] = build_score(&pattern).to_json();
+        Ok(result)
+    }
+
+    pub fn arrangement(&self, text: &str, bpm: Option<&Value>) -> Result<Value, LibraryError> {
+        let sections = self.library.expand(text, tempo_override(bpm)?)?;
+        let mut index = HashMap::new();
+        let mut unique = Vec::new();
+        let mut order = Vec::new();
+        for section in &sections {
+            let position = *index.entry(Arc::as_ptr(section)).or_insert_with(|| {
+                let position = unique.len();
+                let patterns: Vec<_> = section.patterns.iter().map(|(name, pattern)| {
+                    let mut data = pattern.to_json();
+                    data["name"] = json!(name);
+                    data
+                }).collect();
+                unique.push(json!({
+                    "label": section.label, "bpm": section.bpm(), "beats": section.length_beats().as_f64(),
+                    "seconds": section.seconds(), "patterns": patterns,
+                }));
+                position
+            });
+            order.push(position);
+        }
+        Ok(json!({"sections": unique, "order": order, "seconds": total_seconds(&sections)}))
+    }
+
+    pub fn save_pattern(&mut self, name: &str, text: &str) -> Result<String, LibraryError> {
+        let (pattern, updated) = self.library.save_pattern_with_status(name, text)?;
+        self.library_changed();
+        let operation = if updated { "updated" } else { "saved" };
+        Ok(format!(
+            "{operation} pattern '{name}'\n{}",
+            render_pattern(&pattern)
+        ))
+    }
+
+    pub fn save_song(
+        &mut self,
+        name: &str,
+        arrangement: &str,
+        bpm: Option<Value>,
+    ) -> Result<String, LibraryError> {
+        let sections = self.library.save_checked_song(name, arrangement, bpm)?;
+        self.library_changed();
+        Ok(format!(
+            "saved song '{name}'\n{}",
+            describe_sections(&sections)
+        ))
+    }
+
+    pub fn delete(&mut self, name: &str) -> Result<String, LibraryError> {
+        let result = self.library.delete(name)?;
+        self.library_changed();
+        Ok(result)
+    }
+
+    pub fn set_alias(&mut self, name: &str, target: &str) -> Result<String, LibraryError> {
+        let target = self.library.set_alias(name, target)?;
+        self.library_changed();
+        Ok(format!("'{}' now plays {target}", name.to_lowercase()))
+    }
+
+    pub fn remove_alias(&mut self, name: &str) -> Result<String, LibraryError> {
+        let result = self.library.remove_alias(name)?;
+        self.library_changed();
+        Ok(result)
+    }
+
+    pub fn show(&self, name: &str) -> Result<String, LibraryError> {
+        match self.library.lookup(name) {
+            Some(Entry::Pattern(stored)) => {
+                let text = self.library.patterns()[stored].text.trim();
+                let pattern = self
+                    .library
+                    .get_pattern(stored)?
+                    .ok_or_else(|| missing(name))?;
+                Ok(format!(
+                    "pattern '{stored}':\n{text}\n\n{}",
+                    render_pattern(&pattern)
+                ))
+            }
+            Some(Entry::Song(stored)) => {
+                let song = &self.library.songs()[stored];
+                let bpm = tempo_override(song.bpm.as_ref())?;
+                let sections = self.library.expand(&song.arrangement, bpm)?;
+                let tempo = bpm.map_or_else(String::new, |bpm| {
+                    let shown = song
+                        .bpm
+                        .as_ref()
+                        .and_then(Value::as_str)
+                        .map_or_else(|| bpm.to_string(), str::to_owned);
+                    format!(" (at {shown} BPM)")
+                });
+                Ok(format!(
+                    "song '{stored}': {}{tempo}\n{}",
+                    song.arrangement.trim(),
+                    describe_sections(&sections)
+                ))
+            }
+            None => {
+                let names = self.library.names();
+                let names = if names.is_empty() {
+                    "nothing yet".to_owned()
+                } else {
+                    names.join(", ")
+                };
+                Err(LibraryError::Input(format!(
+                    "nothing saved as '{name}'. Saved: {names}"
+                )))
+            }
+        }
+    }
+
+    pub fn list_library(&self) -> String {
+        let mut patterns = Vec::new();
+        let mut songs = Vec::new();
+        for name in self.library.names() {
+            match self.library.get_pattern(name) {
+                Ok(Some(pattern)) => patterns.push(format!(
+                    "pattern  {name}: {} · {} steps · {} BPM",
+                    pattern.track_names().collect::<Vec<_>>().join(", "),
+                    pattern.step_count(),
+                    pattern.bpm(),
+                )),
+                Err(error) => {
+                    let detail = error.0.last().map_or("", |issue| &issue.message);
+                    patterns.push(format!("pattern  {name}: (doesn't parse: {detail})"));
+                }
+                Ok(None) => {
+                    if let Some(song) = self.library.songs().get(name) {
+                        songs.push(format!("song     {name}: {}", song.arrangement.trim()));
+                    }
+                }
+            }
+        }
+        patterns.extend(songs);
+        if patterns.is_empty() {
+            "nothing saved yet. save_pattern(name, text) stores a pattern".to_owned()
+        } else {
+            patterns.join("\n")
+        }
+    }
+
+    pub fn status(&self, url: Option<&str>) -> String {
+        format!(
+            "device: not connected\nplaying: nothing\nlibrary: {} patterns, {} songs ({})\nvisualiser: {}\nbackups: {}",
+            self.library.patterns().len(), self.library.songs().len(), self.library.path().display(),
+            url.unwrap_or("not running"), backup_status(self.library.home()),
+        )
+    }
+
+    pub fn state(&self) -> Value {
+        let mut patterns = Vec::new();
+        let mut songs = Vec::new();
+        for name in self.library.names() {
+            if let Some(saved) = self.library.patterns().get(name) {
+                let mut item = json!({"name": name, "text": saved.text});
+                match self.library.get_pattern(name) {
+                    Ok(Some(pattern)) => {
+                        item["bpm"] = json!(pattern.bpm());
+                        item["length"] = json!(pattern.step_count());
+                        item["beats"] = json!(pattern.length_beats().as_f64());
+                        item["tracks"] = json!(pattern.track_names().collect::<Vec<_>>());
+                    }
+                    Ok(None) => (),
+                    Err(error) => item["error"] = json!(error.to_string()),
+                }
+                patterns.push(item);
+            }
+            if let Some(song) = self.library.songs().get(name) {
+                songs.push(json!({"name": name, "arrangement": song.arrangement, "bpm": song.bpm}));
+            }
+        }
+        let aliases = self.library.effective_aliases();
+        let pads: Vec<_> = (36..=83).filter_map(|note| {
+            let pad = note_pad(note)?;
+            let names: Vec<_> = aliases.iter().filter(|(_, target)| **target == pad).map(|(name, _)| name).collect();
+            Some(json!({
+                "pad": pad, "note": note, "project_1_sound": PROJECT_1_SOUNDS.get((note - 36) as usize), "aliases": names,
+            }))
+        }).collect();
+        json!({
+            "connection": {"connected": false, "port": null, "channel": 1, "simulated": false, "listening": false},
+            "ports": [], "port_error": null, "playing": null, "pass": null, "activity": self.history,
+            "library": {"patterns": patterns, "songs": songs},
+            "kit": {"aliases": aliases, "custom": self.library.aliases(), "pads": pads},
+        })
+    }
+
+    pub fn midi(
+        &self,
+        what: &str,
+        bpm: Option<&Value>,
+    ) -> Result<(Vec<u8>, String, f64), LibraryError> {
+        let (sections, label) = if looks_like_pattern(what) {
+            let pattern = Arc::new(self.library.parse(what)?);
+            let section = layer(vec![("pattern".to_owned(), pattern)], tempo_override(bpm)?)?;
+            (vec![Arc::new(section)], "pattern".to_owned())
+        } else {
+            (
+                self.library.expand(what, tempo_override(bpm)?)?,
+                what.trim().to_owned(),
+            )
+        };
+        let seconds = total_seconds(&sections);
+        Ok((midi_file(&sections, 1, 480)?, label, seconds))
+    }
+
+    pub fn musicxml(&self, what: &str) -> Result<(String, String), LibraryError> {
+        if looks_like_pattern(what) {
+            let pattern = self.library.parse(what)?;
+            return Ok((
+                build_score(&pattern).musicxml("koii studio pattern"),
+                "pattern".to_owned(),
+            ));
+        }
+        let name = what.trim();
+        let pattern = self.library.get_pattern(name)?.ok_or_else(|| {
+            LibraryError::Input(format!(
+                "no pattern named '{name}'. Sheet music works for one pattern at a time",
+            ))
+        })?;
+        let Some(Entry::Pattern(stored)) = self.library.lookup(name) else {
+            return Err(missing(name));
+        };
+        Ok((build_score(&pattern).musicxml(stored), stored.to_owned()))
+    }
+
+    pub fn export_midi(
+        &self,
+        what: &str,
+        filename: Option<&str>,
+        bpm: Option<&Value>,
+    ) -> Result<String, LibraryError> {
+        let (midi, label, seconds) = self.midi(what, bpm)?;
+        let path = self.save_export(
+            filename.filter(|name| !name.is_empty()).unwrap_or(&label),
+            ".mid",
+            &midi,
+        )?;
+        Ok(format!("wrote {} ({seconds:.1}s)", path.display()))
+    }
+
+    pub fn export_musicxml(
+        &self,
+        what: &str,
+        filename: Option<&str>,
+    ) -> Result<String, LibraryError> {
+        let (score, label) = self.musicxml(what)?;
+        let path = self.save_export(
+            filename.filter(|name| !name.is_empty()).unwrap_or(&label),
+            ".musicxml",
+            score.as_bytes(),
+        )?;
+        Ok(format!(
+            "wrote {} (opens in MuseScore, Dorico, Sibelius, Finale…)",
+            path.display()
+        ))
+    }
+
+    fn save_export(
+        &self,
+        filename: &str,
+        suffix: &str,
+        bytes: &[u8],
+    ) -> Result<PathBuf, LibraryError> {
+        let name = Path::new(filename)
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or("");
+        let name = name.strip_suffix(suffix).unwrap_or(name);
+        let mut stem = String::new();
+        let mut outside_name = false;
+        for ch in name.chars() {
+            if ch.is_alphanumeric() || matches!(ch, '_' | '-' | ' ') {
+                stem.push(ch);
+                outside_name = false;
+            } else if !outside_name {
+                stem.push('_');
+                outside_name = true;
+            }
+        }
+        let limited: String = stem.chars().take(60).collect();
+        let stem = limited.trim_matches(['_', ' ']);
+        let stem = if stem.is_empty() { "pattern" } else { stem };
+        let dir = self.library.home().join("exports");
+        fs::create_dir_all(&dir).map_err(|source| LibraryError::Io {
+            path: dir.clone(),
+            source,
+        })?;
+        let path = dir.join(format!("{stem}{suffix}"));
+        fs::write(&path, bytes).map_err(|source| LibraryError::Io {
+            path: path.clone(),
+            source,
+        })?;
+        Ok(path)
+    }
+}
+
+fn missing(name: &str) -> LibraryError {
+    LibraryError::Input(format!("nothing saved as '{name}'"))
+}
+
+fn looks_like_pattern(text: &str) -> bool {
+    text.contains(':') || text.trim().starts_with('@')
+}
+
+fn total_seconds(sections: &[Arc<Section>]) -> f64 {
+    sections.iter().map(|section| section.seconds()).sum()
+}
+
+fn describe_sections(sections: &[Arc<Section>]) -> String {
+    let mut lines = Vec::new();
+    for run in sections.chunk_by(Arc::ptr_eq) {
+        let section = &run[0];
+        let repeat = if run.len() > 1 {
+            format!(" ×{}", run.len())
+        } else {
+            String::new()
+        };
+        lines.push(format!(
+            "  {}{repeat}  ({} beats @ {} BPM)",
+            section.label,
+            section.length_beats(),
+            section.bpm()
+        ));
+    }
+    lines.push(format!("total {:.1}s", total_seconds(sections)));
+    lines.join("\n")
+}
+
+fn timestamp() -> f64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs_f64()
+}
+
+fn backup_status(home: &Path) -> String {
+    let newest = fs::read_dir(home.join("backups"))
+        .ok()
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .filter(|entry| {
+            entry.path().is_dir()
+                && fs::read(entry.path().join("manifest.json"))
+                    .ok()
+                    .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+                    .is_some_and(|value| value["complete"].as_bool() == Some(true))
+        })
+        .map(|entry| entry.path())
+        .max();
+    newest.map_or_else(
+        || "no complete backup yet".to_owned(),
+        |path| format!("latest complete backup: {}", path.display()),
+    )
+}
+
+// The factory layout from device.kit_rows, in MIDI note order. Group D has no transcribed sounds.
+const PROJECT_1_SOUNDS: [&str; 36] = [
+    "MICRO KICK",
+    "NT ALT KICK",
+    "NT CLAP",
+    "NT SNARE",
+    "NT SNARE ALT",
+    "NT RIMSHOT",
+    "NT TAMBO",
+    "NT HH CLOSED",
+    "NT HH OPEN",
+    "NT PERC",
+    "NT RIDE",
+    "NT RIDE C",
+    "NT BASS",
+    "MP3K SUB",
+    "CAT ENVELOPE",
+    "PRODIGY SUB",
+    "OB SUB",
+    "SYNTH 4TH HIT",
+    "P.SIX SIMPLE",
+    "TUBRO BASS",
+    "BASIC",
+    "UPRIGHT SUB",
+    "E BASS PICK",
+    "S95X ROUND",
+    "BLUE",
+    "ULTRA",
+    "SKYLINE STRING",
+    "EPIANO 360",
+    "EPIANO 360 BASS",
+    "SYNTH MICRO FUNK",
+    "CELLO 360",
+    "NT PERC",
+    "SKY LEAD",
+    "PLING CHORD",
+    "LOOK ORGAN",
+    "NT CHORDY",
+];

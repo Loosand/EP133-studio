@@ -43,6 +43,8 @@ Python 在 `/tmp/ep-device.lock` 上轮询 `flock(LOCK_EX | LOCK_NB)`，超时�
 
 第二批已实现 [Rust 作品库](../crates/koii-studio/src/library.rs)，兼容 `library.json` v1、旧数据目录、Pattern、Song 和自定义别名。Rust 写入先锁定并重新读取磁盘快照，再原子替换文件。Python 与 Rust 共用同一数据目录时，切换前先退出当前后端。HTTP 和 MCP 入口随后复用同一个库实例。
 
+[Rust 候选服务](../crates/koii-studio-server/src/main.rs)已接入工作台的记谱校验、编曲、作品保存、别名和文件导出。HTTP 与 MCP 共用作品库，SSE 会推送保存和活动事件。本阶段使用仓库内构建好的 `web/dist` 或旧版静态资源。默认启动入口仍为 Python，模拟播放、音色、真机和完整 MCP 目录继续按后续阶段验收。
+
 ```bash
 # Python 的既有回归与公开入口契约
 .venv/bin/python -m pytest -q
@@ -61,9 +63,14 @@ cargo build --locked -p koii-studio --example library-probe
 KOII_LIBRARY_PROBE="$PWD/target/debug/examples/library-probe" \
   .venv/bin/python -m pytest -q tests/test_rust_library.py
 
-# 用相同用例验收候选的 MCP stdio 可执行文件
-KOII_MIGRATION_SERVER="$PWD/target/release/koii-studio-server" \
-  .venv/bin/python -m pytest -q tests/test_backend_contract.py
+# 候选服务的 HTTP、SSE、MCP stdio 与 Python 数据回退
+cargo build --locked -p koii-studio-server
+KOII_MIGRATION_SERVER="$PWD/target/debug/koii-studio-server" \
+  .venv/bin/python -m pytest -q tests/test_backend_contract.py \
+  -k 'http_notation_and_exports or library_is_readable_by_python or shared_library_across_interfaces'
+
+# 用临时数据目录单独启动候选工作台，Ctrl+C 退出
+KOII_STUDIO_HOME="$(mktemp -d)" target/debug/koii-studio-server --web --port 0 --no-browser
 
 # 现有 Web 客户端回归与构建
 pnpm --dir web test:run

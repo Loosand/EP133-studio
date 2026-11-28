@@ -1,0 +1,365 @@
+use crate::studio::{SharedStudio, Studio};
+use axum::{
+    body::{self, Body, Bytes},
+    extract::{Request, State},
+    http::{header, HeaderMap, HeaderValue, Method, StatusCode, Uri},
+    response::{IntoResponse, Response},
+    Json, Router,
+};
+use koii_studio::LibraryError;
+use serde_json::{json, Map, Value};
+use std::convert::Infallible;
+use std::io;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Duration;
+use tokio::{
+    net::TcpListener,
+    sync::{broadcast, Mutex},
+};
+
+const MAX_BODY_BYTES: usize = 24_000_000;
+const PORT_ATTEMPTS: u16 = 10;
+
+#[derive(Clone)]
+pub struct Web {
+    port: u16,
+    address: Arc<Mutex<Option<String>>>,
+}
+
+impl Web {
+    pub fn new(port: u16) -> Self {
+        Self {
+            port,
+            address: Arc::new(Mutex::new(None)),
+        }
+    }
+
+    pub async fn url(&self) -> Option<String> {
+        self.address.lock().await.clone()
+    }
+
+    pub async fn start(&self, studio: SharedStudio) -> io::Result<String> {
+        let mut address = self.address.lock().await;
+        if let Some(url) = address.as_ref() {
+            return Ok(url.clone());
+        }
+        for port in self.port..=self.port.saturating_add(PORT_ATTEMPTS - 1) {
+            match TcpListener::bind(("127.0.0.1", port)).await {
+                Ok(listener) => {
+                    let url = format!("http://{}/", listener.local_addr()?);
+                    let router = Router::new().fallback(handle).with_state(studio);
+                    tokio::spawn(async move {
+                        if let Err(error) = axum::serve(listener, router).await {
+                            eprintln!("visualiser: {error}");
+                        }
+                    });
+                    *address = Some(url.clone());
+                    return Ok(url);
+                }
+                Err(error) if error.kind() == io::ErrorKind::AddrInUse => continue,
+                Err(error) => return Err(error),
+            }
+        }
+        Err(io::Error::new(
+            io::ErrorKind::AddrInUse,
+            format!("no free port for the visualiser near {}", self.port),
+        ))
+    }
+}
+
+async fn handle(State(studio): State<SharedStudio>, request: Request) -> Response {
+    if !local_host(request.headers()) {
+        return error_response(
+            StatusCode::FORBIDDEN,
+            "the visualiser only answers on localhost",
+        );
+    }
+    match *request.method() {
+        Method::GET => {
+            let uri = request.uri();
+            match uri.path() {
+                "/api/state" => success(studio.lock().await.state()),
+                "/api/events" => event_stream(&studio).await,
+                "/api/midi" => download(&studio, uri, Download::Midi).await,
+                "/api/musicxml" => download(&studio, uri, Download::MusicXml).await,
+                path => static_file(path).await,
+            }
+        }
+        Method::POST => post(&studio, request).await,
+        _ => error_response(StatusCode::METHOD_NOT_ALLOWED, "unsupported method"),
+    }
+}
+
+fn local_host(headers: &HeaderMap) -> bool {
+    let Some(host) = headers
+        .get(header::HOST)
+        .and_then(|value| value.to_str().ok())
+    else {
+        return false;
+    };
+    let hostname = host.rsplit_once(':').map_or(host, |(host, _)| host);
+    matches!(
+        hostname.to_ascii_lowercase().as_str(),
+        "localhost" | "127.0.0.1" | "[::1]"
+    )
+}
+
+async fn post(studio: &SharedStudio, request: Request) -> Response {
+    if request
+        .headers()
+        .get("x-koii-studio")
+        .and_then(|value| value.to_str().ok())
+        != Some("1")
+    {
+        return error_response(
+            StatusCode::FORBIDDEN,
+            "commands need the X-Koii-Studio header",
+        );
+    }
+    let path = request.uri().path();
+    let name = path.strip_prefix("/api/").unwrap_or(path);
+    let Some(command) = Command::parse(name) else {
+        return error_response(StatusCode::NOT_FOUND, format!("unknown command '{name}'"));
+    };
+    let name = name.to_owned();
+    let body = match body::to_bytes(request.into_body(), MAX_BODY_BYTES).await {
+        Ok(bytes) => bytes,
+        Err(_) => return error_response(StatusCode::BAD_REQUEST, "request too large"),
+    };
+    let body = if body.is_empty() {
+        Map::new()
+    } else {
+        match serde_json::from_slice::<Value>(&body) {
+            Ok(Value::Object(body)) => body,
+            Ok(_) => return error_response(StatusCode::BAD_REQUEST, "expected a JSON object"),
+            Err(error) => {
+                return error_response(StatusCode::BAD_REQUEST, format!("invalid JSON: {error}"))
+            }
+        }
+    };
+    let mut studio = studio.lock().await;
+    let result = command.run(&mut studio, &body);
+    if !matches!(command, Command::Check | Command::Arrangement) {
+        let scalar = body
+            .into_iter()
+            .filter(|(key, value)| {
+                key != "pcm" && key != "wav" && !value.is_array() && !value.is_object()
+            })
+            .collect();
+        studio.activity(
+            "browser",
+            &name,
+            Value::Object(scalar),
+            result.as_ref().map(Value::as_str),
+        );
+    }
+    match result {
+        Ok(value) => success(value),
+        Err(error) => library_error(error, true),
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Command {
+    Check,
+    Arrangement,
+    SavePattern,
+    SaveSong,
+    Delete,
+    SetAlias,
+    RemoveAlias,
+}
+
+impl Command {
+    fn parse(name: &str) -> Option<Self> {
+        Some(match name {
+            "check" => Self::Check,
+            "arrangement" => Self::Arrangement,
+            "save_pattern" => Self::SavePattern,
+            "save_song" => Self::SaveSong,
+            "delete" => Self::Delete,
+            "set_alias" => Self::SetAlias,
+            "remove_alias" => Self::RemoveAlias,
+            _ => return None,
+        })
+    }
+
+    fn run(self, studio: &mut Studio, body: &Map<String, Value>) -> Result<Value, LibraryError> {
+        let required = |key: &str| match body.get(key) {
+            None | Some(Value::Null) => Err(LibraryError::Input(format!("'{key}' is required"))),
+            Some(Value::String(text)) if text.is_empty() => {
+                Err(LibraryError::Input(format!("'{key}' is required")))
+            }
+            Some(Value::String(text)) => Ok(text.as_str()),
+            _ => Err(LibraryError::Input(format!("'{key}' must be text"))),
+        };
+        Ok(match self {
+            Self::Check => studio.check_pattern(required("text")?)?,
+            Self::Arrangement => studio.arrangement(required("arrangement")?, body.get("bpm"))?,
+            Self::SavePattern => json!(studio.save_pattern(required("name")?, required("text")?)?),
+            Self::SaveSong => json!(studio.save_song(
+                required("name")?,
+                required("arrangement")?,
+                body.get("bpm").cloned()
+            )?),
+            Self::Delete => json!(studio.delete(required("name")?)?),
+            Self::SetAlias => json!(studio.set_alias(required("name")?, required("target")?)?),
+            Self::RemoveAlias => json!(studio.remove_alias(required("name")?)?),
+        })
+    }
+}
+
+enum Download {
+    Midi,
+    MusicXml,
+}
+
+async fn download(studio: &SharedStudio, uri: &Uri, kind: Download) -> Response {
+    let what = form_urlencoded::parse(uri.query().unwrap_or_default().as_bytes())
+        .find(|(key, value)| key == "what" && !value.is_empty())
+        .map(|(_, value)| value);
+    let Some(what) = what else {
+        return error_response(StatusCode::BAD_REQUEST, "'what' is required");
+    };
+    let studio = studio.lock().await;
+    let result = match kind {
+        Download::Midi => studio
+            .midi(&what, None)
+            .map(|(bytes, label, _)| (bytes, label, "audio/midi", "mid")),
+        Download::MusicXml => studio.musicxml(&what).map(|(xml, label)| {
+            (
+                xml.into_bytes(),
+                label,
+                "application/vnd.recordare.musicxml+xml",
+                "musicxml",
+            )
+        }),
+    };
+    match result {
+        Ok((bytes, label, mime, suffix)) => {
+            let stem: String = label
+                .chars()
+                .take(60)
+                .map(|ch| {
+                    if ch.is_alphanumeric() || matches!(ch, '-' | '_') {
+                        ch
+                    } else {
+                        '_'
+                    }
+                })
+                .collect();
+            let stem = if stem.is_empty() { "pattern" } else { &stem };
+            let filename = format!("attachment; filename=\"{stem}.{suffix}\"");
+            let mut response = bytes_response(bytes, mime);
+            if let Ok(filename) = HeaderValue::from_str(&filename) {
+                response
+                    .headers_mut()
+                    .insert(header::CONTENT_DISPOSITION, filename);
+            }
+            response
+        }
+        Err(error) => library_error(error, false),
+    }
+}
+
+async fn event_stream(studio: &SharedStudio) -> Response {
+    let mut events = studio.lock().await.subscribe();
+    let stream = async_stream::stream! {
+        yield Ok::<_, Infallible>(Bytes::from_static(b"retry: 1000\n\n"));
+        loop {
+            match tokio::time::timeout(Duration::from_secs(15), events.recv()).await {
+                Ok(Ok(event)) => yield Ok(Bytes::from(format!("data: {event}\n\n"))),
+                Ok(Err(broadcast::error::RecvError::Lagged(_))) => continue,
+                Ok(Err(broadcast::error::RecvError::Closed)) => break,
+                Err(_) => yield Ok(Bytes::from_static(b": heartbeat\n\n")),
+            }
+        }
+    };
+    no_store(
+        (
+            [(header::CONTENT_TYPE, "text/event-stream")],
+            Body::from_stream(stream),
+        )
+            .into_response(),
+    )
+}
+
+async fn static_file(path: &str) -> Response {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let built = root.join("web/dist");
+    let legacy = crate::setting("LEGACY_UI").is_some_and(|value| {
+        matches!(
+            value.to_ascii_lowercase().as_str(),
+            "1" | "on" | "true" | "yes"
+        )
+    }) || crate::setting("NEW_UI").is_some_and(|value| crate::is_off(&value));
+    let root = if legacy || !built.is_dir() {
+        root.join("koii_studio/static")
+    } else {
+        built
+    };
+    let name = if path == "/" {
+        "index.html"
+    } else {
+        path.trim_start_matches('/')
+    };
+    if let Ok(root) = tokio::fs::canonicalize(root).await {
+        if let Ok(file) = tokio::fs::canonicalize(root.join(name)).await {
+            if file.starts_with(&root) && file.is_file() {
+                if let Ok(bytes) = tokio::fs::read(&file).await {
+                    let content_type = match file.extension().and_then(|ext| ext.to_str()) {
+                        Some("html") => "text/html; charset=utf-8",
+                        Some("js" | "mjs") => "text/javascript; charset=utf-8",
+                        Some("css") => "text/css; charset=utf-8",
+                        Some("svg") => "image/svg+xml",
+                        Some("png") => "image/png",
+                        Some("webp") => "image/webp",
+                        Some("woff2") => "font/woff2",
+                        Some("json" | "map") => "application/json; charset=utf-8",
+                        Some("ico") => "image/x-icon",
+                        Some("wasm") => "application/wasm",
+                        _ => "application/octet-stream",
+                    };
+                    return bytes_response(bytes, content_type);
+                }
+            }
+        }
+    }
+    error_response(StatusCode::NOT_FOUND, "not found")
+}
+
+fn bytes_response(body: Vec<u8>, mime: &'static str) -> Response {
+    no_store(([(header::CONTENT_TYPE, mime)], body).into_response())
+}
+
+fn no_store(mut response: Response) -> Response {
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
+}
+
+fn success(value: Value) -> Response {
+    no_store(Json(json!({"ok": true, "result": value})).into_response())
+}
+
+fn error_response(status: StatusCode, message: impl Into<String>) -> Response {
+    no_store((status, Json(json!({"ok": false, "error": message.into()}))).into_response())
+}
+
+fn library_error(error: LibraryError, issues: bool) -> Response {
+    match error {
+        LibraryError::Notation(error) if issues => no_store(
+            (
+                StatusCode::BAD_REQUEST,
+                Json(json!({"ok": false, "error": error.to_string(), "issues": error.0})),
+            )
+                .into_response(),
+        ),
+        LibraryError::Notation(_) | LibraryError::Input(_) => {
+            error_response(StatusCode::BAD_REQUEST, error.to_string())
+        }
+        _ => error_response(StatusCode::INTERNAL_SERVER_ERROR, error.to_string()),
+    }
+}

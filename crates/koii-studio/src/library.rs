@@ -174,6 +174,10 @@ impl Library {
         Self::open(new)
     }
 
+    pub fn home(&self) -> &Path {
+        &self.home
+    }
+
     pub fn path(&self) -> &Path {
         &self.path
     }
@@ -215,33 +219,11 @@ impl Library {
     }
 
     pub fn get_pattern(&self, name: &str) -> Result<Option<Pattern>, NotationError> {
-        let Some(Entry::Pattern(stored)) = self.lookup(name) else {
-            return Ok(None);
-        };
-        self.parse(&self.data.patterns[stored].text)
-            .map(Some)
-            .map_err(|mut error| {
-                error.0.insert(
-                    0,
-                    Issue {
-                        line: 0,
-                        column: None,
-                        message: format!("saved pattern '{stored}' no longer parses:"),
-                    },
-                );
-                error
-            })
+        self.data.get_pattern(name)
     }
 
     pub fn get_song(&self, name: &str) -> Option<Song> {
-        let Entry::Song(stored) = self.lookup(name)? else {
-            return None;
-        };
-        let song = &self.data.songs[stored];
-        Some(Song {
-            arrangement: song.arrangement.clone(),
-            bpm: saved_tempo(song.bpm.as_ref()),
-        })
+        self.data.get_song(name)
     }
 
     /// Resolve an arrangement against the currently saved patterns and songs.
@@ -250,15 +232,20 @@ impl Library {
         arrangement: &str,
         bpm: Option<u16>,
     ) -> Result<Vec<Arc<Section>>, NotationError> {
-        expand(
-            arrangement,
-            |name| self.get_pattern(name).map(|pattern| pattern.map(Arc::new)),
-            |name| self.get_song(name),
-            bpm,
-        )
+        self.data.expand(arrangement, bpm)
     }
 
     pub fn save_pattern(&mut self, name: &str, text: &str) -> Result<Pattern, LibraryError> {
+        self.save_pattern_with_status(name, text)
+            .map(|(pattern, _)| pattern)
+    }
+
+    /// Return whether this save replaced a pattern, using the same snapshot as the write.
+    pub fn save_pattern_with_status(
+        &mut self,
+        name: &str,
+        text: &str,
+    ) -> Result<(Pattern, bool), LibraryError> {
         check_name(name)?;
         self.update(|data| {
             let stored = match data.lookup(name) {
@@ -271,6 +258,7 @@ impl Library {
                 None => None,
             };
             let pattern = data.parse(text)?;
+            let updated = stored.is_some();
             if let Some(previous) = stored {
                 data.patterns.remove(&previous);
             }
@@ -282,11 +270,11 @@ impl Library {
                     extra: BTreeMap::new(),
                 },
             );
-            Ok(pattern)
+            Ok((pattern, updated))
         })
     }
 
-    /// Save the arrangement syntax. Call expand first for the Studio command that validates references.
+    /// Save an arrangement using the library's syntax-only validation.
     pub fn save_song(
         &mut self,
         name: &str,
@@ -295,29 +283,26 @@ impl Library {
     ) -> Result<(), LibraryError> {
         check_name(name)?;
         self.update(|data| {
-            let stored = match data.lookup(name) {
-                Some(Entry::Pattern(stored)) => {
-                    return Err(LibraryError::Input(format!(
-                        "'{stored}' is already a pattern; pick another name"
-                    )))
-                }
-                Some(Entry::Song(stored)) => Some(stored.to_owned()),
-                None => None,
-            };
+            let previous = data.song_write_name(name)?;
             parse_arrangement(arrangement)?;
-            if let Some(previous) = stored {
-                data.songs.remove(&previous);
-            }
-            data.songs.insert(
-                name.to_owned(),
-                SavedSong {
-                    arrangement: arrangement.to_owned(),
-                    bpm,
-                    saved: Some(now()),
-                    extra: BTreeMap::new(),
-                },
-            );
+            data.store_song(previous, name, arrangement, bpm);
             Ok(())
+        })
+    }
+
+    /// Validate references and save under the same writer lock.
+    pub fn save_checked_song(
+        &mut self,
+        name: &str,
+        arrangement: &str,
+        bpm: Option<Value>,
+    ) -> Result<Vec<Arc<Section>>, LibraryError> {
+        self.update(|data| {
+            let sections = data.expand(arrangement, tempo_override(bpm.as_ref())?)?;
+            check_name(name)?;
+            let previous = data.song_write_name(name)?;
+            data.store_song(previous, name, arrangement, bpm);
+            Ok(sections)
         })
     }
 
@@ -417,6 +402,81 @@ impl Library {
 }
 
 impl Data {
+    fn song_write_name(&self, name: &str) -> Result<Option<String>, LibraryError> {
+        match self.lookup(name) {
+            Some(Entry::Pattern(stored)) => Err(LibraryError::Input(format!(
+                "'{stored}' is already a pattern; pick another name"
+            ))),
+            Some(Entry::Song(stored)) => Ok(Some(stored.to_owned())),
+            None => Ok(None),
+        }
+    }
+
+    fn store_song(
+        &mut self,
+        previous: Option<String>,
+        name: &str,
+        arrangement: &str,
+        bpm: Option<Value>,
+    ) {
+        if let Some(previous) = previous {
+            self.songs.remove(&previous);
+        }
+        self.songs.insert(
+            name.to_owned(),
+            SavedSong {
+                arrangement: arrangement.to_owned(),
+                bpm,
+                saved: Some(now()),
+                extra: BTreeMap::new(),
+            },
+        );
+    }
+
+    fn get_pattern(&self, name: &str) -> Result<Option<Pattern>, NotationError> {
+        let Some(Entry::Pattern(stored)) = self.lookup(name) else {
+            return Ok(None);
+        };
+        self.parse(&self.patterns[stored].text)
+            .map(Some)
+            .map_err(|mut error| {
+                error.0.insert(
+                    0,
+                    Issue {
+                        line: 0,
+                        column: None,
+                        message: format!("saved pattern '{stored}' no longer parses:"),
+                    },
+                );
+                error
+            })
+    }
+
+    fn get_song(&self, name: &str) -> Option<Song> {
+        let Entry::Song(stored) = self.lookup(name)? else {
+            return None;
+        };
+        let song = &self.songs[stored];
+        Some(Song {
+            arrangement: song.arrangement.clone(),
+            bpm: tempo_override(song.bpm.as_ref()),
+        })
+    }
+
+    /// Resolve an arrangement against the currently saved patterns and songs.
+    fn expand(
+        &self,
+        arrangement: &str,
+        bpm: Option<u16>,
+    ) -> Result<Vec<Arc<Section>>, NotationError> {
+        expand(
+            arrangement,
+            |name| self.get_pattern(name).map(|pattern| pattern.map(Arc::new)),
+            |name| self.get_song(name),
+            bpm,
+        )
+    }
+
     fn lookup(&self, name: &str) -> Option<Entry<'_>> {
         let key = name.to_lowercase();
         if let Some(stored) = self
@@ -479,7 +539,8 @@ fn now() -> String {
     Utc::now().to_rfc3339_opts(SecondsFormat::Secs, false)
 }
 
-fn saved_tempo(raw: Option<&Value>) -> Result<Option<u16>, NotationError> {
+/// Validate a tempo accepted by the browser and preserved in v1 work files.
+pub fn tempo_override(raw: Option<&Value>) -> Result<Option<u16>, NotationError> {
     let Some(value) = raw else { return Ok(None) };
     let bpm = match value {
         Value::Null | Value::Bool(false) => return Ok(None),
