@@ -23,7 +23,16 @@ Prefer hardware setup details or a quick browser tryout first? Read [DEVICE.md](
 
 ## Getting started
 
-Requires **Python 3.9–3.12** and an EP-133 K.O. II over USB-C (the compiled React workbench in `web/dist/` ships ready to run):
+Requires **Python 3.9–3.12** and an EP-133 K.O. II over USB-C (the compiled React workbench in `web/dist/` ships ready to run).
+
+Give this prompt to your AI Agent (**Claude Code**, **Cursor**, **Antigravity**, **Windsurf**, **Codex**, etc.):
+
+```text
+Clone https://github.com/Loosand/EP133-studio, set up a Python 3.9–3.12 virtualenv with requirements.txt, register koii_studio_server.py as the "ep133-studio" MCP server, connect to my EP-133 over USB MIDI, and open the visualiser.
+```
+
+<details>
+<summary>Manual setup & standalone mode</summary>
 
 ```bash
 git clone https://github.com/Loosand/EP133-studio.git
@@ -56,6 +65,8 @@ Or launch the local hardware workbench standalone without an AI client:
 ```bash
 .venv/bin/python -m koii_studio.visualiser
 ```
+
+</details>
 
 ## Workbench
 

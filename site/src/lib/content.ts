@@ -221,8 +221,14 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       copy: "复制配置",
       clients: [
         {
+          id: "agent-prompt",
+          label: "把这段提示词交给你的 Agent（推荐）",
+          note: "直接复制发给 Claude Code / Cursor / Antigravity / Windsurf / Codex，让它自动帮你拉库装环境并接好硬件：",
+          code: `帮我克隆 https://github.com/Loosand/EP133-studio，用 Python 3.9–3.12 创建虚拟环境并安装 requirements.txt，把 koii_studio_server.py 注册为名为 "ep133-studio" 的 MCP 服务，然后连接我的 EP-133 并打开本地工作台。`,
+        },
+        {
           id: "install",
-          label: "1. 克隆并安装服务",
+          label: "手动安装",
           note: "在本地拉取独立开源仓库并安装 Python MCP 后端（新版 React 前端已编译随库发布）：",
           code: `git clone https://github.com/Loosand/EP133-studio.git
 cd EP133-studio
@@ -416,8 +422,14 @@ uv pip install -r requirements.txt`,
       copy: "Copy",
       clients: [
         {
+          id: "agent-prompt",
+          label: "Give this prompt to your Agent (Recommended)",
+          note: "Paste this once into Claude Code, Cursor, Antigravity, Windsurf, or Codex—let your Agent clone, configure MCP, and connect your hardware automatically:",
+          code: `Clone https://github.com/Loosand/EP133-studio, set up a Python 3.9–3.12 virtualenv with requirements.txt, register koii_studio_server.py as the "ep133-studio" MCP server, connect to my EP-133 over USB MIDI, and open the visualiser.`,
+        },
+        {
           id: "install",
-          label: "1. Clone & Install",
+          label: "Manual Install",
           note: "Set up a Python virtualenv with all MIDI & synthesis dependencies:",
           code: `git clone https://github.com/Loosand/EP133-studio.git
 cd EP133-studio

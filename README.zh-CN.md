@@ -23,7 +23,16 @@
 
 ## 快速开始
 
-需要 **Python 3.9–3.12** 与通过 USB-C 连接的 EP-133 K.O. II（编译好的 React 前端 `web/dist/` 已随仓发布）：
+需要 **Python 3.9–3.12** 与通过 USB-C 连接的 EP-133 K.O. II（编译好的 React 前端 `web/dist/` 已随仓发布）。
+
+**直接把下面这段提示词交给你的 AI Agent**（**Claude Code** / **Cursor** / **Antigravity** / **Windsurf** / **Codex** 等）：
+
+```text
+帮我克隆 https://github.com/Loosand/EP133-studio，用 Python 3.9–3.12 创建虚拟环境并安装 requirements.txt，把 koii_studio_server.py 注册为名为 "ep133-studio" 的 MCP 服务，然后连接我的 EP-133 并打开本地工作台。
+```
+
+<details>
+<summary>手动配置 / 独立启动命令</summary>
 
 ```bash
 git clone https://github.com/Loosand/EP133-studio.git
@@ -56,6 +65,8 @@ claude mcp add ep133-studio -- /你的绝对路径/EP133-studio/.venv/bin/python
 ```bash
 .venv/bin/python -m koii_studio.visualiser
 ```
+
+</details>
 
 ## 工作台视图
 
