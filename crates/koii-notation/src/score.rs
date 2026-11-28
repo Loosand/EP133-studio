@@ -496,7 +496,7 @@ fn drum_staff(pattern: &Pattern, tracks: &[&Track], bars: usize) -> Staff {
             let mut events = Vec::new();
             while let Some((&start, heads)) = in_bar.next() {
                 let beat_end = (start / beat_steps + 1) * beat_steps;
-                let next = in_bar.peek().map_or(hi, |(&next, _)| next);
+                let next = in_bar.peek().map_or(hi, |&(&next, _)| next);
                 events.push(Span {
                     start,
                     end: beat_end.min(next),
