@@ -1,7 +1,18 @@
 # Third-party notices
 
-koii studio's own code is under the MIT licence in [LICENSE](LICENSE). It also relies on
-the work below.
+**EP-133 Studio**'s own code is under the MIT licence in [LICENSE](LICENSE). It builds upon the open-source projects below.
+
+## mcp-koii (Upstream Foundation)
+
+**EP-133 Studio** evolved from [benjaminr/mcp-koii](https://github.com/benjaminr/mcp-koii)
+(`koii studio`), including the original MCP server architecture, compact drum/melodic notation parser,
+hardware SysEx integration, and 46.875 kHz sound synthesis engine, under the MIT licence:
+
+```
+MIT License
+
+Copyright (c) 2025 Benjamin Rowell
+```
 
 ## ep-series-sysex
 

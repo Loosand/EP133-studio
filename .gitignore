@@ -118,8 +118,7 @@ venv.bak/
 # Rope project settings
 .ropeproject
 
-# mkdocs documentation
-/site
+# mkdocs documentation (do not ignore Next.js site/)
 
 # mypy
 .mypy_cache/
@@ -173,3 +172,12 @@ web/node_modules/
 web/dist/
 !web/src/lib/
 !web/src/lib/*
+!site/src/lib/
+!site/src/lib/*
+site/node_modules/
+site/.next/
+site/.vercel/
+site/.env*
+site/*.tsbuildinfo
+
+
