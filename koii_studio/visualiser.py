@@ -37,7 +37,18 @@ from koii_studio.studio import NotConnected, Studio
 logger = logging.getLogger(__name__)
 
 STATIC_DIR = Path(__file__).parent / "static"
+NEW_UI_DIR = Path(__file__).resolve().parent.parent / "web" / "dist"
 DEFAULT_PORT = 8133
+
+
+def _static_root() -> Path:
+    legacy = setting("LEGACY_UI", "").lower() in ("1", "on", "true", "yes")
+    new_ui = setting("NEW_UI", "").lower()
+    if legacy or new_ui in ("0", "off", "false", "no"):
+        return STATIC_DIR
+    if NEW_UI_DIR.is_dir():
+        return NEW_UI_DIR
+    return STATIC_DIR
 
 
 def web_port() -> int:
@@ -51,8 +62,20 @@ PORT_ATTEMPTS = 10
 HEARTBEAT_SECONDS = 15
 COMMAND_HEADER = "X-Koii-Studio"
 _LOCAL_HOSTS = {"127.0.0.1", "localhost", "[::1]"}
-_CONTENT_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
-                  ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml"}
+_CONTENT_TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".mjs": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".woff2": "font/woff2",
+    ".json": "application/json; charset=utf-8",
+    ".ico": "image/x-icon",
+    ".wasm": "application/wasm",
+    ".map": "application/json; charset=utf-8",
+}
 _MAX_BODY_BYTES = 24_000_000  # room for a minute of 48 kHz stereo recording, base64-encoded
 
 
@@ -315,9 +338,10 @@ def _make_handler(visualiser: Visualiser):
             return self._serve_static(url.path)
 
         def _serve_static(self, path: str) -> None:
+            root = _static_root().resolve()
             name = "index.html" if path in ("", "/") else path.lstrip("/")
-            file = (STATIC_DIR / name).resolve()
-            if STATIC_DIR.resolve() not in file.parents or not file.is_file():
+            file = (root / name).resolve()
+            if root not in file.parents or not file.is_file():
                 return self._error(HTTPStatus.NOT_FOUND, "not found")
             self._send_bytes(file.read_bytes(), _CONTENT_TYPES.get(file.suffix, "application/octet-stream"))
 

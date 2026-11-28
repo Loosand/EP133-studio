@@ -37,11 +37,29 @@ def command(visualiser, name, body=None):
     return status, json.loads(data)
 
 
-def test_serves_the_page_and_its_scripts(visualiser):
+def test_serves_the_page_and_legacy_fallback(visualiser, monkeypatch):
     status, content_type, body = request(visualiser, "GET", "/")
     assert status == 200 and content_type.startswith("text/html") and b"<title>koii studio</title>" in body
+    monkeypatch.setenv("KOII_STUDIO_LEGACY_UI", "1")
     status, content_type, _ = request(visualiser, "GET", "/app.js")
     assert status == 200 and content_type.startswith("text/javascript")
+
+
+def test_serves_built_spa_by_default_when_present(visualiser, tmp_path, monkeypatch):
+    from koii_studio import visualiser as vis_mod
+
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<html><title>koii studio</title></html>")
+    (dist / "assets" / "main.js").write_text("console.log('ok');")
+    monkeypatch.setattr(vis_mod, "NEW_UI_DIR", dist)
+
+    status, content_type, body = request(visualiser, "GET", "/")
+    assert status == 200 and content_type.startswith("text/html") and b"<title>koii studio</title>" in body
+    status, content_type, body = request(visualiser, "GET", "/assets/main.js")
+    assert status == 200 and content_type.startswith("text/javascript") and b"console.log" in body
+    status, _, _ = request(visualiser, "GET", "/../library.py")
+    assert status == 404
 
 
 def test_cannot_read_files_outside_the_static_folder(visualiser):
