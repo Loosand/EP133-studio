@@ -26,7 +26,7 @@
 
 每批先用 Python 跑通新增案例，再以同一组输入和预期结果运行 Rust。保留 Python 的既有回归，补齐被替换模块的可重放案例，兼容测试与要求的真机案例全部通过才切换该批的调用入口。性能比较使用同机同负载和 release 构建，记录冷启动到 MCP 可用、代表性请求的 P50/P95、渲染和分析耗时及峰值 RSS。任何超出预先记录阈值的差异都要定位，行为变更需要单独记录和评审。
 
-本轮全量回归中，现有的 MIDI 实时时钟用例有一次最大偏差为 59.4 ms，单独复跑通过。迁移播放调度前需要重复采集 Python 基线，记录测试负载和逐音符时间。MIDI 导出的绝对 tick 继续做精确比较。 [时序用例](../tests/test_studio.py#L116)
+macOS 8 核主机在高负载时通过虚拟 CoreMIDI 端口对照了 Python 和 Rust release。两端各跑 5 次，每次 32 个音符，间隔 50 ms。Rust 有 4 次最大漂移不超过 3.81 ms，第 5 次为 67.85 ms。两端最大漂移均超过 10 ms。Rust 发送端 SSE 在慢次也记录到 67.78 ms。该项验收仍失败，MIDI 文件的绝对 tick 对照继续通过。 [时序用例](../tests/test_studio.py#L116)
 
 Python 与 Rust 共用 `/tmp/ep-device.lock`。在 macOS 上，Python 持锁时，另一个 Rust 服务进程的样本读取约 15 秒后超时并返回占用者。Python 释放锁后，Rust 完成同一读取。 [Python 实现](../koii_studio/files.py) · [Rust 标准库文档](https://doc.rust-lang.org/std/fs/struct.File.html#method.try_lock)
 
@@ -45,7 +45,7 @@ Python 与 Rust 共用 `/tmp/ep-device.lock`。在 macOS 上，Python 持锁时�
 
 [Rust 候选服务](../crates/koii-studio-server/src/main.rs)已接入工作台的记谱校验、编曲、作品保存、别名和文件导出。HTTP 与 MCP 共用作品库和播放状态。独立播放线程按单调时钟调度，支持浏览器模拟器、原生 MIDI、循环边界换段、立即切换、停止和断连。黑盒测试验证 SSE 的通道、note-off、pass 和 stopped 顺序。
 
-[koii-device](../crates/koii-device/src/lib.rs)已实现 EP-133 样本和项目的只读 SysEx 传输、样本试听、PCM/WAV 转换，以及带取消和 CRC 复用的增量备份。Rust 候选服务暴露样本列表、试听、WAV 下载和备份入口。一次 EP-133 真机样本下载已与 Python 的 WAV 逐字节比对。测试还使用假设备覆盖分页、校验失败、备份完成和取消。
+[koii-device](../crates/koii-device/src/lib.rs)已实现 EP-133 样本和项目的只读 SysEx 传输、样本试听、PCM/WAV 转换，以及带取消和 CRC 复用的增量备份。Rust 候选服务暴露样本列表、试听、WAV 下载和备份入口。同一台 EP-133 的 388 条样本目录项与 Python 一致，槽位 207 下载的 4,032 字节 WAV 逐字节一致。测试还使用假设备覆盖分页、校验失败、备份完成和取消。
 
 候选服务使用仓库内构建好的 `web/dist` 或旧版静态资源。默认入口仍为 Python。切换前还需完成音色设计与 DSP、设备写入（上传、Pad、项目和 Pack）、完整 MCP 目录、真机播放时序和备份验收。
 

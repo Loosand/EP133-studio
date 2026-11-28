@@ -785,6 +785,7 @@ dependencies = [
  "koii-device",
  "koii-notation",
  "koii-studio",
+ "libc",
  "midir",
  "rmcp",
  "serde",

@@ -196,6 +196,12 @@ impl Drop for Player {
 }
 
 fn run(control: &Control, sink: &Sink, events: &Events) {
+    #[cfg(target_os = "macos")]
+    // SAFETY: This sets the QoS of the current playback thread and uses no pointers.
+    unsafe {
+        libc::pthread_set_qos_class_self_np(libc::qos_class_t::QOS_CLASS_USER_INTERACTIVE, 0);
+    }
+
     let mut notes = BTreeMap::new();
     let mut next_start = Instant::now();
     'playback: loop {
