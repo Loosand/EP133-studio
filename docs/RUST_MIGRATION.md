@@ -47,7 +47,9 @@ Python 与 Rust 共用 `/tmp/ep-device.lock`。在 macOS 上，Python 持锁时�
 
 [koii-device](../crates/koii-device/src/lib.rs)已实现 EP-133 样本和项目的只读 SysEx 传输、样本试听、PCM/WAV 转换，以及带取消和 CRC 复用的增量备份。Rust 候选服务暴露样本列表、试听、WAV 下载和备份入口。同一台 EP-133 的 388 条样本目录项与 Python 一致，槽位 207 下载的 4,032 字节 WAV 逐字节一致。测试还使用假设备覆盖分页、校验失败、备份完成和取消。
 
-候选服务使用仓库内构建好的 `web/dist` 或旧版静态资源。默认入口仍为 Python。切换前还需完成音色设计与 DSP、设备写入（上传、Pad、项目和 Pack）、完整 MCP 目录、真机播放时序和备份验收。
+[Rust 音色设计入口](../crates/koii-studio/src/design.rs)提供参数范围、默认值、33 个预设和兼容 Python 的校验信息。Web 可以打开、保存、删除设计，MCP 可以查询参数和预设、保存与列出设计。两端共用 `designs.json`，原有的槽位关联和录音索引随设计库读回。跨进程测试由 Python 创建、Rust 保存、Python 读回，并检查 SSE 的设计库变更事件。 [契约测试](../tests/test_backend_contract.py)
+
+候选服务使用仓库内构建好的 `web/dist` 或旧版静态资源。默认入口仍为 Python。切换前还需完成音色渲染、分析和 DSP、设备写入（上传、Pad、项目和 Pack）、完整 MCP 目录、真机播放时序和备份验收。
 
 ```bash
 # Python 的既有回归与公开入口契约

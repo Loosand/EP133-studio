@@ -5,7 +5,7 @@ use crate::samples::Samples;
 use koii_notation::{
     build_score, layer, midi_file, note_name, note_pad, parse_target, render_pattern, Section,
 };
-use koii_studio::{tempo_override, Entry, Library, LibraryError};
+use koii_studio::{tempo_override, DesignStore, Entry, Library, LibraryError};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::fs;
@@ -21,6 +21,7 @@ pub struct Studio {
     player: Player,
     midi: Midi,
     samples: Samples,
+    designs: DesignStore,
 }
 
 impl Studio {
@@ -29,12 +30,14 @@ impl Studio {
         let midi = Midi::new(events.clone());
         let player = Player::new(midi.sink(), events.clone());
         let samples = Samples::new(library.home().to_owned(), events.clone());
+        let designs = DesignStore::new(library.home());
         Arc::new(Mutex::new(Self {
             library,
             events,
             player,
             midi,
             samples,
+            designs,
         }))
     }
 
@@ -76,6 +79,22 @@ impl Studio {
 
     pub fn channel(&self) -> u8 {
         self.midi.channel()
+    }
+
+    pub fn designs(&self) -> &DesignStore {
+        &self.designs
+    }
+
+    pub fn save_design(&self, design: &Value, name: Option<&str>) -> Result<String, LibraryError> {
+        let name = self.designs.save(design, name)?;
+        self.events.publish("designs", json!({"stage": "changed"}));
+        Ok(name)
+    }
+
+    pub fn delete_design(&self, name: &str) -> Result<(), LibraryError> {
+        self.designs.delete(name)?;
+        self.events.publish("designs", json!({"stage": "changed"}));
+        Ok(())
     }
 
     pub fn samples(&self) -> Samples {

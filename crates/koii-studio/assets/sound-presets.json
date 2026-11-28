@@ -1,0 +1,556 @@
+{
+  "kick": {
+    "name": "kick",
+    "notes": "",
+    "layers": [
+      {
+        "engine": "analog",
+        "pitch": 48,
+        "params": {"wave": "sine"},
+        "amp": {"decay": 260, "release": 40},
+        "pitch_env": {"amount": 24, "time": 45}
+      },
+      {
+        "engine": "noise",
+        "level": 0.35,
+        "amp": {"decay": 6, "release": 40, "curve": 0.9},
+        "filter": {"type": "highpass", "cutoff": 3000, "end": 3000}
+      }
+    ],
+    "effects": [{"type": "drive", "amount": 0.25}],
+    "instrument": {"root": "none"}
+  },
+  "808 kick": {
+    "name": "808 kick",
+    "notes": "",
+    "layers": [
+      {
+        "engine": "analog",
+        "pitch": 42,
+        "params": {"wave": "sine"},
+        "amp": {"decay": 1100, "release": 40},
+        "pitch_env": {"amount": 12, "time": 60}
+      },
+      {
+        "engine": "noise",
+        "level": 0.1,
+        "amp": {"decay": 6, "release": 40, "curve": 0.9},
+        "filter": {"type": "highpass", "cutoff": 3000, "end": 3000}
+      }
+    ],
+    "effects": [{"type": "drive", "amount": 0.15}],
+    "instrument": {"root": "none"}
+  },
+  "909 kick": {
+    "name": "909 kick",
+    "notes": "",
+    "layers": [
+      {
+        "engine": "analog",
+        "pitch": 52,
+        "params": {"wave": "sine"},
+        "amp": {"decay": 330, "release": 40},
+        "pitch_env": {"amount": 30, "time": 35}
+      },
+      {
+        "engine": "noise",
+        "level": 0.6,
+        "amp": {"decay": 6, "release": 40, "curve": 0.9},
+        "filter": {"type": "highpass", "cutoff": 3000, "end": 3000}
+      }
+    ],
+    "effects": [{"type": "drive", "amount": 0.35}],
+    "instrument": {"root": "none"}
+  },
+  "snare": {
+    "name": "snare",
+    "length": 0.4,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "analog",
+        "level": 0.55,
+        "pitch": 190,
+        "params": {"wave": "triangle"},
+        "amp": {"decay": 110, "release": 40, "curve": 0.6},
+        "pitch_env": {"amount": 7, "time": 30}
+      },
+      {
+        "engine": "noise",
+        "level": 0.85,
+        "amp": {"decay": 170, "release": 40, "curve": 0.7},
+        "filter": {"type": "bandpass", "cutoff": 2200, "end": 1760.0, "resonance": 0.8}
+      }
+    ],
+    "effects": [{"type": "transient", "attack": 0.4}],
+    "instrument": {"root": "none"}
+  },
+  "909 snare": {
+    "name": "909 snare",
+    "length": 0.4,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "analog",
+        "level": 0.55,
+        "pitch": 200,
+        "params": {"wave": "triangle"},
+        "amp": {"decay": 110, "release": 40, "curve": 0.6},
+        "pitch_env": {"amount": 7, "time": 30}
+      },
+      {
+        "engine": "noise",
+        "level": 1,
+        "amp": {"decay": 220, "release": 40, "curve": 0.7},
+        "filter": {"type": "bandpass", "cutoff": 3500, "end": 2800.0, "resonance": 0.8}
+      }
+    ],
+    "effects": [{"type": "transient", "attack": 0.4}],
+    "instrument": {"root": "none"}
+  },
+  "clap": {
+    "name": "clap",
+    "length": 0.45,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "noise",
+        "params": {"bursts": 4, "spacing": 10},
+        "amp": {"decay": 160, "release": 40, "curve": 0.7},
+        "filter": {"type": "bandpass", "cutoff": 1300, "end": 1100, "resonance": 1.4}
+      }
+    ],
+    "effects": [{"type": "reverb", "size": 0.2, "decay": 0.35, "mix": 0.18}],
+    "instrument": {"root": "none"}
+  },
+  "rim": {
+    "name": "rim",
+    "length": 0.12,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "modal",
+        "pitch": 1700,
+        "params": {"material": "wood", "decay": 60, "hardness": 0.9},
+        "amp": {"decay": 40, "release": 40, "curve": 0.6}
+      },
+      {
+        "engine": "noise",
+        "level": 0.3,
+        "amp": {"decay": 8, "release": 40, "curve": 0.6},
+        "filter": {"type": "bandpass", "cutoff": 3500, "end": 3500}
+      }
+    ],
+    "instrument": {"root": "none"}
+  },
+  "hat": {
+    "name": "hat",
+    "length": 0.135,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "noise",
+        "level": 0.6,
+        "amp": {"decay": 45, "release": 40, "curve": 0.8},
+        "filter": {"type": "highpass", "cutoff": 7500, "end": 7500, "resonance": 0.8}
+      },
+      {"engine": "metal", "level": 0.7, "amp": {"decay": 45, "release": 40, "curve": 0.8}}
+    ],
+    "instrument": {"root": "none"}
+  },
+  "open hat": {
+    "name": "open hat",
+    "length": 0.96,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "noise",
+        "level": 0.6,
+        "amp": {"decay": 320, "release": 40, "curve": 0.8},
+        "filter": {"type": "highpass", "cutoff": 7500, "end": 7500, "resonance": 0.8}
+      },
+      {"engine": "metal", "level": 0.7, "amp": {"decay": 320, "release": 40, "curve": 0.8}}
+    ],
+    "instrument": {"root": "none"}
+  },
+  "cymbal": {
+    "name": "cymbal",
+    "length": 2.0,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "metal",
+        "params": {"tune": 1.05},
+        "amp": {"decay": 1400, "release": 40, "curve": 0.6}
+      },
+      {
+        "engine": "noise",
+        "level": 0.35,
+        "amp": {"decay": 1120.0, "release": 40, "curve": 0.6},
+        "filter": {"type": "highpass", "cutoff": 5000, "end": 5000}
+      }
+    ],
+    "instrument": {"root": "none"}
+  },
+  "cowbell": {
+    "name": "cowbell",
+    "length": 0.5,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "metal",
+        "params": {"cluster": "cowbell"},
+        "amp": {"decay": 260, "release": 40, "curve": 0.7}
+      }
+    ],
+    "effects": [{"type": "eq", "mid": 4, "mid_freq": 900}],
+    "instrument": {"root": "none"}
+  },
+  "tom": {
+    "name": "tom",
+    "notes": "",
+    "layers": [
+      {
+        "engine": "modal",
+        "params": {"material": "membrane", "decay": 420},
+        "amp": {"decay": 450, "release": 40, "curve": 0.6},
+        "pitch_env": {"amount": 5, "time": 80}
+      }
+    ],
+    "instrument": {"root": "none"}
+  },
+  "conga": {
+    "name": "conga",
+    "length": 0.45,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "modal",
+        "pitch": 220,
+        "params": {"material": "membrane", "decay": 260, "hardness": 0.7},
+        "amp": {"decay": 280, "release": 40, "curve": 0.6},
+        "pitch_env": {"amount": 3, "time": 25}
+      }
+    ],
+    "instrument": {"root": "none"}
+  },
+  "shaker": {
+    "name": "shaker",
+    "length": 0.18,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "noise",
+        "amp": {"attack": 15, "decay": 60, "release": 40, "curve": 0.6},
+        "filter": {"type": "bandpass", "cutoff": 6000, "end": 7000, "resonance": 0.9}
+      }
+    ],
+    "instrument": {"root": "none"}
+  },
+  "sub bass": {
+    "name": "sub bass",
+    "length": 1.5,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "analog",
+        "pitch": 55,
+        "params": {"wave": "sine", "sub": 0.2},
+        "amp": {"attack": 3, "decay": 600, "sustain": 0.8, "release": 40, "curve": 0.6}
+      }
+    ],
+    "instrument": {"playmode": "key", "loop": "auto", "release": 180}
+  },
+  "acid bass": {
+    "name": "acid bass",
+    "length": 1.0,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "analog",
+        "pitch": 55,
+        "amp": {"attack": 2, "decay": 500, "sustain": 0.5, "release": 40, "curve": 0.6},
+        "filter": {"type": "lowpass", "cutoff": 2400, "end": 220, "time": 260, "resonance": 9}
+      }
+    ],
+    "effects": [{"type": "drive", "mode": "tube", "amount": 0.35}],
+    "instrument": {"playmode": "key", "loop": "auto", "release": 180}
+  },
+  "fm bass": {
+    "name": "fm bass",
+    "length": 1.0,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "fm",
+        "pitch": 55,
+        "params": {"mod_ratio": 1, "index": 6, "index_decay": 220},
+        "amp": {"attack": 2, "decay": 500, "sustain": 0.6, "release": 40, "curve": 0.6}
+      }
+    ],
+    "instrument": {"playmode": "key", "loop": "auto", "release": 180}
+  },
+  "reese": {
+    "name": "reese",
+    "length": 2.0,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "analog",
+        "pitch": 55,
+        "params": {"voices": 2, "detune": 22},
+        "amp": {"attack": 5, "decay": 900, "sustain": 0.85, "release": 40, "curve": 0.6},
+        "filter": {"type": "lowpass", "cutoff": 900, "end": 900, "resonance": 1.2}
+      }
+    ],
+    "effects": [{"type": "chorus", "depth": 0.3, "mix": 0.25}],
+    "instrument": {"playmode": "key", "loop": "auto", "release": 180}
+  },
+  "pluck": {
+    "name": "pluck",
+    "length": 1.0,
+    "notes": "",
+    "layers": [{"engine": "pluck", "pitch": 220, "params": {"brightness": 0.7, "sustain": 0.92}}],
+    "instrument": {"release": 180}
+  },
+  "marimba": {
+    "name": "marimba",
+    "length": 1.2,
+    "notes": "",
+    "layers": [{"engine": "modal", "pitch": 440, "params": {"hardness": 0.55}}],
+    "instrument": {"release": 180}
+  },
+  "kalimba": {
+    "name": "kalimba",
+    "length": 1.4,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "modal",
+        "pitch": 523.25,
+        "params": {"material": "kalimba", "decay": 1200, "hardness": 0.6}
+      }
+    ],
+    "effects": [{"type": "reverb", "decay": 1.2, "mix": 0.2}],
+    "instrument": {"release": 180}
+  },
+  "bell": {
+    "name": "bell",
+    "length": 3.0,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "fm",
+        "pitch": 523.25,
+        "params": {"mod_ratio": 3.5, "index": 4, "index_decay": 1500},
+        "amp": {"decay": 2800, "release": 40, "curve": 0.6}
+      }
+    ],
+    "effects": [{"type": "reverb", "decay": 2.2}],
+    "instrument": {"release": 180}
+  },
+  "glass": {
+    "name": "glass",
+    "length": 2.5,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "modal",
+        "pitch": 880,
+        "params": {"material": "glass", "decay": 2400, "hardness": 0.4}
+      }
+    ],
+    "effects": [{"type": "reverb", "decay": 2.5, "mix": 0.3}],
+    "instrument": {"release": 180}
+  },
+  "electric piano": {
+    "name": "electric piano",
+    "length": 2.0,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "fm",
+        "pitch": 261.63,
+        "params": {"mod_ratio": 1, "index": 2.2, "index_decay": 600},
+        "amp": {"attack": 2, "decay": 1500, "sustain": 0.3, "release": 40, "curve": 0.6}
+      },
+      {
+        "engine": "fm",
+        "level": 0.25,
+        "pitch": 261.63,
+        "params": {"ratio": 14, "mod_ratio": 1, "index": 1, "index_decay": 60},
+        "amp": {"decay": 80, "release": 40, "curve": 0.6}
+      }
+    ],
+    "effects": [{"type": "chorus", "depth": 0.25, "mix": 0.3}],
+    "instrument": {"playmode": "key", "loop": "auto", "release": 180}
+  },
+  "organ": {
+    "name": "organ",
+    "length": 1.5,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "additive",
+        "pitch": 261.63,
+        "params": {"h2": 0.8, "h3": 0.6, "h4": 0.5, "h5": 0, "h6": 0.3, "h8": 0.4},
+        "amp": {"attack": 8, "decay": 200, "sustain": 1, "release": 40, "curve": 0.6}
+      }
+    ],
+    "effects": [{"type": "chorus", "rate": 6, "depth": 0.15, "mix": 0.35}],
+    "instrument": {"playmode": "key", "loop": "auto", "release": 120}
+  },
+  "pad": {
+    "name": "pad",
+    "length": 4.0,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "analog",
+        "pitch": 261.63,
+        "params": {"voices": 5, "detune": 18},
+        "amp": {"attack": 600, "decay": 2000, "sustain": 0.8, "release": 800, "curve": 0.6},
+        "filter": {"type": "lowpass", "cutoff": 1800, "end": 1800, "resonance": 0.9}
+      }
+    ],
+    "effects": [
+      {"type": "chorus", "depth": 0.5, "mix": 0.5},
+      {"type": "reverb", "size": 0.8, "decay": 3.5, "mix": 0.35}
+    ],
+    "instrument": {"playmode": "key", "loop": "auto", "release": 180}
+  },
+  "lead": {
+    "name": "lead",
+    "length": 1.5,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "analog",
+        "pitch": 440,
+        "params": {"voices": 3, "detune": 10},
+        "amp": {"attack": 5, "decay": 700, "sustain": 0.7, "release": 40, "curve": 0.6},
+        "filter": {"type": "lowpass", "cutoff": 5000, "end": 3000, "time": 400},
+        "lfos": [{"target": "pitch", "shape": "sine", "rate": 5.5, "depth": 0.015, "fade": 300}]
+      }
+    ],
+    "effects": [{"type": "delay", "time": 230, "feedback": 0.3, "mix": 0.15}],
+    "instrument": {"playmode": "key", "loop": "auto", "release": 180}
+  },
+  "string": {
+    "name": "string",
+    "length": 3.0,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "analog",
+        "pitch": 220,
+        "params": {"voices": 4, "detune": 9},
+        "amp": {"attack": 250, "decay": 1500, "sustain": 0.85, "release": 600, "curve": 0.6},
+        "filter": {"type": "lowpass", "cutoff": 3200, "end": 3200, "resonance": 0.8},
+        "lfos": [{"target": "pitch", "shape": "sine", "rate": 5, "depth": 0.01, "fade": 600}]
+      }
+    ],
+    "effects": [{"type": "reverb", "decay": 2.2}],
+    "instrument": {"playmode": "key", "loop": "auto", "release": 180}
+  },
+  "choir": {
+    "name": "choir",
+    "length": 3.0,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "additive",
+        "pitch": 261.63,
+        "params": {"h2": 0.3, "h3": 0.6, "h4": 0.1, "h5": 0.4, "h6": 0, "h8": 0},
+        "amp": {"attack": 300, "decay": 2000, "sustain": 0.8, "release": 40, "curve": 0.6}
+      },
+      {
+        "engine": "noise",
+        "level": 0.08,
+        "params": {"colour": "pink"},
+        "amp": {"attack": 300, "decay": 2000, "sustain": 0.8, "release": 40, "curve": 0.6},
+        "filter": {"type": "bandpass", "cutoff": 1200, "end": 1200, "resonance": 2}
+      }
+    ],
+    "effects": [{"type": "chorus", "depth": 0.6, "mix": 0.6}, {"type": "reverb", "decay": 3, "mix": 0.35}],
+    "instrument": {"playmode": "key", "loop": "auto", "release": 180}
+  },
+  "zap": {
+    "name": "zap",
+    "length": 0.35,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "analog",
+        "pitch": 60,
+        "params": {"wave": "sine"},
+        "amp": {"decay": 200, "release": 40, "curve": 0.6},
+        "pitch_env": {"amount": 40, "time": 160}
+      }
+    ],
+    "instrument": {"root": "none"}
+  },
+  "riser": {
+    "name": "riser",
+    "length": 3.0,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "noise",
+        "amp": {"attack": 2800, "decay": 200, "sustain": 1, "release": 20, "curve": 0.3},
+        "filter": {"type": "bandpass", "cutoff": 300, "end": 9000, "time": 2900, "resonance": 3}
+      },
+      {
+        "engine": "analog",
+        "level": 0.4,
+        "params": {"voices": 3},
+        "amp": {"attack": 2800, "decay": 200, "sustain": 1, "release": 20, "curve": 0.3},
+        "pitch_env": {"amount": -24, "time": 2900}
+      }
+    ],
+    "effects": [{"type": "reverb", "decay": 2, "mix": 0.3}],
+    "instrument": {"root": "none"}
+  },
+  "impact": {
+    "name": "impact",
+    "length": 2.5,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "analog",
+        "pitch": 40,
+        "params": {"wave": "sine"},
+        "amp": {"decay": 1200, "release": 40, "curve": 0.6},
+        "pitch_env": {"amount": 24, "time": 120}
+      },
+      {
+        "engine": "noise",
+        "level": 0.6,
+        "params": {"colour": "brown"},
+        "amp": {"decay": 900, "release": 40, "curve": 0.6}
+      }
+    ],
+    "effects": [{"type": "drive", "amount": 0.4}, {"type": "reverb", "size": 0.9, "decay": 3, "mix": 0.35}],
+    "instrument": {"root": "none"}
+  },
+  "vinyl crackle": {
+    "name": "vinyl crackle",
+    "length": 2.0,
+    "notes": "",
+    "layers": [
+      {
+        "engine": "noise",
+        "params": {"colour": "crackle"},
+        "amp": {"attack": 10, "decay": 2000, "sustain": 1, "release": 40, "curve": 0.6}
+      },
+      {
+        "engine": "noise",
+        "level": 0.06,
+        "params": {"colour": "pink"},
+        "amp": {"attack": 10, "decay": 2000, "sustain": 1, "release": 40, "curve": 0.6}
+      }
+    ],
+    "effects": [{"type": "eq", "low": -8, "high": -4}],
+    "instrument": {"root": "none"}
+  }
+}

@@ -1,7 +1,7 @@
 use crate::midi;
 use crate::studio::{SharedStudio, Studio};
 use crate::web::Web;
-use koii_studio::LibraryError;
+use koii_studio::{design, LibraryError};
 use rmcp::{
     handler::server::{
         router::{prompt::PromptRouter, tool::ToolRouter},
@@ -15,7 +15,7 @@ use rmcp::{
     ServerHandler,
 };
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 
 #[derive(Deserialize, schemars::JsonSchema)]
 struct Check {
@@ -25,6 +25,12 @@ struct Check {
 #[derive(Deserialize, schemars::JsonSchema)]
 struct Name {
     name: String,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct SaveDesign {
+    design: Map<String, Value>,
+    name: Option<String>,
 }
 
 #[derive(Deserialize, schemars::JsonSchema)]
@@ -144,13 +150,25 @@ impl Mcp {
         args: Value,
         action: impl FnOnce(&mut Studio) -> Result<String, LibraryError>,
     ) -> CallToolResult {
+        self.invoke_with_activity(name, args, true, action).await
+    }
+
+    async fn invoke_with_activity(
+        &self,
+        name: &str,
+        args: Value,
+        summarise_text: bool,
+        action: impl FnOnce(&mut Studio) -> Result<String, LibraryError>,
+    ) -> CallToolResult {
         let mut studio = self.studio.lock().await;
         let result = action(&mut studio);
         studio.activity(
             "claude",
             name,
             args,
-            result.as_ref().map(|text| Some(text.as_str())),
+            result
+                .as_ref()
+                .map(|text| summarise_text.then_some(text.as_str())),
         );
         match result {
             Ok(text) => CallToolResult::success(vec![ContentBlock::text(text)]),
@@ -173,6 +191,47 @@ impl ServerHandler for Mcp {
 
 #[tool_router]
 impl Mcp {
+    #[tool(
+        description = "Every engine, effect and setting a design can use, with ranges, units and defaults."
+    )]
+    async fn sound_design_schema(&self) -> CallToolResult {
+        self.invoke_with_activity("sound_design_schema", json!({}), false, |_| {
+            Ok(design::SCHEMA_JSON.trim().to_owned())
+        })
+        .await
+    }
+
+    #[tool(description = "Preset names by category and kit styles for the sound designer.")]
+    async fn sound_presets(&self) -> CallToolResult {
+        self.invoke_with_activity("sound_presets", json!({}), false, |_| {
+            design::catalogue().map(|value| value.to_string())
+        })
+        .await
+    }
+
+    #[tool(description = "Keep a design in the library under its name, or the name given.")]
+    async fn save_design(&self, Parameters(args): Parameters<SaveDesign>) -> CallToolResult {
+        let mut activity = json!({"design": args.design.get("name").map_or_else(
+            || "{…}".to_owned(), |name| format!("design '{}'", name.as_str().unwrap_or_default()),
+        )});
+        if let Some(name) = &args.name {
+            activity["name"] = json!(name);
+        }
+        self.invoke("save_design", activity, |studio| {
+            let name = studio.save_design(&Value::Object(args.design), args.name.as_deref())?;
+            Ok(format!("saved design '{name}'"))
+        })
+        .await
+    }
+
+    #[tool(description = "Saved designs, their device slots, and the recorded or loaded sources.")]
+    async fn list_designs(&self) -> CallToolResult {
+        self.invoke_with_activity("list_designs", json!({}), false, |studio| {
+            studio.designs().listing().map(|value| value.to_string())
+        })
+        .await
+    }
+
     #[tool(description = "Every pad with its MIDI note, factory Project 1 sound, and aliases.")]
     async fn show_kit(&self) -> CallToolResult {
         self.invoke("show_kit", json!({}), |studio| Ok(studio.show_kit()))

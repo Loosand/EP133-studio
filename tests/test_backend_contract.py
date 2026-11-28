@@ -401,3 +401,97 @@ def test_loop_switch_and_immediate_stop_release_notes(tmp_path):
             assert await tool_text(mcp, "disconnect") == "disconnected from 'Browser simulator'"
 
     asyncio.run(scenario())
+
+
+def test_sound_design_setup_and_library(tmp_path):
+    from koii_studio.synth import presets
+    from koii_studio.synth.designs import DesignStore
+    from koii_studio.synth.schema import DesignError, default_design, schema, validate
+
+    async def scenario():
+        store = DesignStore(tmp_path)
+        name = store.save(presets.preset("kick"), "Existing Kick")
+        store.link_slot(name, 601)
+        sources = tmp_path / "sources"
+        sources.mkdir()
+        recording = {"name": "Recording", "origin": "recording", "seconds": 0.1, "channels": 1}
+        (sources / "index.json").write_text(json.dumps({"old-source": recording}))
+
+        expected = {**schema(), "presets": presets.catalogue(), "kit_styles": list(presets.KIT_STYLES)}
+        async with backend(tmp_path) as (mcp, http):
+            controls = await command(http, "design_schema")
+            assert controls == expected
+            assert list(controls["engines"]) == list(expected["engines"])
+            assert list(controls["effects"]) == list(expected["effects"])
+            assert json.loads(await tool_text(mcp, "sound_design_schema")) == expected
+            assert json.loads(await tool_text(mcp, "sound_presets")) == {
+                "presets": expected["presets"], "kit_styles": expected["kit_styles"],
+            }
+            assert await command(http, "design_new") == validate(default_design())
+            for group in expected["presets"].values():
+                for preset in group:
+                    assert await command(http, "design_preset", name=preset) == validate(presets.preset(preset))
+
+            assert await command(http, "design_for_slot", slot=601) == store.get(name)
+            assert await command(http, "design_for_slot", slot=602) is None
+            invalid_designs = [
+                [],
+                {"layers": [{"params": {"width": -1}}]},
+                {"layers": [{"engine": "sample", "params": {"start": 0.8, "end": 0.2}}]},
+                {"layers": [{"amp": {"bogus": 1}}]},
+                {"layers": [{}], "effects": [{"type": "delay", "mix": True}]},
+                {"layers": [{}], "instrument": {"root": False}},
+            ]
+            for invalid_design in invalid_designs:
+                with pytest.raises(DesignError) as error:
+                    validate(invalid_design)
+                response = await http.post("/api/design_save", headers=COMMAND_HEADERS, json={
+                    "design": invalid_design,
+                })
+                assert response.status_code == 400
+                assert response.json() == {"ok": False, "error": str(error.value)}
+
+            with pytest.raises(KeyError) as unknown_preset:
+                presets.preset("no such preset")
+            response = await http.post("/api/design_preset", headers=COMMAND_HEADERS, json={"name": "no such preset"})
+            assert response.status_code == 500
+            assert response.json() == {"ok": False, "error": f"KeyError: {unknown_preset.value}"}
+
+            assert await command(http, "design_save", design={"name": "Saved via HTTP", "layers": [{}]}) == "saved via http"
+            assert await command(http, "design_get", name="saved via HTTP") == validate({
+                "name": "saved via http", "layers": [{}],
+            })
+            assert await command(http, "design_delete", name="saved via http") is None
+
+            async with http.stream("GET", "/api/events") as stream:
+                lines = stream.aiter_lines()
+                assert await lines.__anext__() == "retry: 1000"
+                assert await lines.__anext__() == ""
+                design = {"layers": [{"engine": "sample", "params": {"source": "old-source"}}],
+                          "stereo": "yes", "notes": "saved in the candidate", "instrument": {"root": 48}}
+                assert await tool_text(mcp, "save_design", {"design": design, "name": " Existing   KICK "}) == (
+                    "saved design 'existing kick'"
+                )
+                async for line in lines:
+                    if line.startswith("data:"):
+                        event = json.loads(line[5:])
+                        assert (event["type"], event["stage"]) == ("designs", "changed")
+                        break
+
+            expected_design = {**validate(design), "name": name}
+            assert await command(http, "design_get", name="Existing KICK") == expected_design
+            assert await command(http, "design_for_slot", slot=601) == expected_design
+            listing = json.loads(await tool_text(mcp, "list_designs"))
+            assert listing == {
+                "designs": store.list(), "sources": [{"id": "old-source", **recording}],
+            }
+            assert await command(http, "design_library") == listing
+
+        assert store.get(name) == expected_design
+        assert store.slots_of(name) == [601]
+        async with backend(tmp_path) as (_, http):
+            assert await command(http, "design_delete", name=name) is None
+            assert await command(http, "design_for_slot", slot=601) is None
+        assert store.list() == []
+
+    asyncio.run(scenario())

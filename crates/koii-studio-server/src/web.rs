@@ -6,7 +6,7 @@ use axum::{
     response::{IntoResponse, Response},
     Json, Router,
 };
-use koii_studio::LibraryError;
+use koii_studio::{design, LibraryError};
 use serde_json::{json, Map, Value};
 use std::convert::Infallible;
 use std::io;
@@ -139,6 +139,11 @@ async fn post(studio: &SharedStudio, request: Request) -> Response {
             }
         }
     };
+    if matches!(command, Command::DesignSchema) {
+        // The web controls use the catalogue's engine and effect ordering.
+        let payload = format!(r#"{{"ok":true,"result":{}}}"#, design::SCHEMA_JSON.trim());
+        return bytes_response(payload.into_bytes(), "application/json");
+    }
     let (mut studio, result) = if let Command::Device(operation) = command {
         let samples = studio.lock().await.samples();
         let result = operation.run(samples, &body).await;
@@ -152,6 +157,11 @@ async fn post(studio: &SharedStudio, request: Request) -> Response {
         command,
         Command::Check
             | Command::Arrangement
+            | Command::DesignNew
+            | Command::DesignPreset
+            | Command::DesignGet
+            | Command::DesignLibrary
+            | Command::DesignForSlot
             | Command::Device(
                 DeviceCommand::Listing | DeviceCommand::SuggestSlot | DeviceCommand::BackupStatus
             )
@@ -187,6 +197,14 @@ enum Command {
     Stop,
     Audition,
     Device(DeviceCommand),
+    DesignSchema,
+    DesignNew,
+    DesignPreset,
+    DesignSave,
+    DesignGet,
+    DesignDelete,
+    DesignLibrary,
+    DesignForSlot,
     Delete,
     SetAlias,
     RemoveAlias,
@@ -210,6 +228,14 @@ impl Command {
             "backup_status" => Self::Device(DeviceCommand::BackupStatus),
             "cancel_backup" => Self::Device(DeviceCommand::CancelBackup),
             "play_sample" => Self::Device(DeviceCommand::PlaySample),
+            "design_schema" => Self::DesignSchema,
+            "design_new" => Self::DesignNew,
+            "design_preset" => Self::DesignPreset,
+            "design_save" => Self::DesignSave,
+            "design_get" => Self::DesignGet,
+            "design_delete" => Self::DesignDelete,
+            "design_library" => Self::DesignLibrary,
+            "design_for_slot" => Self::DesignForSlot,
             "delete" => Self::Delete,
             "set_alias" => Self::SetAlias,
             "remove_alias" => Self::RemoveAlias,
@@ -254,6 +280,29 @@ impl Command {
                 body.get("note").and_then(Value::as_str),
             )?),
             Self::Device(_) => unreachable!("device commands run outside the studio lock"),
+            Self::DesignSchema => unreachable!("schema serialization preserves control order"),
+            Self::DesignNew => design::default_design()?,
+            Self::DesignPreset => design::preset(required("name")?)?,
+            Self::DesignSave => {
+                let input = required_present(body, "design")?;
+                let name = body.get("name").and_then(Value::as_str);
+                json!(studio.save_design(input, name)?)
+            }
+            Self::DesignGet => studio.designs().get(required("name")?)?,
+            Self::DesignDelete => {
+                studio.delete_design(required("name")?)?;
+                Value::Null
+            }
+            Self::DesignLibrary => studio.designs().listing()?,
+            Self::DesignForSlot => {
+                required_present(body, "slot")?;
+                json!(studio.designs().for_slot(integer(
+                    body,
+                    "slot",
+                    0,
+                    "slot must be an integer"
+                )?)?)
+            }
             Self::Delete => json!(studio.delete(required("name")?)?),
             Self::SetAlias => json!(studio.set_alias(required("name")?, required("target")?)?),
             Self::RemoveAlias => json!(studio.remove_alias(required("name")?)?),
@@ -298,6 +347,15 @@ impl DeviceCommand {
             }
         }
     }
+}
+
+fn required_present<'a>(
+    body: &'a Map<String, Value>,
+    key: &str,
+) -> Result<&'a Value, LibraryError> {
+    body.get(key)
+        .filter(|value| !value.is_null() && **value != "")
+        .ok_or_else(|| LibraryError::Input(format!("'{key}' is required")))
 }
 
 fn integer<T: TryFrom<u64>>(

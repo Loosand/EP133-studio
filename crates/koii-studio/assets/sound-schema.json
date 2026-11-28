@@ -1,0 +1,234 @@
+{
+  "rate": 46875,
+  "max_seconds": 20.0,
+  "max_layers": 6,
+  "design": [
+    {"name": "length", "label": "length", "default": 0.6, "scale": "log", "low": 0.02, "high": 20.0, "unit": "s", "decimals": 3},
+    {"name": "stereo", "label": "stereo", "default": "no", "scale": "choice", "choices": ["no", "yes"]},
+    {"name": "normalise", "label": "normalise to", "default": -1, "scale": "lin", "low": -24, "high": 0, "unit": "dBFS", "decimals": 1}
+  ],
+  "layer": [
+    {"name": "level", "label": "level", "default": 0.8, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2},
+    {"name": "pan", "label": "pan", "default": 0, "scale": "lin", "low": -1, "high": 1, "unit": "", "decimals": 2, "help": "left −1 … right 1 (stereo designs only)"},
+    {"name": "pitch", "label": "pitch", "default": 110, "scale": "log", "low": 20, "high": 8000, "unit": "Hz", "decimals": 1},
+    {"name": "delay", "label": "start delay", "default": 0, "scale": "lin", "low": 0, "high": 2000, "unit": "ms", "decimals": 0}
+  ],
+  "amp": [
+    {"name": "attack", "label": "attack", "default": 1, "scale": "log", "low": 0, "high": 4000, "unit": "ms", "decimals": 1},
+    {"name": "hold", "label": "hold", "default": 0, "scale": "lin", "low": 0, "high": 4000, "unit": "ms", "decimals": 0},
+    {"name": "decay", "label": "decay", "default": 300, "scale": "log", "low": 1, "high": 10000, "unit": "ms", "decimals": 0},
+    {"name": "sustain", "label": "sustain", "default": 0, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2},
+    {"name": "release", "label": "release", "default": 50, "scale": "log", "low": 1, "high": 10000, "unit": "ms", "decimals": 0},
+    {"name": "curve", "label": "curve", "default": 0.5, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2, "help": "0 linear … 1 sharply exponential"}
+  ],
+  "pitch_env": [
+    {"name": "amount", "label": "pitch drop", "default": 0, "scale": "lin", "low": -24, "high": 48, "unit": "st", "decimals": 1, "help": "start this many semitones above the pitch"},
+    {"name": "time", "label": "drop time", "default": 40, "scale": "log", "low": 1, "high": 8000, "unit": "ms", "decimals": 0}
+  ],
+  "filter": [
+    {"name": "type", "label": "type", "default": "off", "scale": "choice", "choices": ["off", "lowpass", "highpass", "bandpass", "notch"]},
+    {"name": "cutoff", "label": "cutoff", "default": 8000, "scale": "log", "low": 20, "high": 20000, "unit": "Hz", "decimals": 0},
+    {"name": "end", "label": "end cutoff", "default": 8000, "scale": "log", "low": 20, "high": 20000, "unit": "Hz", "decimals": 0},
+    {"name": "time", "label": "sweep time", "default": 200, "scale": "log", "low": 1, "high": 8000, "unit": "ms", "decimals": 0},
+    {"name": "resonance", "label": "resonance", "default": 0.7, "scale": "log", "low": 0.3, "high": 20, "unit": "", "decimals": 1}
+  ],
+  "lfo": [
+    {"name": "target", "label": "target", "default": "pitch", "scale": "choice", "choices": ["pitch", "cutoff", "amp", "pan"]},
+    {"name": "shape", "label": "shape", "default": "sine", "scale": "choice", "choices": ["sine", "triangle", "square", "saw", "random"]},
+    {"name": "rate", "label": "rate", "default": 5, "scale": "log", "low": 0.05, "high": 40, "unit": "Hz", "decimals": 2},
+    {"name": "depth", "label": "depth", "default": 0.2, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2, "help": "pitch: up to 1 octave; cutoff: up to 4 octaves; amp and pan: full range"},
+    {"name": "fade", "label": "fade in", "default": 0, "scale": "lin", "low": 0, "high": 4000, "unit": "ms", "decimals": 0}
+  ],
+  "instrument": [
+    {"name": "playmode", "label": "play mode", "default": "oneshot", "scale": "choice", "choices": ["oneshot", "key", "legato"], "help": "oneshot plays the whole sample; key and legato stop on note-off and can sustain"},
+    {"name": "root", "label": "root note", "default": "auto", "scale": "choice", "choices": ["auto", "none"], "help": "'auto' detects the pitch, 'none' leaves C4, or a MIDI note number 0–127"},
+    {"name": "loop", "label": "loop", "default": "off", "scale": "choice", "choices": ["off", "auto"], "help": "'auto' finds a seamless loop for sustaining sounds"},
+    {"name": "attack", "label": "device attack", "default": 0, "scale": "lin", "low": 0, "high": 255, "unit": "", "decimals": 0},
+    {"name": "release", "label": "device release", "default": 255, "scale": "lin", "low": 0, "high": 255, "unit": "", "decimals": 0},
+    {"name": "amplitude", "label": "device level", "default": 100, "scale": "lin", "low": 0, "high": 100, "unit": "", "decimals": 0},
+    {"name": "tempo", "label": "tempo sync", "default": "off", "scale": "choice", "choices": ["off", "bpm"], "help": "'bpm' makes the device stretch the sample to the project tempo"},
+    {"name": "bpm", "label": "sample tempo", "default": 120, "scale": "lin", "low": 60, "high": 180, "unit": "BPM", "decimals": 1},
+    {"name": "bars", "label": "length in bars", "default": 1, "scale": "lin", "low": 0.25, "high": 4, "unit": "", "decimals": 2}
+  ],
+  "engines": {
+    "analog": {
+      "label": "analog oscillator",
+      "help": "Classic waveforms with unison detune and a sub oscillator: basses, leads, pads, kick bodies.",
+      "params": [
+        {"name": "wave", "label": "wave", "default": "saw", "scale": "choice", "choices": ["sine", "triangle", "saw", "square", "pulse"]},
+        {"name": "width", "label": "pulse width", "default": 0.5, "scale": "lin", "low": 0.05, "high": 0.95, "unit": "", "decimals": 2},
+        {"name": "voices", "label": "unison voices", "default": 1, "scale": "lin", "low": 1, "high": 7, "unit": "", "decimals": 0},
+        {"name": "detune", "label": "detune", "default": 12, "scale": "lin", "low": 0, "high": 60, "unit": "cents", "decimals": 0},
+        {"name": "sub", "label": "sub oscillator", "default": 0, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2}
+      ]
+    },
+    "fm": {
+      "label": "FM",
+      "help": "Frequency modulation: bells, electric pianos, metallic hits, growly basses.",
+      "params": [
+        {"name": "ratio", "label": "carrier ratio", "default": 1, "scale": "log", "low": 0.25, "high": 16, "unit": "", "decimals": 2},
+        {"name": "mod_ratio", "label": "modulator ratio", "default": 2, "scale": "log", "low": 0.25, "high": 16, "unit": "", "decimals": 2},
+        {"name": "index", "label": "modulation index", "default": 3, "scale": "lin", "low": 0, "high": 20, "unit": "", "decimals": 2},
+        {"name": "index_decay", "label": "index decay", "default": 300, "scale": "log", "low": 1, "high": 4000, "unit": "ms", "decimals": 0},
+        {"name": "mod2_ratio", "label": "second modulator ratio", "default": 3.5, "scale": "log", "low": 0.25, "high": 16, "unit": "", "decimals": 2},
+        {"name": "index2", "label": "second index", "default": 0, "scale": "lin", "low": 0, "high": 20, "unit": "", "decimals": 2}
+      ]
+    },
+    "pluck": {
+      "label": "plucked string",
+      "help": "Karplus–Strong string model: guitars, harps, plucked basses, koto.",
+      "params": [
+        {"name": "brightness", "label": "brightness", "default": 0.6, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2},
+        {"name": "sustain", "label": "sustain", "default": 0.9, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2},
+        {"name": "pick", "label": "pick position", "default": 0.3, "scale": "lin", "low": 0.05, "high": 0.95, "unit": "", "decimals": 2}
+      ]
+    },
+    "modal": {
+      "label": "struck resonator",
+      "help": "A bank of decaying partials like a struck object: marimba, kalimba, glass, bells, tuned toms.",
+      "params": [
+        {"name": "material", "label": "material", "default": "marimba", "scale": "choice", "choices": ["marimba", "kalimba", "glass", "bell", "wood", "metal", "membrane"]},
+        {"name": "decay", "label": "decay", "default": 900, "scale": "log", "low": 20, "high": 8000, "unit": "ms", "decimals": 0},
+        {"name": "damping", "label": "high damping", "default": 0.5, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2},
+        {"name": "hardness", "label": "strike hardness", "default": 0.5, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2},
+        {"name": "inharmonic", "label": "stretch partials", "default": 0, "scale": "lin", "low": -0.5, "high": 0.5, "unit": "", "decimals": 2}
+      ]
+    },
+    "metal": {
+      "label": "metallic cluster",
+      "help": "Detuned square-wave clusters like the 808: cymbals, hats, cowbells.",
+      "params": [
+        {"name": "cluster", "label": "cluster", "default": "cymbal", "scale": "choice", "choices": ["cymbal", "cowbell"]},
+        {"name": "tune", "label": "tune", "default": 1, "scale": "log", "low": 0.5, "high": 2, "unit": "", "decimals": 2}
+      ]
+    },
+    "additive": {
+      "label": "additive harmonics",
+      "help": "Sums of harmonics (drawbar style): organs, flutes, soft keys, pads.",
+      "params": [
+        {"name": "h1", "label": "harmonic 1", "default": 1, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2},
+        {"name": "h2", "label": "harmonic 2", "default": 0.5, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2},
+        {"name": "h3", "label": "harmonic 3", "default": 0.33, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2},
+        {"name": "h4", "label": "harmonic 4", "default": 0.25, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2},
+        {"name": "h5", "label": "harmonic 5", "default": 0.2, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2},
+        {"name": "h6", "label": "harmonic 6", "default": 0.16, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2},
+        {"name": "h8", "label": "harmonic 8", "default": 0.1, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2},
+        {"name": "h12", "label": "harmonic 12", "default": 0, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2},
+        {"name": "h16", "label": "harmonic 16", "default": 0, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2},
+        {"name": "decay_tilt", "label": "upper decay", "default": 0, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2, "help": "how much faster the upper harmonics fade"}
+      ]
+    },
+    "noise": {
+      "label": "noise",
+      "help": "Coloured noise and clap-style bursts: snares, hats, claps, breaths, risers.",
+      "params": [
+        {"name": "colour", "label": "colour", "default": "white", "scale": "choice", "choices": ["white", "pink", "brown", "blue", "crackle"]},
+        {"name": "bursts", "label": "bursts", "default": 1, "scale": "lin", "low": 1, "high": 6, "unit": "", "decimals": 0},
+        {"name": "spacing", "label": "burst spacing", "default": 11, "scale": "lin", "low": 2, "high": 60, "unit": "ms", "decimals": 0}
+      ]
+    },
+    "sample": {
+      "label": "sample",
+      "help": "Plays a recorded or loaded sound, straight or as granular texture.",
+      "params": [
+        {"name": "source", "label": "source", "default": "", "scale": "choice", "choices": [""], "help": "the id of a recorded or loaded sound"},
+        {"name": "start", "label": "start", "default": 0, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2},
+        {"name": "end", "label": "end", "default": 1, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2},
+        {"name": "mode", "label": "mode", "default": "play", "scale": "choice", "choices": ["play", "granular"]},
+        {"name": "reverse", "label": "reverse", "default": "no", "scale": "choice", "choices": ["no", "yes"]},
+        {"name": "grain", "label": "grain size", "default": 80, "scale": "log", "low": 5, "high": 500, "unit": "ms", "decimals": 0},
+        {"name": "density", "label": "grain density", "default": 20, "scale": "log", "low": 1, "high": 200, "unit": "/s", "decimals": 0},
+        {"name": "spray", "label": "position spray", "default": 0.1, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2},
+        {"name": "grain_pitch", "label": "grain pitch spread", "default": 0, "scale": "lin", "low": 0, "high": 12, "unit": "st", "decimals": 1}
+      ]
+    }
+  },
+  "effects": {
+    "eq": {
+      "label": "EQ",
+      "params": [
+        {"name": "low", "label": "low shelf", "default": 0, "scale": "lin", "low": -18, "high": 18, "unit": "dB", "decimals": 1},
+        {"name": "low_freq", "label": "low freq", "default": 120, "scale": "log", "low": 30, "high": 500, "unit": "Hz", "decimals": 0},
+        {"name": "mid", "label": "mid", "default": 0, "scale": "lin", "low": -18, "high": 18, "unit": "dB", "decimals": 1},
+        {"name": "mid_freq", "label": "mid freq", "default": 1000, "scale": "log", "low": 100, "high": 10000, "unit": "Hz", "decimals": 0},
+        {"name": "mid_q", "label": "mid width", "default": 1, "scale": "log", "low": 0.2, "high": 8, "unit": "", "decimals": 1},
+        {"name": "high", "label": "high shelf", "default": 0, "scale": "lin", "low": -18, "high": 18, "unit": "dB", "decimals": 1},
+        {"name": "high_freq", "label": "high freq", "default": 8000, "scale": "log", "low": 1500, "high": 18000, "unit": "Hz", "decimals": 0}
+      ]
+    },
+    "drive": {
+      "label": "drive",
+      "params": [
+        {"name": "mode", "label": "mode", "default": "tanh", "scale": "choice", "choices": ["tanh", "fold", "clip", "tube"]},
+        {"name": "amount", "label": "amount", "default": 0.3, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2},
+        {"name": "mix", "label": "mix", "default": 1, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2}
+      ]
+    },
+    "lofi": {
+      "label": "lo-fi",
+      "params": [
+        {"name": "bits", "label": "bit depth", "default": 12, "scale": "lin", "low": 3, "high": 16, "unit": "", "decimals": 0},
+        {"name": "rate", "label": "sample rate", "default": 26000, "scale": "log", "low": 2000, "high": 46875, "unit": "Hz", "decimals": 0},
+        {"name": "noise", "label": "hiss", "default": 0, "scale": "lin", "low": 0, "high": 0.2, "unit": "", "decimals": 3},
+        {"name": "mix", "label": "mix", "default": 1, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2}
+      ]
+    },
+    "compressor": {
+      "label": "compressor",
+      "params": [
+        {"name": "threshold", "label": "threshold", "default": -18, "scale": "lin", "low": -60, "high": 0, "unit": "dB", "decimals": 1},
+        {"name": "ratio", "label": "ratio", "default": 4, "scale": "log", "low": 1, "high": 20, "unit": "", "decimals": 1},
+        {"name": "attack", "label": "attack", "default": 5, "scale": "log", "low": 0.1, "high": 200, "unit": "ms", "decimals": 1},
+        {"name": "release", "label": "release", "default": 80, "scale": "log", "low": 5, "high": 2000, "unit": "ms", "decimals": 0},
+        {"name": "makeup", "label": "make-up", "default": 0, "scale": "lin", "low": 0, "high": 24, "unit": "dB", "decimals": 1}
+      ]
+    },
+    "transient": {
+      "label": "transient shaper",
+      "params": [
+        {"name": "attack", "label": "attack", "default": 0.3, "scale": "lin", "low": -1, "high": 1, "unit": "", "decimals": 2},
+        {"name": "sustain", "label": "sustain", "default": 0, "scale": "lin", "low": -1, "high": 1, "unit": "", "decimals": 2}
+      ]
+    },
+    "chorus": {
+      "label": "chorus",
+      "params": [
+        {"name": "rate", "label": "rate", "default": 0.8, "scale": "log", "low": 0.05, "high": 8, "unit": "Hz", "decimals": 2},
+        {"name": "depth", "label": "depth", "default": 0.4, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2},
+        {"name": "mix", "label": "mix", "default": 0.4, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2}
+      ]
+    },
+    "delay": {
+      "label": "delay",
+      "params": [
+        {"name": "time", "label": "time", "default": 180, "scale": "log", "low": 5, "high": 1500, "unit": "ms", "decimals": 0},
+        {"name": "feedback", "label": "feedback", "default": 0.35, "scale": "lin", "low": 0, "high": 0.95, "unit": "", "decimals": 2},
+        {"name": "tone", "label": "tone", "default": 0.5, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2},
+        {"name": "mix", "label": "mix", "default": 0.25, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2}
+      ]
+    },
+    "reverb": {
+      "label": "reverb",
+      "params": [
+        {"name": "size", "label": "size", "default": 0.5, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2},
+        {"name": "decay", "label": "decay", "default": 1.5, "scale": "log", "low": 0.1, "high": 10, "unit": "s", "decimals": 2},
+        {"name": "damping", "label": "damping", "default": 0.5, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2},
+        {"name": "predelay", "label": "pre-delay", "default": 10, "scale": "lin", "low": 0, "high": 200, "unit": "ms", "decimals": 0},
+        {"name": "mix", "label": "mix", "default": 0.25, "scale": "lin", "low": 0, "high": 1, "unit": "", "decimals": 2}
+      ]
+    },
+    "width": {
+      "label": "stereo width",
+      "params": [
+        {"name": "amount", "label": "width", "default": 1.3, "scale": "lin", "low": 0, "high": 2, "unit": "", "decimals": 2},
+        {"name": "haas", "label": "haas delay", "default": 0, "scale": "lin", "low": 0, "high": 30, "unit": "ms", "decimals": 1}
+      ]
+    }
+  },
+  "presets": {
+    "drums": ["kick", "808 kick", "909 kick", "snare", "909 snare", "clap", "rim", "hat", "open hat", "cymbal", "cowbell", "tom", "conga", "shaker"],
+    "instruments": ["sub bass", "acid bass", "fm bass", "reese", "pluck", "marimba", "kalimba", "bell", "glass", "electric piano", "organ", "pad", "lead", "string", "choir"],
+    "fx": ["zap", "riser", "impact", "vinyl crackle"]
+  },
+  "kit_styles": ["808", "909", "lofi", "acoustic", "industrial", "glitch"]
+}

@@ -1,3 +1,4 @@
+use crate::json_file;
 use chrono::{SecondsFormat, Utc};
 use koii_notation::{
     default_aliases, expand, parse_arrangement, parse_bpm, parse_pattern, parse_target, AliasMap,
@@ -8,11 +9,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::fmt;
-use std::fs::{self, File, OpenOptions};
-use std::io::{self, BufReader};
+use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock};
-use tempfile::Builder;
 
 const VERSION: u32 = 1;
 const LIBRARY_FILE: &str = "library.json";
@@ -77,6 +77,7 @@ pub enum Entry<'a> {
 #[derive(Debug)]
 pub enum LibraryError {
     Input(String),
+    Internal(String),
     Notation(NotationError),
     Io {
         path: PathBuf,
@@ -89,14 +90,14 @@ pub enum LibraryError {
 }
 
 impl LibraryError {
-    fn io(path: &Path, source: io::Error) -> Self {
+    pub(crate) fn io(path: &Path, source: io::Error) -> Self {
         Self::Io {
             path: path.to_owned(),
             source,
         }
     }
 
-    fn json(path: &Path, source: serde_json::Error) -> Self {
+    pub(crate) fn json(path: &Path, source: serde_json::Error) -> Self {
         Self::Json {
             path: path.to_owned(),
             source,
@@ -113,7 +114,7 @@ impl From<NotationError> for LibraryError {
 impl fmt::Display for LibraryError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Input(message) => f.write_str(message),
+            Self::Input(message) | Self::Internal(message) => f.write_str(message),
             Self::Notation(error) => error.fmt(f),
             Self::Io { path, source } => write!(f, "{}: {source}", path.display()),
             Self::Json { path, source } => write!(f, "{}: {source}", path.display()),
@@ -124,7 +125,7 @@ impl fmt::Display for LibraryError {
 impl std::error::Error for LibraryError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            Self::Input(_) => None,
+            Self::Input(_) | Self::Internal(_) => None,
             Self::Notation(source) => Some(source),
             Self::Io { source, .. } => Some(source),
             Self::Json { source, .. } => Some(source),
@@ -367,35 +368,7 @@ impl Library {
         &mut self,
         change: impl FnOnce(&mut Data) -> Result<T, LibraryError>,
     ) -> Result<T, LibraryError> {
-        fs::create_dir_all(&self.home).map_err(|source| LibraryError::io(&self.home, source))?;
-        // Serialize Rust writers across processes. Python uses atomic replace but does not
-        // take this lock, so the backend hand-off must close one runtime before opening the other.
-        let lock_path = self.home.join(".library.lock");
-        let lock = OpenOptions::new()
-            .create(true)
-            .truncate(false)
-            .read(true)
-            .write(true)
-            .open(&lock_path)
-            .map_err(|source| LibraryError::io(&lock_path, source))?;
-        lock.lock()
-            .map_err(|source| LibraryError::io(&lock_path, source))?;
-        let mut data = read_data(&self.path)?;
-        let result = change(&mut data)?;
-        let mut temporary = Builder::new()
-            .prefix(".library-")
-            .suffix(".json")
-            .tempfile_in(&self.home)
-            .map_err(|source| LibraryError::io(&self.home, source))?;
-        serde_json::to_writer_pretty(temporary.as_file_mut(), &data)
-            .map_err(|source| LibraryError::json(&self.path, source))?;
-        temporary
-            .as_file()
-            .sync_all()
-            .map_err(|source| LibraryError::io(&self.path, source))?;
-        temporary
-            .persist(&self.path)
-            .map_err(|error| LibraryError::io(&self.path, error.error))?;
+        let (data, result) = json_file::update(&self.path, ".library.lock", read_data, change)?;
         self.data = data;
         Ok(result)
     }
@@ -504,13 +477,7 @@ impl Data {
 }
 
 fn read_data(path: &Path) -> Result<Data, LibraryError> {
-    let file = match File::open(path) {
-        Ok(file) => file,
-        Err(source) if source.kind() == io::ErrorKind::NotFound => return Ok(Data::default()),
-        Err(source) => return Err(LibraryError::io(path, source)),
-    };
-    let data: Data = serde_json::from_reader(BufReader::new(file))
-        .map_err(|source| LibraryError::json(path, source))?;
+    let data: Data = json_file::read_or_default(path)?;
     if data.version != VERSION {
         return Err(LibraryError::Input(format!(
             "unsupported library version {}",
