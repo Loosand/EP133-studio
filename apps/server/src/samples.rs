@@ -1,8 +1,8 @@
 use crate::events::{lock, Events};
 use chrono::Local;
 use koii_device::{
-    backup_device, clean_sample_name, latest_backup, pcm_to_wav, validate_upload, wav_for_device,
-    DeviceFiles, Progress, Sound, UploadProgress, DEVICE_RATE,
+    backed_up_pcm, backup_device, clean_sample_name, latest_backup, pcm_to_wav, validate_upload,
+    wav_for_device, DeviceFiles, Progress, Sound, UploadProgress, DEVICE_RATE,
 };
 use koii_notation::note_name;
 use koii_studio::{design, LibraryError};
@@ -10,7 +10,7 @@ use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 #[cfg(test)]
@@ -18,12 +18,19 @@ pub(crate) mod tests;
 
 struct State {
     home: PathBuf,
-    cache: Mutex<Option<Vec<Sound>>>,
+    cache: Mutex<SampleCache>,
+    preview_revision: AtomicU64,
     events: Events,
     files: DeviceFiles,
     backup: Mutex<Backup>,
     writer: Mutex<Option<String>>,
     operation: Mutex<()>,
+}
+
+#[derive(Default)]
+struct SampleCache {
+    details: Option<Vec<Sound>>,
+    directory: Option<Vec<Sound>>,
 }
 
 #[derive(Default)]
@@ -71,7 +78,7 @@ impl SampleBatch {
             batch
                 .samples
                 .0
-                .upload(slot, &pcm, &name, channels, settings)
+                .upload(slot, &pcm, &name, channels, settings, false)
         })
         .await
     }
@@ -90,7 +97,8 @@ impl Samples {
     pub fn with_device(home: PathBuf, events: Events, files: DeviceFiles) -> Self {
         Self(Arc::new(State {
             home,
-            cache: Mutex::new(None),
+            cache: Mutex::default(),
+            preview_revision: AtomicU64::default(),
             events,
             files,
             backup: Mutex::default(),
@@ -222,7 +230,12 @@ impl Samples {
 
     pub async fn listing(&self, refresh: bool) -> Result<Value, LibraryError> {
         let state = self.0.clone();
-        blocking(move || state.listing(refresh)).await
+        blocking(move || state.listing(refresh, false)).await
+    }
+
+    pub async fn directory(&self, refresh: bool) -> Result<Value, LibraryError> {
+        let state = self.0.clone();
+        blocking(move || state.listing(refresh, true)).await
     }
 
     pub async fn summary(&self, query: Option<String>) -> Result<String, LibraryError> {
@@ -290,8 +303,35 @@ impl Samples {
         .await
     }
 
+    pub async fn wave_preview(&self, slot: u16) -> Result<(Vec<u8>, String), LibraryError> {
+        let state = self.0.clone();
+        let revision = state.preview_revision.fetch_add(1, Ordering::Relaxed) + 1;
+        blocking(move || {
+            let current = || state.preview_revision.load(Ordering::Relaxed) == revision;
+            if let Some((crc, pcm)) =
+                backed_up_pcm(&state.home.join("backups"), slot).filter(|_| current())
+            {
+                if let Ok(info) = state.files.sound_info(slot) {
+                    if current() && info.crc() == Some(crc) && info.bytes as usize == pcm.len() {
+                        let wav = pcm_to_wav(&pcm, info.sample_rate(), info.channels())
+                            .map_err(device)?;
+                        return Ok((wav, info.name));
+                    }
+                }
+            }
+            let (pcm, sound) = state
+                .files
+                .read_sound_while(slot, current)
+                .map_err(device)?;
+            let wav = pcm_to_wav(&pcm, sound.sample_rate(), sound.channels()).map_err(device)?;
+            Ok((wav, sound.name))
+        })
+        .await
+    }
+
     pub async fn audition(&self, slot: u16) -> Result<String, LibraryError> {
         let state = self.0.clone();
+        state.preview_revision.fetch_add(1, Ordering::Relaxed);
         blocking(move || {
             state.files.audition(slot).map_err(device)?;
             Ok(format!("playing slot {slot} on the EP-133"))
@@ -319,7 +359,7 @@ impl Samples {
     pub(super) fn names(&self) -> Result<BTreeMap<u16, String>, LibraryError> {
         Ok(self
             .0
-            .sounds(false)?
+            .sound_directory(false)?
             .into_iter()
             .map(|sound| (sound.slot, sound.name))
             .collect())
@@ -378,7 +418,7 @@ impl Samples {
                 .as_deref()
                 .filter(|name| !name.is_empty())
                 .unwrap_or(stem);
-            state.upload(slot, &pcm.bytes, name, pcm.channels, None)
+            state.upload(slot, &pcm.bytes, name, pcm.channels, None, false)
         })
         .await
     }
@@ -387,6 +427,35 @@ impl Samples {
         let batch = self.claim_batch("a sample deletion")?;
         blocking(move || batch.0.samples.0.delete_upload(slot, false)).await?;
         Ok(format!("deleted koii studio's upload in slot {slot}"))
+    }
+
+    pub async fn upload_empty(
+        &self,
+        slot: u16,
+        pcm: Vec<u8>,
+        name: String,
+        channels: u16,
+        settings: Option<Value>,
+    ) -> Result<Value, LibraryError> {
+        let batch = self.claim_batch("a sample import")?;
+        blocking(move || {
+            batch
+                .0
+                .samples
+                .0
+                .upload(slot, &pcm, &name, channels, settings, true)
+        })
+        .await
+    }
+
+    pub async fn rename(
+        &self,
+        slot: u16,
+        name: String,
+        expected_name: String,
+    ) -> Result<Value, LibraryError> {
+        let batch = self.claim_batch("a sample rename")?;
+        blocking(move || batch.0.samples.0.rename(slot, &name, &expected_name)).await
     }
 
     pub async fn change_instrument(
@@ -411,23 +480,36 @@ impl State {
 
     fn sounds(&self, refresh: bool) -> Result<Vec<Sound>, LibraryError> {
         let mut cache = lock(&self.cache);
-        if cache.is_none() || refresh {
+        if cache.details.is_none() || refresh {
             let sounds = self.files.list_sounds(true).map_err(device)?;
             self.events
                 .publish("samples", json!({"stage": "listed", "count": sounds.len()}));
-            *cache = Some(sounds);
+            cache.details = Some(sounds);
+            cache.directory = None;
         }
-        Ok(cache.as_ref().cloned().unwrap_or_default())
+        Ok(cache.details.clone().unwrap_or_default())
+    }
+
+    fn sound_directory(&self, refresh: bool) -> Result<Vec<Sound>, LibraryError> {
+        let mut cache = lock(&self.cache);
+        if !refresh {
+            if let Some(sounds) = cache.details.as_ref().or(cache.directory.as_ref()) {
+                return Ok(sounds.clone());
+            }
+        }
+        let uploads = self.uploads()?;
+        let sounds = self
+            .files
+            .list_sounds_with_metadata(|slot| uploads.contains_key(&slot))
+            .map_err(device)?;
+        cache.details = None;
+        cache.directory = Some(sounds.clone());
+        Ok(sounds)
     }
 
     fn slot_ids(&self) -> Result<BTreeSet<u16>, LibraryError> {
-        if let Some(sounds) = lock(&self.cache).as_ref() {
-            return Ok(sounds.iter().map(|sound| sound.slot).collect());
-        }
         Ok(self
-            .files
-            .list_sounds(false)
-            .map_err(device)?
+            .sound_directory(false)?
             .into_iter()
             .map(|sound| sound.slot)
             .collect())
@@ -448,13 +530,22 @@ impl State {
         save_json(&self.home.join("uploads.json"), uploads)
     }
 
-    fn listing(&self, refresh: bool) -> Result<Value, LibraryError> {
-        let sounds = self.sounds(refresh)?;
+    fn listing(&self, refresh: bool, directory: bool) -> Result<Value, LibraryError> {
+        let sounds = if directory {
+            self.sound_directory(refresh)?
+        } else {
+            self.sounds(refresh)?
+        };
         let uploads = self.uploads()?;
         let items: Vec<_> = sounds
             .iter()
             .map(|sound| {
-                let mut value = describe(sound);
+                let mut value =
+                    if directory && sound.metadata.as_object().is_some_and(Map::is_empty) {
+                        json!({"slot": sound.slot, "name": sound.name, "bytes": sound.bytes})
+                    } else {
+                        describe(sound)
+                    };
                 value["ours"] = json!(ours(sound, &uploads));
                 value
             })
@@ -472,6 +563,7 @@ impl State {
         name: &str,
         channels: u16,
         settings: Option<Value>,
+        only_empty: bool,
     ) -> Result<Value, LibraryError> {
         if latest_backup(&self.home.join("backups")).is_none() {
             return Err(LibraryError::Input(
@@ -493,6 +585,9 @@ impl State {
         let _operation = lock(&self.operation);
         let result = self.files.with_session("upload_sound", device, |session| {
             let occupied = session.sound(slot).map_err(device)?;
+            if only_empty && occupied.is_some() {
+                return Err(LibraryError::Input(format!("slot {slot} is occupied; refresh the library and choose an empty slot")));
+            }
             let mut uploads = self.uploads()?;
             if let Some(sound) = occupied.as_ref().filter(|sound| !ours(sound, &uploads)) {
                 let alternative = suggest(session.sound_slots().map_err(device)?.into_iter().collect())
@@ -543,7 +638,7 @@ impl State {
                 }
             }
         });
-        *lock(&self.cache) = None;
+        *lock(&self.cache) = SampleCache::default();
         let (sound, replaced) = result?;
         self.events.publish(
             "upload",
@@ -580,8 +675,49 @@ impl State {
             self.save_uploads(&registry)?;
             Ok(true)
         });
-        *lock(&self.cache) = None;
+        *lock(&self.cache) = SampleCache::default();
         if matches!(result, Ok(true)) {
+            self.events.publish("samples", json!({"stage":"changed"}));
+        }
+        result
+    }
+
+    fn rename(&self, slot: u16, name: &str, expected_name: &str) -> Result<Value, LibraryError> {
+        if latest_backup(&self.home.join("backups")).is_none() {
+            return Err(LibraryError::Input(
+                "take a device backup before renaming samples".to_owned(),
+            ));
+        }
+        let name = clean_sample_name(name);
+        let _operation = lock(&self.operation);
+        let result = self.files.with_session("rename_sound", device, |session| {
+            let sound = session
+                .sound(slot)
+                .map_err(device)?
+                .ok_or_else(|| LibraryError::Input(format!("slot {slot} is empty")))?;
+            if sound.name == name {
+                return Ok(describe(&sound));
+            }
+            if sound.name != expected_name {
+                return Err(LibraryError::Input(format!(
+                    "slot {slot} changed; refresh the library and try again"
+                )));
+            }
+            let changes = Map::from_iter([("name".to_owned(), json!(name))]);
+            session.preflight().map_err(device)?;
+            session.set_metadata(slot, &changes).map_err(device)?;
+            session.wait_applied();
+            let stored = session
+                .sound(slot)
+                .map_err(device)?
+                .filter(|current| current.name == name)
+                .ok_or_else(|| {
+                    LibraryError::Input(format!("the device didn't keep the name of slot {slot}"))
+                })?;
+            Ok(describe(&stored))
+        });
+        *lock(&self.cache) = SampleCache::default();
+        if result.is_ok() {
             self.events.publish("samples", json!({"stage":"changed"}));
         }
         result
@@ -632,7 +768,7 @@ impl State {
             }
             Ok(stored)
         });
-        *lock(&self.cache) = None;
+        *lock(&self.cache) = SampleCache::default();
         if result.is_ok() {
             self.events.publish("samples", json!({"stage":"changed"}));
         }

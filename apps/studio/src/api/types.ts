@@ -171,6 +171,11 @@ export interface SamplesListing {
   bytes: number;
 }
 
+export type SampleDirectoryEntry = Pick<DeviceSound, "slot" | "name" | "bytes" | "ours"> &
+  Partial<Pick<DeviceSound, "seconds" | "channels" | "samplerate" | "crc">>;
+
+export type SampleDirectory = Omit<SamplesListing, "sounds"> & { sounds: SampleDirectoryEntry[] };
+
 export interface BackupStatus {
   running: boolean;
   stage?: string;
@@ -199,6 +204,8 @@ export interface PadSettings {
   attack: number | null;
   release: number | null;
   pan: number | null;
+  trim_start?: number | null;
+  trim_end?: number | null;
 }
 
 export interface PadSetParams {
@@ -211,9 +218,16 @@ export interface PadSetParams {
   pan?: number;
 }
 
+export interface DevicePadSelection {
+  project: number;
+  group: "A" | "B" | "C" | "D";
+  pad?: string;
+}
+
 export interface PadsResponse {
   project: number;
   pads: PadSettings[];
+  selection?: DevicePadSelection | null;
 }
 
 export interface PadChangeResponse {
@@ -493,6 +507,7 @@ export interface CommandMap {
   connect: { req: { port?: string | null; channel?: number }; res: string };
   disconnect: { req: Record<string, never>; res: string };
   samples: { req: { refresh?: boolean }; res: SamplesListing };
+  sample_directory: { req: { refresh?: boolean }; res: SampleDirectory };
   play_sample: { req: { slot: number }; res: string };
   backup: { req: Record<string, never>; res: string };
   cancel_backup: { req: Record<string, never>; res: string };
@@ -505,12 +520,21 @@ export interface CommandMap {
       name?: string;
       channels?: number;
       settings?: Record<string, unknown>;
+      only_empty?: boolean;
     };
     res: UploadResult;
   };
   delete_upload: { req: { slot: number }; res: string };
+  sample_rename: {
+    req: { slot: number; name: string; expected_name: string };
+    res: Omit<DeviceSound, "ours">;
+  };
   pads: { req: { group?: string | null; pad?: string | null }; res: PadsResponse };
-  pad_set: { req: { pad: string; settings: PadSetParams }; res: PadChangeResponse };
+  pad_set: { req: { pad: string; settings: PadSetParams; project?: number }; res: PadChangeResponse };
+  pad_trim: {
+    req: { project: number; pad: string; slot: number; start: number; end: number };
+    res: PadChangeResponse;
+  };
   pad_undo: { req: Record<string, never>; res: PadChangeResponse };
   project: { req: Record<string, never>; res: { project: number } };
   project_open: { req: { project: number }; res: { project: number; message: string } };
@@ -615,4 +639,20 @@ export type StudioEvent =
     }
   | { type: "pad"; time: number; pad: string; project: number; settings: PadSettings }
   | { type: "project"; time: number; project: number; previous?: number | null }
+  | {
+      type: "device_pad_selection";
+      time: number;
+      project: number;
+      group: "A" | "B" | "C" | "D";
+      pad?: string;
+    }
+  | {
+      type: "device_pad_metadata";
+      time: number;
+      project: number;
+      pad: string;
+      sound?: number | null;
+      trim_start?: number;
+      trim_end?: number;
+    }
   | ({ type: "pack"; time: number } & PackStatus);

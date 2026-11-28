@@ -248,6 +248,52 @@ impl DeviceWire for Wire {
 }
 
 #[tokio::test]
+async fn library_edits_respect_backups_and_never_overwrite_an_occupied_slot_on_import() {
+    let home = tempfile::tempdir().unwrap();
+    let fake = FakeDevice::new(home.path());
+    fake.add_sound(602, "existing", vec![1, 0]);
+    let samples = Samples::with_device(home.path().into(), Events::new(), fake.files());
+    let rename = |before| samples.rename(602, "newname".into(), before);
+    assert!(rename("existing".into()).await.is_err());
+    FakeDevice::complete_backup(home.path());
+    assert!(rename("stale".into()).await.is_err());
+    assert_eq!(rename("existing".into()).await.unwrap()["name"], "newname");
+    samples
+        .upload_empty(601, vec![9, 0], "Kick".into(), 1, None)
+        .await
+        .unwrap();
+    assert!(samples
+        .upload_empty(601, vec![8, 0], "Another".into(), 1, None)
+        .await
+        .is_err());
+    let (wav, name) = samples.wav(601).await.unwrap();
+    assert_eq!(name, "Kick");
+    assert_eq!(&wav[wav.len() - 2..], &[9, 0]);
+}
+
+#[tokio::test]
+async fn sample_directory_skips_details_except_when_checking_upload_ownership() {
+    let home = tempfile::tempdir().unwrap();
+    FakeDevice::complete_backup(home.path());
+    let fake = FakeDevice::new(home.path());
+    fake.add_sound(1, "existing", vec![1, 0]);
+    let samples = Samples::with_device(home.path().into(), Events::new(), fake.files());
+    samples
+        .upload_empty(601, vec![9, 0], "Kick".into(), 1, None)
+        .await
+        .unwrap();
+
+    let directory = samples.directory(true).await.unwrap();
+    assert_eq!(
+        directory["sounds"][0],
+        json!({"slot": 1, "name": "existing", "bytes": 2, "ours": false})
+    );
+    assert_eq!(directory["sounds"][1]["ours"], true);
+    assert!(samples.listing(false).await.unwrap()["sounds"][0]["seconds"].is_number());
+    assert_eq!(samples.wave_preview(601).await.unwrap().0[44..], [9, 0]);
+}
+
+#[tokio::test]
 async fn writes_require_a_backup_and_protect_device_owned_sounds() {
     let home = tempfile::tempdir().unwrap();
     let fake = FakeDevice::new(home.path());

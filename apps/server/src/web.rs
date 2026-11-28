@@ -261,6 +261,7 @@ impl Command {
             "stop" => Self::Stop,
             "audition" => Self::Audition,
             "samples" => Self::Device(DeviceCommand::Listing),
+            "sample_directory" => Self::Device(DeviceCommand::SampleDirectory),
             "suggest_slot" => Self::Device(DeviceCommand::SuggestSlot),
             "backup" => Self::Device(DeviceCommand::Backup),
             "backup_status" => Self::Device(DeviceCommand::BackupStatus),
@@ -278,9 +279,11 @@ impl Command {
             "design_library" => Self::DesignLibrary,
             "design_for_slot" => Self::DesignForSlot,
             "upload_sample" => Self::Device(DeviceCommand::UploadSample),
+            "sample_rename" => Self::Device(DeviceCommand::RenameSample),
             "delete_upload" => Self::Device(DeviceCommand::DeleteUpload),
             "pads" => Self::Device(DeviceCommand::Pads),
             "pad_set" => Self::Device(DeviceCommand::SetPad),
+            "pad_trim" => Self::Device(DeviceCommand::TrimPad),
             "pad_undo" => Self::Device(DeviceCommand::UndoPad),
             "project" => Self::Device(DeviceCommand::Project),
             "project_open" => Self::Device(DeviceCommand::OpenProject),
@@ -384,15 +387,18 @@ impl Command {
 #[derive(Clone, Copy)]
 enum DeviceCommand {
     Listing,
+    SampleDirectory,
     SuggestSlot,
     PlaySample,
     Backup,
     BackupStatus,
     CancelBackup,
     UploadSample,
+    RenameSample,
     DeleteUpload,
     Pads,
     SetPad,
+    TrimPad,
     UndoPad,
     Project,
     OpenProject,
@@ -441,29 +447,66 @@ impl DeviceCommand {
                     .listing(body.get("refresh").is_some_and(truthy))
                     .await
             }
+            Self::SampleDirectory => {
+                samples
+                    .directory(body.get("refresh").is_some_and(truthy))
+                    .await
+            }
             Self::SuggestSlot => Ok(json!(samples.suggest_slot().await?)),
             Self::Backup => Ok(json!(samples.start_backup()?)),
             Self::BackupStatus => Ok(samples.backup_status()),
             Self::CancelBackup => Ok(json!(samples.cancel_backup())),
             Self::PlaySample => Ok(json!(samples.audition(slot()?).await?)),
             Self::UploadSample => {
+                let slot = slot()?;
+                let pcm = decode_audio(body, "pcm")?;
+                let name = default_text(body, "name", "koii sound").to_owned();
+                let channels = integer(body, "channels", 1, "channels must be 1 or 2")?;
+                let settings = body
+                    .get("settings")
+                    .filter(|value| !value.is_null())
+                    .cloned();
+                if body.get("only_empty").is_some_and(truthy) {
+                    samples
+                        .upload_empty(slot, pcm, name, channels, settings)
+                        .await
+                } else {
+                    samples.upload(slot, pcm, name, channels, settings).await
+                }
+            }
+            Self::RenameSample => {
                 samples
-                    .upload(
-                        slot()?,
-                        decode_audio(body, "pcm")?,
-                        default_text(body, "name", "koii sound").to_owned(),
-                        integer(body, "channels", 1, "channels must be 1 or 2")?,
-                        body.get("settings")
-                            .filter(|value| !value.is_null())
-                            .cloned(),
-                    )
+                    .rename(slot()?, named("name")?, named("expected_name")?)
                     .await
             }
             Self::DeleteUpload => Ok(json!(uploads.delete(slot()?).await?)),
             Self::Pads => pads.get(optional("group"), optional("pad")).await,
             Self::SetPad => {
-                pads.set(named("pad")?, required_present(body, "settings")?.clone())
-                    .await
+                let pad = named("pad")?;
+                let settings = required_present(body, "settings")?.clone();
+                if body.contains_key("project") {
+                    pads.set_in_project(project()?, pad, settings).await
+                } else {
+                    pads.set(pad, settings).await
+                }
+            }
+            Self::TrimPad => {
+                let frame = |key| {
+                    required_present(body, key)?
+                        .as_u64()
+                        .and_then(|n| u32::try_from(n).ok())
+                        .ok_or_else(|| {
+                            LibraryError::Input(format!("{key} must be a nonnegative frame number"))
+                        })
+                };
+                pads.trim_in_project(
+                    project()?,
+                    named("pad")?,
+                    slot()?,
+                    frame("start")?,
+                    frame("end")?,
+                )
+                .await
             }
             Self::UndoPad => pads.undo().await,
             Self::Project => Ok(json!({"project": pads.active_project().await?})),
@@ -852,6 +895,8 @@ async fn download(studio: &SharedStudio, uri: &Uri, kind: Download) -> Response 
 }
 
 async fn sample_download(studio: &SharedStudio, uri: &Uri) -> Response {
+    let preview = form_urlencoded::parse(uri.query().unwrap_or_default().as_bytes())
+        .any(|(name, value)| name == "preview" && value == "1");
     let slot = form_urlencoded::parse(uri.query().unwrap_or_default().as_bytes())
         .find(|(name, value)| name == "slot" && !value.is_empty())
         .map(|(_, value)| value);
@@ -860,7 +905,12 @@ async fn sample_download(studio: &SharedStudio, uri: &Uri) -> Response {
         Err(_) => return error_response(StatusCode::BAD_REQUEST, "sample slots are 1–999"),
     };
     let samples = studio.lock().await.samples();
-    match samples.wav(slot).await {
+    let result = if preview {
+        samples.wave_preview(slot).await
+    } else {
+        samples.wav(slot).await
+    };
+    match result {
         Ok((bytes, name)) => attachment(bytes, &format!("{slot:03} {name}"), "audio/wav", "wav"),
         Err(error) => library_error(error, false),
     }

@@ -10,6 +10,7 @@ export type ModuleId =
   | "parts"
   | "export"
   | "pads"
+  | "sample-library"
   | "designer"
   | "packs"
   | "identity"
@@ -83,6 +84,13 @@ export const MODULE_CATALOG: Record<ModuleId, ModuleMeta> = {
     subtitle: "Groups A–D & slot assignments",
     defaultSpan: 1,
   },
+  "sample-library": {
+    id: "sample-library",
+    index: "",
+    title: "Sample Library",
+    subtitle: "Browse, audition and assign device samples",
+    defaultSpan: 3,
+  },
   designer: {
     id: "designer",
     index: "02",
@@ -130,7 +138,7 @@ export const MODULE_CATALOG: Record<ModuleId, ModuleMeta> = {
 export const VIEW_DEFAULT_ORDER: Record<ViewId, ModuleId[]> = {
   beat: ["ep-unit", "editor", "patterns"],
   song: ["song", "parts", "export"],
-  sounds: ["pads", "designer", "packs"],
+  sounds: ["sample-library", "pads", "designer", "packs"],
   device: ["identity", "device-pads", "midi", "backup"],
 };
 

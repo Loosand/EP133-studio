@@ -246,6 +246,8 @@ export const useStudioStore = create<StudioStore>((set, get) => ({
             break;
           case "upload":
           case "design":
+          case "device_pad_selection":
+          case "device_pad_metadata":
             realtimeBus.emitServerEvent(event);
             break;
         }

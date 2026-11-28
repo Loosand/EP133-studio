@@ -297,8 +297,9 @@ fn select_port<'a>(
 
 fn listen(name: &str, events: Events) -> Option<MidiInputConnection<()>> {
     let mut input = MidiInput::new("koii studio").ok()?;
-    // Device data and clock traffic are handled separately from pad feedback.
-    input.ignore(Ignore::All);
+    // Keep note feedback and live metadata. File replies use a separate connection.
+    input.ignore(Ignore::TimeAndActiveSense);
+    let ep133 = name.to_ascii_lowercase().contains("ep-133");
     let port = input
         .ports()
         .into_iter()
@@ -310,6 +311,12 @@ fn listen(name: &str, events: Events) -> Option<MidiInputConnection<()>> {
             move |_, bytes, _| {
                 if let Some(note) = Note::from_bytes(bytes) {
                     events.publish("device_note", note.value());
+                } else if ep133 {
+                    if let Some((kind, data)) = koii_device::metadata_event(bytes)
+                        .and_then(|(node, fields)| crate::pads::device_metadata(node, &fields))
+                    {
+                        events.publish(kind, data);
+                    }
                 }
             },
             (),

@@ -40,7 +40,6 @@ export function SamplesBackupAliasesPanel() {
   const backupBusy = useDeviceStore((s) => s.backupBusy);
   const backupChecked = useDeviceStore((s) => s.backupChecked);
 
-  const subscribeEvents = useDeviceStore((s) => s.subscribeEvents);
   const checkBackupStatus = useDeviceStore((s) => s.checkBackupStatus);
   const loadSamples = useDeviceStore((s) => s.loadSamples);
   const setQuery = useDeviceStore((s) => s.setQuery);
@@ -57,10 +56,6 @@ export function SamplesBackupAliasesPanel() {
   const [aliasTarget, setAliasTarget] = useState("A.");
   const waveCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const { isConfirming, confirmOrRun } = useConfirmAction();
-
-  useEffect(() => {
-    return subscribeEvents();
-  }, [subscribeEvents]);
 
   useEffect(() => {
     if (isDeviceView && !backupChecked) {

@@ -38,8 +38,16 @@ const RANGES: [(&str, &str, i64, i64); 5] = [
     ("release", "envelope.release", 0, 255),
     ("pan", "sound.pan", -16, 16),
 ];
-const SETTINGS: [&str; 7] = [
-    "sound", "channel", "mode", "level", "attack", "release", "pan",
+const SETTINGS: [&str; 9] = [
+    "sound",
+    "channel",
+    "mode",
+    "level",
+    "attack",
+    "release",
+    "pan",
+    "trim_start",
+    "trim_end",
 ];
 
 #[derive(Clone)]
@@ -190,6 +198,35 @@ impl Pads {
             .map(|value| !value.is_null())
     }
 
+    pub async fn trim_in_project(
+        &self,
+        project: u16,
+        pad: String,
+        sound: u16,
+        start: u32,
+        end: u32,
+    ) -> Result<Value, LibraryError> {
+        let state = self.0.clone();
+        let target = PadWriteTarget {
+            project,
+            sound: Some(sound),
+        };
+        let result = blocking(move || {
+            state.set(
+                &pad,
+                json!({"trim_start": start, "trim_end": end}),
+                Some(target),
+            )
+        })
+        .await?;
+        if result.is_null() {
+            return Err(input(
+                "the pad's sample changed; read it again before trimming",
+            ));
+        }
+        Ok(result)
+    }
+
     pub async fn undo(&self) -> Result<Value, LibraryError> {
         let state = self.0.clone();
         blocking(move || state.undo()).await
@@ -202,15 +239,19 @@ impl State {
             Some(pad) => vec![Pad::parse(pad)?],
             None => all_pads(group)?,
         };
-        let (project, mut pads) = self.files.with_session("pads: read", device, |session| {
-            let project = active_project(session)?;
-            let mut pads = Vec::with_capacity(targets.len());
-            for target in targets {
-                let stored = session.metadata(target.node(project)).map_err(device)?;
-                pads.push(describe(target, &stored));
-            }
-            Ok((project, pads))
-        })?;
+        let (project, mut pads, selection) =
+            self.files.with_session("pads: read", device, |session| {
+                let project = active_project(session)?;
+                let mut pads = Vec::with_capacity(targets.len());
+                for target in targets {
+                    let stored = session.metadata(target.node(project)).map_err(device)?;
+                    pads.push(describe(target, &stored));
+                }
+                let selection = (group.is_none() && pad.is_none())
+                    .then(|| active_pad_selection(session, project))
+                    .flatten();
+                Ok((project, pads, selection))
+            })?;
         let names = self.samples.names()?;
         for pad in &mut pads {
             let name = pad["sound"]
@@ -219,7 +260,11 @@ impl State {
                 .and_then(|slot| names.get(&slot));
             pad["name"] = json!(name);
         }
-        Ok(json!({"project": project, "pads": pads}))
+        let mut response = json!({"project": project, "pads": pads});
+        if let Some(selection) = selection {
+            response["selection"] = selection;
+        }
+        Ok(response)
     }
 
     fn open_project(&self, project: u16) -> Result<Value, LibraryError> {
@@ -287,8 +332,11 @@ impl State {
             {
                 return Ok(None);
             }
-            let frames = match settings
-                .get("sound")
+            let chosen_sound = settings.get("sound").or_else(|| {
+                (settings.contains_key("trim_start") || settings.contains_key("trim_end"))
+                    .then_some(&before["sym"])
+            });
+            let frames = match chosen_sound
                 .and_then(Value::as_u64)
                 .filter(|slot| (1..=999).contains(slot))
             {
@@ -406,6 +454,78 @@ fn project_node(project: u16) -> u16 {
     FIRST_PROJECT + (project - 1) * PROJECT_STEP
 }
 
+fn active_pad_selection(session: &mut DeviceSession, project: u16) -> Option<Value> {
+    let groups_node = project_node(project) + FIRST_GROUP - GROUP_STEP;
+    let groups = session.metadata(groups_node).ok()?;
+    let group_node = u16::try_from(groups["active"].as_u64()?).ok()?;
+    let (_, group_selection) = device_metadata(groups_node, &groups)?;
+    let pad_selection = session
+        .metadata(group_node)
+        .ok()
+        .and_then(|group| device_metadata(group_node, &group));
+    Some(pad_selection.map_or(group_selection, |(_, selection)| selection))
+}
+
+pub(super) fn device_metadata(node: u16, metadata: &Value) -> Option<(&'static str, Value)> {
+    let active = metadata["active"]
+        .as_u64()
+        .and_then(|id| u16::try_from(id).ok());
+    if node == PROJECTS_NODE {
+        let offset = active?.checked_sub(FIRST_PROJECT)?;
+        let project = offset / PROJECT_STEP + 1;
+        return (offset % PROJECT_STEP == 0 && project <= PROJECT_COUNT)
+            .then_some(("project", json!({"project": project})));
+    }
+    let offset = node.checked_sub(FIRST_PROJECT)?;
+    let project = offset / PROJECT_STEP + 1;
+    if project > PROJECT_COUNT {
+        return None;
+    }
+    let local = offset % PROJECT_STEP;
+    let separator = FIRST_GROUP - GROUP_STEP;
+    let group_for = |offset: u16| -> Option<char> {
+        GROUPS
+            .chars()
+            .nth(usize::from(offset.checked_sub(FIRST_GROUP)? / GROUP_STEP))
+    };
+    if local == separator {
+        let target = active?.checked_sub(project_node(project))?;
+        let group = group_for(target)?;
+        return ((target - FIRST_GROUP) % GROUP_STEP == 0).then_some((
+            "device_pad_selection",
+            json!({"project": project, "group": group.to_string()}),
+        ));
+    }
+    let group = group_for(local)?;
+    let local_pad = (local - FIRST_GROUP) % GROUP_STEP;
+    let pad_label = |offset| {
+        KEYS.iter()
+            .find(|(_, id)| *id == offset)
+            .map(|(key, _)| format!("{group}{key}"))
+    };
+    if local_pad == 0 {
+        let label = pad_label(active?.checked_sub(node)?)?;
+        return Some((
+            "device_pad_selection",
+            json!({"project": project, "group": group.to_string(), "pad": label}),
+        ));
+    }
+    let label = pad_label(local_pad)?;
+    let mut event = json!({"project": project, "pad": label});
+    if let Some(sound) = metadata["sym"].as_u64().filter(|&slot| slot <= 999) {
+        event["sound"] = json!((sound != 0).then_some(sound));
+    }
+    for (source, key) in [("sample.start", "trim_start"), ("sample.end", "trim_end")] {
+        if let Some(value) = metadata[source].as_i64().filter(|&value| value >= -1) {
+            event[key] = json!(value);
+        }
+    }
+    (["sound", "trim_start", "trim_end"]
+        .iter()
+        .any(|key| event.get(key).is_some()))
+    .then_some(("device_pad_metadata", event))
+}
+
 fn validate_project(project: u16) -> Result<(), LibraryError> {
     if (1..=PROJECT_COUNT).contains(&project) {
         Ok(())
@@ -480,6 +600,7 @@ fn describe(pad: Pad, metadata: &Value) -> Value {
         "pad": pad.label(), "sound": sound, "channel": optional_value(&metadata["midi.channel"]),
         "mode": field("sound.playmode"), "level": field("sound.amplitude"),
         "attack": field("envelope.attack"), "release": field("envelope.release"), "pan": field("sound.pan"),
+        "trim_start": field("sample.start"), "trim_end": field("sample.end"),
     })
 }
 
@@ -533,6 +654,21 @@ fn changes_for(
                 )))
             }
         }
+    }
+    if settings.contains_key("trim_start") || settings.contains_key("trim_end") {
+        let Some(((start, end), _)) = settings
+            .get("trim_start")
+            .and_then(Value::as_u64)
+            .zip(settings.get("trim_end").and_then(Value::as_u64))
+            .zip(frames)
+            .filter(|((start, end), frames)| start < end && *end <= u64::from(*frames))
+        else {
+            return Err(input(
+                "trim needs two frame numbers with 0 ≤ IN < OUT ≤ sample length",
+            ));
+        };
+        changes.insert("sample.start".to_owned(), json!(start));
+        changes.insert("sample.end".to_owned(), json!(end));
     }
     for (name, key, low, high) in RANGES {
         if let Some(value) = settings.get(name) {
@@ -722,6 +858,39 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn trims_only_the_sample_in_the_expected_project_and_checks_frame_boundaries() {
+        let home = tempfile::tempdir().unwrap();
+        let fake = FakeDevice::new(home.path());
+        fake.add_sound(601, "Kick", vec![1, 0, 2, 0, 3, 0, 4, 0, 5, 0]);
+        fake.set_metadata(
+            3207,
+            json!({"sym": 601, "sample.start": 0, "sample.end": 5}),
+        );
+        let files = fake.files();
+        let events = Events::new();
+        let samples = Samples::with_device(home.path().into(), events.clone(), files.clone());
+        let pads = Pads::with_device(home.path().into(), events, samples, files);
+        assert!(pads
+            .trim_in_project(2, "A1".into(), 601, 1, 4)
+            .await
+            .is_err());
+        assert!(pads
+            .trim_in_project(1, "A1".into(), 602, 1, 4)
+            .await
+            .is_err());
+        assert!(pads
+            .trim_in_project(1, "A1".into(), 601, 1, 6)
+            .await
+            .is_err());
+        let updated = pads
+            .trim_in_project(1, "A1".into(), 601, 1, 4)
+            .await
+            .unwrap();
+        assert_eq!(updated["after"]["trim_start"], 1);
+        assert_eq!(updated["after"]["trim_end"], 4);
+    }
+
+    #[tokio::test]
     async fn pad_changes_survive_restart_and_undo_only_on_the_original_project() {
         let home = tempfile::tempdir().unwrap();
         let fake = FakeDevice::new(home.path());
@@ -772,5 +941,53 @@ mod tests {
             .unwrap_err()
             .to_string()
             .contains("no pad changes"));
+    }
+
+    #[test]
+    fn decodes_live_device_metadata_events_for_project_group_pad_and_trim() {
+        assert_eq!(
+            device_metadata(PROJECTS_NODE, &json!({"active": 11000})),
+            Some(("project", json!({"project": 9})))
+        );
+        assert_eq!(
+            device_metadata(11100, &json!({"active": 11300})),
+            Some(("device_pad_selection", json!({"project": 9, "group": "B"})))
+        );
+        assert_eq!(
+            device_metadata(11200, &json!({"active": 11205})),
+            Some((
+                "device_pad_selection",
+                json!({"project": 9, "group": "A", "pad": "A5"})
+            ))
+        );
+        assert_eq!(device_metadata(11300, &json!({"active": 0})), None);
+        assert_eq!(
+            device_metadata(11205, &json!({"sample.start": 10, "sample.end": 200})),
+            Some((
+                "device_pad_metadata",
+                json!({"project": 9, "pad": "A5", "trim_start": 10, "trim_end": 200})
+            ))
+        );
+    }
+
+    #[tokio::test]
+    async fn reading_all_pads_reports_active_group_and_optional_pad_selection() {
+        let home = tempfile::tempdir().unwrap();
+        let fake = FakeDevice::new(home.path());
+        fake.set_metadata(3100, json!({"active": 3300}));
+        fake.set_metadata(3300, json!({"active": 3307}));
+        let events = Events::new();
+        let samples = Samples::with_device(home.path().into(), events.clone(), fake.files());
+        let pads = Pads::with_device(home.path().into(), events, samples, fake.files());
+
+        let with_pad = pads.get(None, None).await.unwrap();
+        assert_eq!(
+            with_pad["selection"],
+            json!({"project": 1, "group": "B", "pad": "B1"})
+        );
+
+        fake.set_metadata(3300, json!({"active": 0}));
+        let group_only = pads.get(None, None).await.unwrap();
+        assert_eq!(group_only["selection"], json!({"project": 1, "group": "B"}));
     }
 }

@@ -134,6 +134,22 @@ fn unpack7(bytes: &[u8]) -> Vec<u8> {
         .collect()
 }
 
+/// Decode a spontaneous EP-133 metadata notification, excluding command replies.
+pub fn metadata_event(frame: &[u8]) -> Option<(u16, Value)> {
+    let packed = frame
+        .strip_prefix(&[0xf0, 0, 0x20, 0x76, 0x33, 0x40, 0x40, 0, 0x05])?
+        .strip_suffix(&[0xf7])?;
+    let raw = unpack7(packed);
+    let [0x03, high, low, metadata @ ..] = raw.as_slice() else {
+        return None;
+    };
+    let metadata = text(metadata);
+    Some((
+        u16::from_be_bytes([*high, *low]),
+        serde_json::from_str(&metadata).ok()?,
+    ))
+}
+
 fn build_request(id: u16, payload: &[u8]) -> Vec<u8> {
     let mut frame = vec![
         0xf0,
@@ -293,7 +309,16 @@ impl<T: DeviceWire> Session<T> {
     }
 
     fn command(&mut self, payload: &[u8], timeout: Duration) -> Result<Vec<u8>, DeviceError> {
-        let (status, data) = self.request_for(payload, timeout)?;
+        self.command_while(payload, timeout, None)
+    }
+
+    fn command_while(
+        &mut self,
+        payload: &[u8],
+        timeout: Duration,
+        current: Option<&dyn Fn() -> bool>,
+    ) -> Result<Vec<u8>, DeviceError> {
+        let (status, data) = self.request_for_while(payload, timeout, current)?;
         if status == 0 {
             Ok(data)
         } else {
@@ -306,27 +331,55 @@ impl<T: DeviceWire> Session<T> {
         payload: &[u8],
         timeout: Duration,
     ) -> Result<(u8, Vec<u8>), DeviceError> {
+        self.request_for_while(payload, timeout, None)
+    }
+
+    fn request_for_while(
+        &mut self,
+        payload: &[u8],
+        timeout: Duration,
+        current: Option<&dyn Fn() -> bool>,
+    ) -> Result<(u8, Vec<u8>), DeviceError> {
+        if current.is_some_and(|check| !check()) {
+            return Err(error("sample preview superseded"));
+        }
         let id = self.next & 0xfff;
         self.next = self.next.wrapping_add(1);
         self.wire.send(&build_request(id, payload))?;
 
         let deadline = Instant::now() + timeout;
-        while let Some(left) = deadline.checked_duration_since(Instant::now()) {
-            let Some(frame) = self.wire.receive(left)? else {
-                break;
-            };
+        while let Some(frame) = self.receive_until(deadline, current)? {
             if let Some(matched) = match_response(&frame, id)? {
                 return Ok(matched);
             }
         }
         let grace = Instant::now() + DEBUG_GRACE;
-        while let Some(left) = grace.checked_duration_since(Instant::now()) {
-            let Some(frame) = self.wire.receive(left)? else {
-                break;
-            };
+        while let Some(frame) = self.receive_until(grace, current)? {
             match_response(&frame, id)?;
         }
         Err(error("the EP-133 didn't answer. Is TE's EP Sample Tool open? If so, close it; otherwise switch the device off and on again"))
+    }
+
+    fn receive_until(
+        &mut self,
+        deadline: Instant,
+        current: Option<&dyn Fn() -> bool>,
+    ) -> Result<Option<Vec<u8>>, DeviceError> {
+        while let Some(left) = deadline.checked_duration_since(Instant::now()) {
+            if current.is_some_and(|check| !check()) {
+                return Err(error("sample preview superseded"));
+            }
+            let wait = if current.is_some() {
+                left.min(Duration::from_millis(20))
+            } else {
+                left
+            };
+            let frame = self.wire.receive(wait)?;
+            if frame.is_some() || current.is_none() {
+                return Ok(frame);
+            }
+        }
+        Ok(None)
     }
 
     fn init(&mut self) -> Result<usize, DeviceError> {
@@ -571,8 +624,16 @@ impl<T: DeviceWire> Session<T> {
     }
 
     fn read(&mut self, node: u16) -> Result<(Vec<u8>, Node), DeviceError> {
+        self.read_while(node, None)
+    }
+
+    fn read_while(
+        &mut self,
+        node: u16,
+        current: Option<&dyn Fn() -> bool>,
+    ) -> Result<(Vec<u8>, Node), DeviceError> {
         let [n1, n0] = node.to_be_bytes();
-        let reply = self.request(&[0x03, 0x00, n1, n0, 0, 0, 0, 0])?;
+        let reply = self.command_while(&[0x03, 0x00, n1, n0, 0, 0, 0, 0], TIMEOUT, current)?;
         if reply.len() < 7 {
             return Err(error(format!("couldn't open node {node}")));
         }
@@ -589,7 +650,7 @@ impl<T: DeviceWire> Session<T> {
                 return Ok((data, info));
             }
             let [p1, p0] = page.to_be_bytes();
-            let reply = self.request(&[0x03, 0x01, p1, p0])?;
+            let reply = self.command_while(&[0x03, 0x01, p1, p0], TIMEOUT, current)?;
             if reply.len() < 2 || word(&reply) != page {
                 return Err(error(format!(
                     "reading node {node} went out of step at page {page}"
@@ -825,6 +886,13 @@ impl DeviceFiles {
     }
 
     pub fn list_sounds(&self, metadata: bool) -> Result<Vec<Sound>, DeviceError> {
+        self.list_sounds_with_metadata(|_| metadata)
+    }
+
+    pub fn list_sounds_with_metadata(
+        &self,
+        needs_metadata: impl Fn(u16) -> bool,
+    ) -> Result<Vec<Sound>, DeviceError> {
         self.session("list_sounds", |session| {
             let mut sounds = Vec::new();
             for node in session
@@ -832,7 +900,7 @@ impl DeviceFiles {
                 .into_iter()
                 .filter(|node| (1..=999).contains(&node.id))
             {
-                let data = if metadata {
+                let data = if needs_metadata(node.id) {
                     session.metadata(node.id)?
                 } else {
                     json!({})
@@ -845,13 +913,40 @@ impl DeviceFiles {
     }
 
     pub fn read_sound(&self, slot: u16) -> Result<(Vec<u8>, Sound), DeviceError> {
+        self.read_sound_inner(slot, None)
+    }
+
+    pub fn read_sound_while(
+        &self,
+        slot: u16,
+        keep_reading: impl Fn() -> bool,
+    ) -> Result<(Vec<u8>, Sound), DeviceError> {
+        self.read_sound_inner(slot, Some(&keep_reading))
+    }
+
+    fn read_sound_inner(
+        &self,
+        slot: u16,
+        current: Option<&dyn Fn() -> bool>,
+    ) -> Result<(Vec<u8>, Sound), DeviceError> {
         check_slot(slot)?;
         self.session("read_sound", |session| {
+            if current.is_some_and(|check| !check()) {
+                return Err(error("sample preview superseded"));
+            }
             let metadata = session.metadata(slot)?;
-            let (pcm, node) = session.read(slot)?;
+            let (pcm, node) = session.read_while(slot, current)?;
             let sound = Sound::from_node(node, metadata);
             sound.verify(&pcm)?;
             Ok((pcm, sound))
+        })
+    }
+
+    pub fn sound_info(&self, slot: u16) -> Result<Sound, DeviceError> {
+        check_slot(slot)?;
+        self.session("sound_info", |session| {
+            let node = session.stat(slot)?;
+            Ok(Sound::from_node(node, session.metadata(slot)?))
         })
     }
 
@@ -948,6 +1043,21 @@ mod tests {
                 .0
                 .contains("internal error")
         );
+    }
+
+    #[test]
+    fn decodes_live_pad_selection_and_ignores_file_replies() {
+        let event = [
+            0xf0, 0, 0x20, 0x76, 0x33, 0x40, 0x40, 0, 5, 0, 3, 0x20, 8, 0x7b, 0x22, 0x61, 0x63, 0,
+            0x74, 0x69, 0x76, 0x65, 0x22, 0x3a, 0x38, 0, 0x32, 0x30, 0x37, 0x7d, 0xf7,
+        ];
+        assert_eq!(
+            metadata_event(&event),
+            Some((8200, json!({"active": 8207})))
+        );
+        let mut reply = event;
+        reply[6] = 0x26;
+        assert_eq!(metadata_event(&reply), None);
     }
 
     #[test]

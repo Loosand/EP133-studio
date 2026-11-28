@@ -1,7 +1,7 @@
 import { noteName, noteToPad } from "@ep133/core/device";
 import { create } from "zustand";
 import { command } from "@/api/client";
-import type { BackupStatus, DeviceSound, SamplesListing, SoundDesign } from "@/api/types";
+import type { BackupStatus, DeviceSound, SampleDirectory, SamplesListing, SoundDesign } from "@/api/types";
 import { studioToaster } from "@/components/ui/toast";
 import { realtimeBus } from "@/stores/realtime-bus";
 import { useStudioStore } from "@/stores/studio-store";
@@ -22,6 +22,8 @@ export interface MidiMonitorEntry {
 }
 
 let nextMidiEntryId = 1;
+let sampleListingRequest: Promise<void> | null = null;
+let sampleDirectoryRequest: Promise<void> | null = null;
 
 interface DeviceStore {
   midiLog: MidiMonitorEntry[];
@@ -30,8 +32,12 @@ interface DeviceStore {
   midiTotalHits: number;
 
   listing: SamplesListing | null;
+  directory: SampleDirectory | null;
+  directoryError: string | null;
+  loadingDirectory: boolean;
   loadingSamples: boolean;
   samplesError: string | null;
+  libraryBusy: boolean;
   query: string;
   onlyOurs: boolean;
   selectedSlot: number | null;
@@ -51,10 +57,12 @@ interface DeviceStore {
   subscribeEvents: () => () => void;
   checkBackupStatus: () => Promise<void>;
   loadSamples: (refresh?: boolean) => Promise<void>;
+  loadSampleDirectory: (refresh?: boolean) => Promise<void>;
+  setLibraryBusy: (busy: boolean) => void;
   setQuery: (query: string) => void;
   setOnlyOurs: (onlyOurs: boolean) => void;
   selectSample: (sound: DeviceSound) => Promise<void>;
-  playSample: (slot: number) => Promise<void>;
+  playSample: (slot: number, announce?: boolean) => Promise<void>;
   deleteUploadedSample: (slot: number) => Promise<void>;
   startBackup: () => Promise<void>;
   cancelBackup: () => Promise<void>;
@@ -88,8 +96,12 @@ export const useDeviceStore = create<DeviceStore>((set, get) => ({
   midiTotalHits: 0,
 
   listing: null,
+  directory: null,
+  directoryError: null,
+  loadingDirectory: false,
   loadingSamples: false,
   samplesError: null,
+  libraryBusy: false,
   query: "",
   onlyOurs: false,
   selectedSlot: null,
@@ -159,12 +171,9 @@ export const useDeviceStore = create<DeviceStore>((set, get) => ({
         }
         return;
       }
-      if (event.type === "samples" && event.stage === "changed" && get().listing !== null) {
-        void get().loadSamples(true);
-        return;
-      }
-      if (event.type === "upload" && event.stage === "done" && get().listing !== null) {
-        void get().loadSamples(true);
+      if (event.type === "samples" && event.stage === "changed" && !get().libraryBusy) {
+        if (get().directory) void get().loadSampleDirectory();
+        if (useStudioStore.getState().view === "device" && get().listing) void get().loadSamples();
       }
     });
   },
@@ -183,17 +192,43 @@ export const useDeviceStore = create<DeviceStore>((set, get) => ({
   },
 
   loadSamples: async (refresh = false) => {
+    if (sampleListingRequest) return sampleListingRequest;
     set({ loadingSamples: true, samplesError: null });
-    try {
-      const listing = await command("samples", { refresh });
-      set({ listing, loadingSamples: false, samplesError: null });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      set({ loadingSamples: false, samplesError: message });
-      studioToaster.error(message);
-    }
+    sampleListingRequest = (async () => {
+      try {
+        const listing = await command("samples", { refresh });
+        if (!listing || !Array.isArray(listing.sounds)) throw new Error("Invalid sample library response");
+        set({ listing, loadingSamples: false, samplesError: null });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        set({ loadingSamples: false, samplesError: message });
+        studioToaster.error(message);
+      } finally {
+        sampleListingRequest = null;
+      }
+    })();
+    return sampleListingRequest;
   },
 
+  loadSampleDirectory: async (refresh = false) => {
+    if (sampleDirectoryRequest) return sampleDirectoryRequest;
+    set({ loadingDirectory: true, directoryError: null });
+    sampleDirectoryRequest = (async () => {
+      try {
+        const directory = await command("sample_directory", { refresh });
+        if (!directory || !Array.isArray(directory.sounds)) throw new Error("Invalid sample directory response");
+        set({ directory, directoryError: null });
+      } catch (error) {
+        set({ directoryError: error instanceof Error ? error.message : String(error) });
+      } finally {
+        set({ loadingDirectory: false });
+        sampleDirectoryRequest = null;
+      }
+    })();
+    return sampleDirectoryRequest;
+  },
+
+  setLibraryBusy: (libraryBusy) => set({ libraryBusy }),
   setQuery: (query) => set({ query }),
   setOnlyOurs: (onlyOurs) => set({ onlyOurs }),
 
@@ -232,10 +267,10 @@ export const useDeviceStore = create<DeviceStore>((set, get) => ({
     }
   },
 
-  playSample: async (slot) => {
+  playSample: async (slot, announce = true) => {
     try {
       const message = await command("play_sample", { slot });
-      studioToaster.info(message);
+      if (announce) studioToaster.info(message);
     } catch (err) {
       studioToaster.error(err instanceof Error ? err.message : String(err));
     }

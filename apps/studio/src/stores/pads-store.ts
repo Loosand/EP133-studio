@@ -1,7 +1,7 @@
 import { GROUPS, type GroupId, PAD_KEYS } from "@ep133/core/device";
 import { create } from "zustand";
 import { command } from "@/api/client";
-import type { PadChangeResponse, PadSetParams, PadSettings } from "@/api/types";
+import type { DevicePadSelection, PadChangeResponse, PadSetParams, PadSettings } from "@/api/types";
 import { studioToaster } from "@/components/ui/toast";
 import { realtimeBus } from "@/stores/realtime-bus";
 
@@ -15,6 +15,7 @@ interface PadsStore {
   group: GroupId;
   pads: Record<string, PadSettings>;
   selectedPad: string;
+  deviceSelection: DevicePadSelection | null;
   loading: boolean;
   saving: boolean;
   loaded: boolean;
@@ -35,12 +36,14 @@ interface PadsStore {
 
 let inFlightMapLoad: Promise<void> | null = null;
 let readRevision = 0;
+let selectionRevision = 0;
 let selectReadTimer: number | null = null;
 
 const unreadMap = { pads: {}, loaded: false, loading: false, status: "", statusError: false };
 
 function invalidateReads() {
   readRevision += 1;
+  selectionRevision += 1;
   inFlightMapLoad = null;
   if (selectReadTimer !== null) {
     window.clearTimeout(selectReadTimer);
@@ -75,6 +78,7 @@ export const usePadsStore = create<PadsStore>((set, get) => ({
   group: "A",
   pads: {},
   selectedPad: "A.",
+  deviceSelection: null,
   loading: false,
   saving: false,
   loaded: false,
@@ -83,6 +87,51 @@ export const usePadsStore = create<PadsStore>((set, get) => ({
 
   subscribeEvents: () => {
     const unsub = realtimeBus.onServerEvent((event) => {
+      if (event.type === "device_pad_selection") {
+        const selection: DevicePadSelection = event.pad
+          ? { project: event.project, group: event.group, pad: event.pad }
+          : { project: event.project, group: event.group };
+        const currentProject = get().project;
+        if (currentProject !== null && event.project !== currentProject) {
+          const { devicePort, loaded } = get();
+          invalidateReads();
+          set({
+            ...unreadMap,
+            project: event.project,
+            group: event.group,
+            selectedPad: event.pad ?? `${event.group}.`,
+            deviceSelection: selection,
+          });
+          if (devicePort || loaded) {
+            void get().loadMap();
+          }
+          return;
+        }
+        selectionRevision += 1;
+        set((state) => ({
+          project: state.project ?? event.project,
+          group: event.group,
+          selectedPad:
+            event.pad ?? (state.selectedPad.startsWith(event.group) ? state.selectedPad : `${event.group}.`),
+          deviceSelection: selection,
+        }));
+        return;
+      }
+      if (event.type === "device_pad_metadata" && event.project === get().project) {
+        const existing = get().pads[event.pad];
+        if (event.sound !== undefined && event.sound !== existing?.sound) {
+          void get().readPad(event.pad);
+          return;
+        }
+        if (!existing?.sound) return;
+        const updated = {
+          ...existing,
+          trim_start: event.trim_start ?? existing.trim_start,
+          trim_end: event.trim_end ?? existing.trim_end,
+        };
+        set((state) => ({ pads: { ...state.pads, [event.pad]: updated } }));
+        return;
+      }
       if (event.type === "connection") {
         const port = event.connected && !event.simulated ? event.port : null;
         get().setDevicePort(port);
@@ -93,7 +142,7 @@ export const usePadsStore = create<PadsStore>((set, get) => ({
         if (event.project === get().project) return;
         const { devicePort, loaded } = get();
         invalidateReads();
-        set({ ...unreadMap, project: event.project });
+        set({ ...unreadMap, project: event.project, deviceSelection: null });
         if (devicePort || loaded) {
           void get().loadMap();
         }
@@ -131,7 +180,7 @@ export const usePadsStore = create<PadsStore>((set, get) => ({
   setDevicePort: (port) => {
     if (port === get().devicePort) return;
     invalidateReads();
-    set({ ...unreadMap, devicePort: port, project: null, saving: false });
+    set({ ...unreadMap, devicePort: port, project: null, deviceSelection: null, saving: false });
     if (port) void get().loadMap();
   },
 
@@ -163,6 +212,7 @@ export const usePadsStore = create<PadsStore>((set, get) => ({
   loadMap: async () => {
     if (inFlightMapLoad) return inFlightMapLoad;
     const revision = readRevision;
+    const selRev = selectionRevision;
     set({ loading: true, statusError: false });
     inFlightMapLoad = (async () => {
       try {
@@ -172,10 +222,26 @@ export const usePadsStore = create<PadsStore>((set, get) => ({
         for (const pad of res.pads) {
           nextPads[pad.pad] = pad;
         }
-        const selected = nextPads[get().selectedPad];
+        const applySelection = res.selection && selRev === selectionRevision ? res.selection : null;
+        const nextGroup = applySelection?.group ?? get().group;
+        const nextSelectedPad = applySelection
+          ? (applySelection.pad ??
+            (get().selectedPad.startsWith(applySelection.group)
+              ? get().selectedPad
+              : `${applySelection.group}.`))
+          : get().selectedPad;
+        const nextDeviceSelection = applySelection
+          ? applySelection
+          : get().project === res.project
+            ? get().deviceSelection
+            : null;
+        const selected = nextPads[nextSelectedPad];
         set({
           project: res.project,
           pads: nextPads,
+          group: nextGroup,
+          selectedPad: nextSelectedPad,
+          deviceSelection: nextDeviceSelection,
           loading: false,
           loaded: true,
           status: selected

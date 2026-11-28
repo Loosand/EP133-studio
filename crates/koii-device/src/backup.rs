@@ -150,6 +150,17 @@ fn reusable(previous: Option<&Path>) -> BTreeMap<u16, (u64, PathBuf)> {
         .collect()
 }
 
+pub fn backed_up_pcm(root: &Path, slot: u16) -> Option<(u32, Vec<u8>)> {
+    let (stored_crc, path) = reusable(latest_backup(root).as_deref()).remove(&slot)?;
+    let crc = u32::try_from(stored_crc).ok()?;
+    let mut wav = fs::read(path).ok()?;
+    let pcm = wav.get(44..)?;
+    if wav.get(..4)? != b"RIFF" || wav.get(36..40)? != b"data" || crc32fast::hash(pcm) != crc {
+        return None;
+    }
+    Some((crc, wav.split_off(44)))
+}
+
 fn backup(
     source: &impl Source,
     root: &Path,
@@ -313,6 +324,21 @@ mod tests {
         assert!(folder.join("projects/first song.tar").is_file());
         backup(&fake, home.path(), &cancel, |_| ()).unwrap();
         assert_eq!(fake.0.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn preview_reuses_only_a_backup_that_matches_the_live_pcm_checksum() {
+        let home = tempfile::tempdir().unwrap();
+        let fake = Fake(AtomicUsize::new(0));
+        backup(&fake, home.path(), &AtomicBool::new(false), |_| ()).unwrap();
+        let crc = crc32fast::hash(&[1, 2]);
+        assert_eq!(backed_up_pcm(home.path(), 7), Some((crc, vec![1, 2])));
+        let folder = latest_backup(home.path()).unwrap();
+        let path = folder.join("sounds/007 kick.wav");
+        let mut wav = fs::read(&path).unwrap();
+        wav[44] = 0;
+        fs::write(path, wav).unwrap();
+        assert_eq!(backed_up_pcm(home.path(), 7), None);
     }
 
     #[test]

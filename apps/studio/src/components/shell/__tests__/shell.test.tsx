@@ -44,6 +44,12 @@ describe("M1 studio shell", () => {
       "fetch",
       vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
         const url = String(input);
+        if (url === "/api/sample_directory") {
+          return {
+            ok: true,
+            json: async () => ({ ok: true, result: { sounds: [], occupied: 0, empty: 999, bytes: 0 } }),
+          };
+        }
         if (url.includes("/api/check")) {
           return {
             ok: true,

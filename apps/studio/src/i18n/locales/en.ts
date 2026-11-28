@@ -568,6 +568,7 @@ export const enMessages: Messages = {
     parts: { title: "Song Parts", subtitle: "Roles & pattern mix" },
     export: { title: "Export & Saved Songs", subtitle: "MIDI, MusicXML & snapshots" },
     pads: { title: "Pad Map", subtitle: "Groups A–D & slot assignments" },
+    "sample-library": { title: "Sample Library", subtitle: "Browse, audition and assign device samples" },
     designer: { title: "Sound Designer", subtitle: "Synthesize, vary & upload" },
     packs: { title: "Sound Packs", subtitle: "Browse, install & chop" },
     identity: { title: "Device Identity", subtitle: "Port, clock & active project" },

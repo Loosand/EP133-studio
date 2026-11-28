@@ -63,7 +63,9 @@ export function ModuleCard({
     >
       <header className="flex min-h-[34px] shrink-0 items-center justify-between gap-2 border-b-[1.5px] border-te-ink bg-paper-2 px-3 py-1.5">
         <div className="flex min-w-0 items-center gap-2" title={subtitle}>
-          <span className="font-mono text-[10px] font-bold tracking-[0.06em] text-te-orange">{index}</span>
+          {index && (
+            <span className="font-mono text-[10px] font-bold tracking-[0.06em] text-te-orange">{index}</span>
+          )}
           <h2 className="truncate font-mono text-[11px] font-bold uppercase tracking-[0.07em] text-te-ink">
             {title}
           </h2>

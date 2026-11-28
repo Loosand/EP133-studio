@@ -80,6 +80,7 @@ export const zhCNMessages: Messages = {
     parts: { title: "可用段落", subtitle: "拖入右侧时间线或点 + 添加" },
     export: { title: "导出与存档", subtitle: "导出标准 MIDI / MusicXML 乐谱" },
     pads: { title: "打击垫映射", subtitle: "查看并修改 A–D 组 48 个打击垫配置" },
+    "sample-library": { title: "采样库", subtitle: "浏览、试听并分配真机采样" },
     designer: { title: "音色工作台", subtitle: "合成音色 · 录音切片 · 整套鼓组上传" },
     packs: { title: "素材包", subtitle: "一键安装配套样本、鼓组与示例工程" },
     identity: { title: "设备状态", subtitle: "MIDI 端口连接、通道与工程概览" },

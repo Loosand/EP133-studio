@@ -1,11 +1,13 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DesignPreview, DesignSchema, SoundDesign } from "@/api/types";
 import { PackListPanel } from "@/components/sounds/PackListPanel";
 import { PadMapPanel } from "@/components/sounds/PadMapPanel";
+import { SampleLibrary } from "@/components/sounds/SampleLibrary";
 import { SoundDesigner } from "@/components/sounds/SoundDesigner";
 import { useDesignerStore } from "@/stores/designer-store";
+import { useDeviceStore } from "@/stores/device-store";
 import { usePacksStore } from "@/stores/packs-store";
 import { usePadsStore } from "@/stores/pads-store";
 import { useStudioStore } from "@/stores/studio-store";
@@ -306,6 +308,7 @@ describe("M4 sounds view components", () => {
       group: "A",
       pads: {},
       selectedPad: "A.",
+      deviceSelection: null,
       loading: false,
       saving: false,
       loaded: false,
@@ -358,6 +361,64 @@ describe("M4 sounds view components", () => {
     cleanup();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it("auditions the focused slot without reading a waveform or clearing the multi-selection", async () => {
+    useDeviceStore.setState({
+      directory: null,
+      loadingDirectory: false,
+      directoryError: null,
+      libraryBusy: false,
+    });
+    const sounds = [
+      {
+        slot: 100,
+        name: "First snare",
+        seconds: 0.2,
+        bytes: 18800,
+        channels: 1,
+        samplerate: 46875,
+        ours: false,
+      },
+      {
+        slot: 101,
+        name: "Second snare",
+        seconds: 0.4,
+        bytes: 37600,
+        channels: 1,
+        samplerate: 46875,
+        ours: false,
+      },
+    ];
+    const fetchMock = vi.fn().mockImplementation(async (input: RequestInfo | URL) => ({
+      ok: true,
+      json: async () => ({
+        ok: true,
+        result:
+          String(input) === "/api/sample_directory"
+            ? { sounds, occupied: 2, empty: 997, bytes: 56400 }
+            : null,
+      }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<SampleLibrary />);
+    fireEvent.click(await screen.findByRole("button", { name: "Snare" }));
+    const first = await screen.findByRole("button", { name: /100 First snare/ });
+    const second = screen.getByRole("button", { name: /101 Second snare/ });
+    fireEvent.keyDown(first, { key: "ArrowDown", shiftKey: true });
+    expect(first).toHaveAttribute("aria-pressed", "true");
+    expect(second).toHaveAttribute("aria-pressed", "true");
+    expect(second).toHaveFocus();
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/play_sample",
+        expect.objectContaining({ body: JSON.stringify({ slot: 101 }) }),
+      ),
+    );
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("sample.wav"))).toBe(false);
+    expect(screen.getByRole("button", { name: "Download (2)" })).toBeEnabled();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Show waveform" })));
+    expect(fetchMock).toHaveBeenCalledWith("/api/sample.wav?slot=101&preview=1", expect.anything());
   });
 
   it("renders PadMapPanel, loads pad map, and switches groups", async () => {

@@ -17,8 +17,10 @@ import { SongArranger } from "@/components/song/SongArranger";
 import { SongExportPanel } from "@/components/song/SongExportPanel";
 import { PackListPanel } from "@/components/sounds/PackListPanel";
 import { PadMapPanel } from "@/components/sounds/PadMapPanel";
+import { SampleLibrary } from "@/components/sounds/SampleLibrary";
 import { SoundDesigner } from "@/components/sounds/SoundDesigner";
 import { StudioToastRegion } from "@/components/ui/toast";
+import { useDeviceStore } from "@/stores/device-store";
 import { useEditorStore } from "@/stores/editor-store";
 import type { ModuleId, ViewId } from "@/stores/layout-store";
 import { usePadsStore } from "@/stores/pads-store";
@@ -60,6 +62,8 @@ function ModuleBody({ id }: { id: ModuleId }) {
       return <SongExportPanel />;
     case "pads":
       return <PadMapPanel />;
+    case "sample-library":
+      return <SampleLibrary />;
     case "designer":
       return <SoundDesigner />;
     case "packs":
@@ -88,11 +92,13 @@ export function App() {
   useGlobalShortcuts();
   useEffect(() => {
     const stopPads = usePadsStore.getState().subscribeEvents();
+    const stopDevice = useDeviceStore.getState().subscribeEvents();
     const stop = bootstrap();
     useEditorStore.getState().init();
     useSongStore.getState().init();
     return () => {
       stopPads();
+      stopDevice();
       stop();
     };
   }, [bootstrap]);

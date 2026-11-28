@@ -265,6 +265,7 @@ describe("M4 stores (pads, packs, designer)", () => {
       group: "A",
       pads: {},
       selectedPad: "A.",
+      deviceSelection: null,
       loading: false,
       saving: false,
       loaded: false,
@@ -453,6 +454,94 @@ describe("M4 stores (pads, packs, designer)", () => {
     });
     expect(usePadsStore.getState().pads["A."]?.sound).toBe(55);
     unsub();
+  });
+
+  it("applies initial selection on loadMap and protects live device_pad_selection from stale reads", async () => {
+    let finishLoad!: (response: Response) => void;
+    const slowLoad = new Promise<Response>((resolve) => {
+      finishLoad = resolve;
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          Response.json({
+            ok: true,
+            result: {
+              project: 9,
+              pads: [
+                {
+                  pad: "B5",
+                  sound: 12,
+                  name: "Bass",
+                  channel: null,
+                  mode: "key",
+                  level: 90,
+                  attack: 0,
+                  release: 128,
+                  pan: 0,
+                },
+              ],
+              selection: { project: 9, group: "B", pad: "B5" },
+            },
+          }),
+        )
+        .mockReturnValueOnce(slowLoad),
+    );
+
+    const store = usePadsStore.getState();
+    const unsub = store.subscribeEvents();
+    try {
+      await store.loadMap();
+      expect(usePadsStore.getState().group).toBe("B");
+      expect(usePadsStore.getState().selectedPad).toBe("B5");
+      expect(usePadsStore.getState().deviceSelection).toEqual({ project: 9, group: "B", pad: "B5" });
+
+      usePadsStore.setState({ project: null, group: "A", selectedPad: "A.", deviceSelection: null });
+      const pending = store.loadMap();
+      realtimeBus.emitServerEvent({
+        type: "device_pad_selection",
+        time: 2,
+        project: 9,
+        group: "C",
+        pad: "C2",
+      });
+      expect(usePadsStore.getState().project).toBe(9);
+      expect(usePadsStore.getState().group).toBe("C");
+      expect(usePadsStore.getState().selectedPad).toBe("C2");
+      expect(usePadsStore.getState().deviceSelection).toEqual({ project: 9, group: "C", pad: "C2" });
+
+      finishLoad(
+        Response.json({
+          ok: true,
+          result: {
+            project: 9,
+            pads: [
+              {
+                pad: "A.",
+                sound: 1,
+                name: "Kick",
+                channel: null,
+                mode: "oneshot",
+                level: 100,
+                attack: 0,
+                release: 255,
+                pan: 0,
+              },
+            ],
+            selection: { project: 9, group: "A", pad: "A." },
+          },
+        }),
+      );
+      await pending;
+      expect(usePadsStore.getState().group).toBe("C");
+      expect(usePadsStore.getState().selectedPad).toBe("C2");
+      expect(usePadsStore.getState().deviceSelection).toEqual({ project: 9, group: "C", pad: "C2" });
+    } finally {
+      unsub();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("picks default empty project cleanly and handles pack install + SSE progress", async () => {
