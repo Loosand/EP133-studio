@@ -16,7 +16,7 @@ Copyright (c) 2025 Benjamin Rowell
 
 ## ep-series-sysex
 
-`koii_studio/files.py` talks to the EP-133's file system (the sample library, projects and
+`crates/koii-device/src/files.rs` talks to the EP-133's file system (the sample library, projects and
 pads) following the protocol reverse-engineered in
 [kmorrill/ep-series-sysex](https://github.com/kmorrill/ep-series-sysex), including its
 safety rules and its verified write sequence. That project is under the MIT licence:
@@ -44,14 +44,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
-
-## Libraries
-
-Installed separately (see `requirements.txt`), each under its own licence:
-[mido](https://github.com/mido/mido) (MIT),
-[python-rtmidi](https://github.com/SpotlightKid/python-rtmidi) (MIT),
-[MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) (MIT),
-[NumPy](https://numpy.org/) (BSD) and [SciPy](https://scipy.org/) (BSD).
 
 ## NumPy-compatible sound generation
 
@@ -125,6 +117,6 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ## Teenage Engineering
 
 EP-133 and K.O. II are trademarks of teenage engineering, which doesn't make or endorse
-koii studio. The factory sound names in `koii_studio/device.py` were read off the device's
-display so patterns can name pads; the on-screen device in the visualiser is drawn by
-koii studio, in CSS, to match the hardware's layout.
+koii studio. The factory sound names in `crates/koii-studio/assets/factory-sounds.json`
+were read off the device's display so patterns can name pads. The on-screen device in
+the visualiser is drawn in CSS to match the hardware's layout.

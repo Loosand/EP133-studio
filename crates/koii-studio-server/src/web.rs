@@ -930,7 +930,7 @@ async fn static_file(path: &str) -> Response {
         let checkout = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
         let built = checkout.join("web/dist");
         let root = if legacy || !built.is_dir() {
-            checkout.join("koii_studio/static")
+            checkout.join("web/legacy")
         } else {
             built
         };

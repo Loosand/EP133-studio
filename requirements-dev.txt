@@ -1,3 +1,0 @@
-pytest>=7
-hypothesis>=6
-music21>=9

@@ -1,4 +1,4 @@
-// Draws the server's score (koii_studio/score.py) as SVG: a percussion staff plus a
+// Draws the server's score as SVG: a percussion staff plus a
 // staff per pitched track, with rests, ties, dots, triplets, accents and
 // ghost notes. The rhythm spelling is decided by the server; this only lays
 // it out, placing each note in proportion to its time so the playhead lines up.

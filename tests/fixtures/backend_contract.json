@@ -1,0 +1,480 @@
+{
+  "library": {
+    "aliases": {
+      "clave": "B2"
+    },
+    "patterns": {
+      "Verse": {
+        "saved": "2026-01-01T00:00:00+00:00",
+        "text": "@bpm 120\n@swing 60\n@map bass = ch2\nkick: X..o\nbass: .x-.\nbass notes: C1+Eb1"
+      }
+    },
+    "songs": {
+      "Original": {
+        "arrangement": "verse x2",
+        "bpm": "١٤٠",
+        "saved": "2026-01-01T00:00:00+00:00"
+      }
+    },
+    "version": 1
+  },
+  "midi": "TVRoZAAAAAYAAQABAeBNVHJrAAAAOgD/Awtrb2lpIHN0dWRpbwD/UQMHoSAAkCR/gRCAJAAAkRhkABtkgXCBGAAAGwAAkCQyYIAkAAD/LwA=",
+  "presets": {
+    "kick": {
+      "channels": 1,
+      "seconds": 0.6,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -12.584929834074597,
+      "lufs": -16.40289254806634,
+      "pitch": {
+        "frequency": 48.697770882961564,
+        "confidence": 0.8283607821827007,
+        "note": 31,
+        "name": "G1",
+        "cents": -10.7
+      }
+    },
+    "808 kick": {
+      "channels": 1,
+      "seconds": 0.6,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -8.180072940480015,
+      "lufs": -13.602925736142195,
+      "pitch": {
+        "frequency": 42.014819337966046,
+        "confidence": 0.9986704250810242,
+        "note": 28,
+        "name": "E1",
+        "cents": 33.8
+      }
+    },
+    "909 kick": {
+      "channels": 1,
+      "seconds": 0.6,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -11.262672837334529,
+      "lufs": -14.889800332545057,
+      "pitch": {
+        "frequency": 52.3561799391655,
+        "confidence": 0.9046025288149011,
+        "note": 32,
+        "name": "Ab1",
+        "cents": 14.7
+      }
+    },
+    "snare": {
+      "channels": 1,
+      "seconds": 0.4,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -24.1478117120074,
+      "lufs": -24.701556319566976,
+      "pitch": {
+        "frequency": 197.66218752387863,
+        "confidence": 0.7567652093980644,
+        "note": 55,
+        "name": "G3",
+        "cents": 14.6
+      }
+    },
+    "909 snare": {
+      "channels": 1,
+      "seconds": 0.4,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -23.928147918886516,
+      "lufs": -23.86136941775868,
+      "pitch": {
+        "frequency": 208.43077562328628,
+        "confidence": 0.3831108690799309,
+        "note": 56,
+        "name": "Ab3",
+        "cents": 6.5
+      }
+    },
+    "clap": {
+      "channels": 1,
+      "seconds": 0.4500053333333333,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -27.581162089351132,
+      "lufs": -25.98824251443366,
+      "pitch": {
+        "frequency": 86.2513943710989,
+        "confidence": 0.3676093015287687,
+        "note": 41,
+        "name": "F2",
+        "cents": -21.1
+      }
+    },
+    "rim": {
+      "channels": 1,
+      "seconds": 0.12,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -21.3641690344784,
+      "lufs": -19.469994404933132,
+      "pitch": {
+        "frequency": null,
+        "confidence": 0.0
+      }
+    },
+    "hat": {
+      "channels": 1,
+      "seconds": 0.13499733333333333,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -23.30457512053663,
+      "lufs": -20.003413178539738,
+      "pitch": {
+        "frequency": null,
+        "confidence": 0.0
+      }
+    },
+    "open hat": {
+      "channels": 1,
+      "seconds": 0.96,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -28.400389293588994,
+      "lufs": -25.1005255615043,
+      "pitch": {
+        "frequency": 31.993259731293602,
+        "confidence": 0.27151129176275346,
+        "note": 24,
+        "name": "C1",
+        "cents": -38.0
+      }
+    },
+    "cymbal": {
+      "channels": 1,
+      "seconds": 2.0,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -23.718687439747836,
+      "lufs": -20.436685965593785,
+      "pitch": {
+        "frequency": 32.30531683196509,
+        "confidence": 0.2163928628707641,
+        "note": 24,
+        "name": "C1",
+        "cents": -21.2
+      }
+    },
+    "cowbell": {
+      "channels": 1,
+      "seconds": 0.5000106666666667,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -23.08637981592163,
+      "lufs": -22.71079333618459,
+      "pitch": {
+        "frequency": 268.10527555854736,
+        "confidence": 0.9760342562467932,
+        "note": 60,
+        "name": "C4",
+        "cents": 42.4
+      }
+    },
+    "tom": {
+      "channels": 1,
+      "seconds": 0.6,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -18.775163114588842,
+      "lufs": -20.286652075909124,
+      "pitch": {
+        "frequency": 109.21227408984954,
+        "confidence": 0.9255160458030278,
+        "note": 45,
+        "name": "A2",
+        "cents": -12.4
+      }
+    },
+    "conga": {
+      "channels": 1,
+      "seconds": 0.4500053333333333,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -19.883625018444345,
+      "lufs": -20.799312773861036,
+      "pitch": {
+        "frequency": 220.3298429295413,
+        "confidence": 0.9203742828194883,
+        "note": 57,
+        "name": "A3",
+        "cents": 2.6
+      }
+    },
+    "shaker": {
+      "channels": 1,
+      "seconds": 0.18001066666666668,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -21.873975948395262,
+      "lufs": -18.615500166267747,
+      "pitch": {
+        "frequency": 303.81941494142274,
+        "confidence": 0.3483607959106466,
+        "note": 63,
+        "name": "Eb4",
+        "cents": -41.1
+      }
+    },
+    "sub bass": {
+      "channels": 1,
+      "seconds": 1.4999893333333334,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -6.966630370366092,
+      "lufs": -11.174344337898914,
+      "pitch": {
+        "frequency": 55.128119745558735,
+        "confidence": 0.926470973043964,
+        "note": 33,
+        "name": "A1",
+        "cents": 4.0
+      }
+    },
+    "acid bass": {
+      "channels": 1,
+      "seconds": 1.0,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -6.473671365124607,
+      "lufs": -7.960182211425118,
+      "pitch": {
+        "frequency": 54.99804832458337,
+        "confidence": 0.9979534646526242,
+        "note": 33,
+        "name": "A1",
+        "cents": -0.1
+      }
+    },
+    "fm bass": {
+      "channels": 1,
+      "seconds": 1.0,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -9.33007771786664,
+      "lufs": -12.216310728665354,
+      "pitch": {
+        "frequency": 55.00500298023577,
+        "confidence": 0.9872659175919165,
+        "note": 33,
+        "name": "A1",
+        "cents": 0.2
+      }
+    },
+    "reese": {
+      "channels": 1,
+      "seconds": 2.0,
+      "peak_db": -1.3894922848024216,
+      "rms_db": -14.291135405605859,
+      "lufs": -16.7124534722752,
+      "pitch": {
+        "frequency": 55.00612938781819,
+        "confidence": 0.922740785017791,
+        "note": 33,
+        "name": "A1",
+        "cents": 0.2
+      }
+    },
+    "pluck": {
+      "channels": 1,
+      "seconds": 1.0,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -26.192739846301457,
+      "lufs": -23.20875339050401,
+      "pitch": {
+        "frequency": 219.92466249956863,
+        "confidence": 0.9894914437035767,
+        "note": 57,
+        "name": "A3",
+        "cents": -0.6
+      }
+    },
+    "marimba": {
+      "channels": 1,
+      "seconds": 1.2,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -22.35447211853026,
+      "lufs": -22.805362612910887,
+      "pitch": {
+        "frequency": 437.2852034815462,
+        "confidence": 0.9952193545393451,
+        "note": 69,
+        "name": "A4",
+        "cents": -10.7
+      }
+    },
+    "kalimba": {
+      "channels": 1,
+      "seconds": 1.4,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -22.993592054945292,
+      "lufs": -23.15270460851622,
+      "pitch": {
+        "frequency": 543.0239865441588,
+        "confidence": 0.9435262852445101,
+        "note": 73,
+        "name": "C#5",
+        "cents": -35.8
+      }
+    },
+    "bell": {
+      "channels": 1,
+      "seconds": 3.0,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -15.621617567843845,
+      "lufs": -12.767362967637945,
+      "pitch": {
+        "frequency": 261.6431819693528,
+        "confidence": 0.9942711721259044,
+        "note": 60,
+        "name": "C4",
+        "cents": 0.1
+      }
+    },
+    "glass": {
+      "channels": 1,
+      "seconds": 2.500010666666667,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -25.321080408625058,
+      "lufs": -24.75841846309451,
+      "pitch": {
+        "frequency": 291.8659432662688,
+        "confidence": 0.9699471565542694,
+        "note": 62,
+        "name": "D4",
+        "cents": -10.6
+      }
+    },
+    "electric piano": {
+      "channels": 1,
+      "seconds": 2.0,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -14.960746383296534,
+      "lufs": -15.70189106400118,
+      "pitch": {
+        "frequency": 261.6650970650062,
+        "confidence": 0.9995818491702573,
+        "note": 60,
+        "name": "C4",
+        "cents": 0.3
+      }
+    },
+    "organ": {
+      "channels": 1,
+      "seconds": 1.4999893333333334,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -9.452034719909864,
+      "lufs": -9.77185942799138,
+      "pitch": {
+        "frequency": 261.657727438253,
+        "confidence": 0.9930410801922118,
+        "note": 60,
+        "name": "C4",
+        "cents": 0.2
+      }
+    },
+    "pad": {
+      "channels": 1,
+      "seconds": 4.0,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -15.433548715651526,
+      "lufs": -15.923720536996674,
+      "pitch": {
+        "frequency": 261.6667163772132,
+        "confidence": 0.9894147215076586,
+        "note": 60,
+        "name": "C4",
+        "cents": 0.3
+      }
+    },
+    "lead": {
+      "channels": 1,
+      "seconds": 1.4999893333333334,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -11.07985654630341,
+      "lufs": -11.206869949135724,
+      "pitch": {
+        "frequency": 440.5918511619617,
+        "confidence": 0.9916287415007436,
+        "note": 69,
+        "name": "A4",
+        "cents": 2.3
+      }
+    },
+    "string": {
+      "channels": 1,
+      "seconds": 3.0,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -12.834355792630188,
+      "lufs": -13.256738606968902,
+      "pitch": {
+        "frequency": 219.8832341844834,
+        "confidence": 0.9932929277215479,
+        "note": 57,
+        "name": "A3",
+        "cents": -0.9
+      }
+    },
+    "choir": {
+      "channels": 1,
+      "seconds": 3.0,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -10.643181243003122,
+      "lufs": -11.229207646891087,
+      "pitch": {
+        "frequency": 261.8289000937285,
+        "confidence": 0.9933211159379587,
+        "note": 60,
+        "name": "C4",
+        "cents": 1.3
+      }
+    },
+    "zap": {
+      "channels": 1,
+      "seconds": 0.3499946666666667,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -16.85483648958312,
+      "lufs": -17.784160890895507,
+      "pitch": {
+        "frequency": 72.38177302982982,
+        "confidence": 0.6409554288515185,
+        "note": 38,
+        "name": "D2",
+        "cents": -24.6
+      }
+    },
+    "riser": {
+      "channels": 1,
+      "seconds": 3.0,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -15.193079885991278,
+      "lufs": -16.03832824719075,
+      "pitch": {
+        "frequency": 108.91899768342036,
+        "confidence": 0.9534758141295936,
+        "note": 45,
+        "name": "A2",
+        "cents": -17.1
+      }
+    },
+    "impact": {
+      "channels": 1,
+      "seconds": 2.500010666666667,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -14.367044854498532,
+      "lufs": -19.489972935033354,
+      "pitch": {
+        "frequency": 40.347642499180054,
+        "confidence": 0.9510747874866065,
+        "note": 28,
+        "name": "E1",
+        "cents": -36.3
+      }
+    },
+    "vinyl crackle": {
+      "channels": 1,
+      "seconds": 2.0,
+      "peak_db": -0.9998870170743177,
+      "rms_db": -33.70947583787583,
+      "lufs": -31.685087262059998,
+      "pitch": {
+        "frequency": 48.67988779606822,
+        "confidence": 0.12200970903606678,
+        "note": 31,
+        "name": "G1",
+        "cents": -11.3
+      }
+    }
+  }
+}

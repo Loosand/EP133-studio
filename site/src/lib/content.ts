@@ -228,7 +228,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
     setup: {
       eyebrow: "SETUP",
       title: "接入你的 AI Agent",
-      desc: "把下面这段话直接发给你的 Agent，或切换标签查看手动配置。需要 Python 3.9–3.12。",
+      desc: "把下面这段话直接发给你的 Agent，或切换标签查看手动配置。从源码构建需要稳定版 Rust、Node.js 22.12 或更高版本，以及 pnpm。",
       copied: "已复制",
       copy: "复制",
       clients: [
@@ -236,16 +236,17 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
           id: "agent-prompt",
           label: "发给 Agent",
           note: "发给 Claude Code、Cursor、Antigravity、Windsurf 或 Codex，自动完成克隆、装依赖与 MCP 注册。",
-          code: `帮我克隆 https://github.com/Loosand/EP133-studio，用 Python 3.9–3.12 创建虚拟环境并安装 requirements.txt，把 koii_studio_server.py 注册为名为 "ep133-studio" 的 MCP 服务，然后连接我的 EP-133 并打开本地工作台。`,
+          code: `帮我克隆 https://github.com/Loosand/EP133-studio，按 README 编译 React 工作台和 Rust release，把 koii-studio-server 可执行文件注册为名为 "ep133-studio" 的 MCP 服务，然后连接我的 EP-133 并打开本地工作台。`,
         },
         {
           id: "install",
           label: "手动安装",
-          note: "本地克隆仓库并创建 Python 虚拟环境：",
+          note: "克隆仓库并构建。Debian 或 Ubuntu 需要先安装 libasound2-dev 和 pkg-config。",
           code: `git clone https://github.com/Loosand/EP133-studio.git
 cd EP133-studio
-uv venv --python 3.12 .venv
-uv pip install -r requirements.txt`,
+pnpm --dir web install --frozen-lockfile
+pnpm --dir web build
+cargo build --release --locked -p koii-studio-server`,
         },
         {
           id: "mcp-json",
@@ -254,8 +255,7 @@ uv pip install -r requirements.txt`,
           code: `{
   "mcpServers": {
     "ep133-studio": {
-      "command": "/ABSOLUTE/PATH/TO/EP133-studio/.venv/bin/python",
-      "args": ["/ABSOLUTE/PATH/TO/EP133-studio/koii_studio_server.py"]
+      "command": "/ABSOLUTE/PATH/TO/EP133-studio/target/release/koii-studio-server"
     }
   }
 }`,
@@ -264,13 +264,13 @@ uv pip install -r requirements.txt`,
           id: "claude-code",
           label: "Claude CLI",
           note: "在终端通过一行命令直接注册：",
-          code: `claude mcp add ep133-studio -- /ABSOLUTE/PATH/TO/EP133-studio/.venv/bin/python /ABSOLUTE/PATH/TO/EP133-studio/koii_studio_server.py`,
+          code: `claude mcp add ep133-studio -- /ABSOLUTE/PATH/TO/EP133-studio/target/release/koii-studio-server`,
         },
         {
           id: "standalone",
           label: "仅本地网页",
           note: "不接 Agent，直接启动本地工作台：",
-          code: `.venv/bin/python -m koii_studio.visualiser`,
+          code: `./target/release/koii-studio-server --web`,
         },
       ],
     },
@@ -438,7 +438,7 @@ uv pip install -r requirements.txt`,
     setup: {
       eyebrow: "SETUP",
       title: "Connect Your AI Agent",
-      desc: "Send the prompt below to your agent, or switch tabs for manual setup. Requires Python 3.9–3.12.",
+      desc: "Send the prompt below to your agent, or switch tabs for manual setup. Building from source requires stable Rust, Node.js 22.12 or later, and pnpm.",
       copied: "Copied",
       copy: "Copy",
       clients: [
@@ -446,16 +446,17 @@ uv pip install -r requirements.txt`,
           id: "agent-prompt",
           label: "Agent Prompt",
           note: "Paste into Claude Code, Cursor, Antigravity, Windsurf, or Codex to clone, install dependencies, and register MCP automatically.",
-          code: `Clone https://github.com/Loosand/EP133-studio, set up a Python 3.9–3.12 virtualenv with requirements.txt, register koii_studio_server.py as the "ep133-studio" MCP server, connect to my EP-133 over USB MIDI, and open the visualiser.`,
+          code: `Clone https://github.com/Loosand/EP133-studio, follow the README to build the React workbench and Rust release, register the koii-studio-server executable as the "ep133-studio" MCP server, connect to my EP-133 over USB MIDI, and open the visualiser.`,
         },
         {
           id: "install",
           label: "Manual",
-          note: "Clone the repository and create a Python virtualenv:",
+          note: "Clone and build the project. On Debian or Ubuntu, install libasound2-dev and pkg-config first.",
           code: `git clone https://github.com/Loosand/EP133-studio.git
 cd EP133-studio
-uv venv --python 3.12 .venv
-uv pip install -r requirements.txt`,
+pnpm --dir web install --frozen-lockfile
+pnpm --dir web build
+cargo build --release --locked -p koii-studio-server`,
         },
         {
           id: "mcp-json",
@@ -464,8 +465,7 @@ uv pip install -r requirements.txt`,
           code: `{
   "mcpServers": {
     "ep133-studio": {
-      "command": "/ABSOLUTE/PATH/TO/EP133-studio/.venv/bin/python",
-      "args": ["/ABSOLUTE/PATH/TO/EP133-studio/koii_studio_server.py"]
+      "command": "/ABSOLUTE/PATH/TO/EP133-studio/target/release/koii-studio-server"
     }
   }
 }`,
@@ -474,13 +474,13 @@ uv pip install -r requirements.txt`,
           id: "claude-code",
           label: "Claude CLI",
           note: "Register in one terminal command:",
-          code: `claude mcp add ep133-studio -- /ABSOLUTE/PATH/TO/EP133-studio/.venv/bin/python /ABSOLUTE/PATH/TO/EP133-studio/koii_studio_server.py`,
+          code: `claude mcp add ep133-studio -- /ABSOLUTE/PATH/TO/EP133-studio/target/release/koii-studio-server`,
         },
         {
           id: "standalone",
           label: "Web Only",
           note: "Launch the local workbench directly without an AI client:",
-          code: `.venv/bin/python -m koii_studio.visualiser`,
+          code: `./target/release/koii-studio-server --web`,
         },
       ],
     },

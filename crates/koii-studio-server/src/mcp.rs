@@ -271,7 +271,7 @@ struct Catalog {
 impl Mcp {
     pub fn new(studio: SharedStudio, web: Web) -> Self {
         let catalog: Catalog = serde_json::from_str(include_str!("../assets/mcp-catalog.json"))
-            .expect("the bundled Python MCP catalog is valid");
+            .expect("the bundled MCP catalog is valid");
         let mut tool_router = Self::tool_router();
         for tool in catalog.tools {
             let route = tool_router

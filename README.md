@@ -23,12 +23,12 @@ Prefer hardware setup details or a quick browser tryout first? Read [DEVICE.md](
 
 ## Getting started
 
-Requires **Python 3.9–3.12** and an EP-133 K.O. II over USB-C (the compiled React workbench in `web/dist/` ships ready to run).
+To build from source, use stable Rust, Node.js 22.12 or later, and pnpm. On Debian or Ubuntu, install `libasound2-dev` and `pkg-config` before building. Connect your EP-133 K.O. II over USB-C for hardware access.
 
 Give this prompt to your AI Agent (**Claude Code**, **Cursor**, **Antigravity**, **Windsurf**, **Codex**, etc.):
 
 ```text
-Clone https://github.com/Loosand/EP133-studio, set up a Python 3.9–3.12 virtualenv with requirements.txt, register koii_studio_server.py as the "ep133-studio" MCP server, connect to my EP-133 over USB MIDI, and open the visualiser.
+Clone https://github.com/Loosand/EP133-studio, follow the README to build the React workbench and Rust release, register the koii-studio-server executable as the "ep133-studio" MCP server, connect to my EP-133 over USB MIDI, and open the workbench.
 ```
 
 <details>
@@ -37,14 +37,15 @@ Clone https://github.com/Loosand/EP133-studio, set up a Python 3.9–3.12 virtua
 ```bash
 git clone https://github.com/Loosand/EP133-studio.git
 cd EP133-studio
-uv venv --python 3.12 .venv
-uv pip install -r requirements.txt
+pnpm --dir web install --frozen-lockfile
+pnpm --dir web build
+cargo build --release --locked -p koii-studio-server
 ```
 
 Register with **Claude Code**:
 
 ```bash
-claude mcp add ep133-studio -- /ABSOLUTE/PATH/TO/EP133-studio/.venv/bin/python /ABSOLUTE/PATH/TO/EP133-studio/koii_studio_server.py
+claude mcp add ep133-studio -- /ABSOLUTE/PATH/TO/EP133-studio/target/release/koii-studio-server
 ```
 
 Or add to **Antigravity / Cursor / Windsurf / Claude Desktop**:
@@ -53,8 +54,7 @@ Or add to **Antigravity / Cursor / Windsurf / Claude Desktop**:
 {
   "mcpServers": {
     "ep133-studio": {
-      "command": "/ABSOLUTE/PATH/TO/EP133-studio/.venv/bin/python",
-      "args": ["/ABSOLUTE/PATH/TO/EP133-studio/koii_studio_server.py"]
+      "command": "/ABSOLUTE/PATH/TO/EP133-studio/target/release/koii-studio-server"
     }
   }
 }
@@ -63,8 +63,10 @@ Or add to **Antigravity / Cursor / Windsurf / Claude Desktop**:
 Or launch the local hardware workbench standalone without an AI client:
 
 ```bash
-.venv/bin/python -m koii_studio.visualiser
+./target/release/koii-studio-server --web
 ```
+
+On Windows, use `koii-studio-server.exe`. For an existing MCP registration, replace the executable path and clear the old arguments.
 
 </details>
 
@@ -101,17 +103,19 @@ hat:   x.x.x.x.|x.x.x.x.|x.x.x.x.|x.x.x.xX
 
 | Component | Purpose |
 |-----------|---------|
-| **[koii_studio](koii_studio)** | Python MCP server (`35+` tools), notation engine, sequencer, 46.875 kHz DSP & chopper, USB SysEx backup/upload protocol |
 | **[web](web)** | Local React 19 + TypeScript + Tailwind v4 hardware workbench (`Beat`, `Song`, `Sounds`, `Device`) |
-| **[crates](crates)** | Rust core rewrite workspace (`koii-notation`, `koii-studio`, `koii-studio-server`) in active development |
+| **[crates](crates)** | Rust MCP and HTTP server, notation and sequencer, 46.875 kHz DSP and sample editing, USB SysEx backup and upload |
 | **[site](site)** | Next.js project homepage and experimental browser preview ([ep133-studio.vercel.app](https://ep133-studio.vercel.app)) |
 
 ## Development
 
 ```bash
-.venv/bin/python -m pytest                                    # Python backend tests
-pnpm --dir web install && pnpm --dir web test:run && pnpm --dir web build
-cargo test --workspace                                        # Rust workspace tests
+pnpm --dir web install --frozen-lockfile
+pnpm --dir web test:run
+pnpm --dir web build
+cargo test --workspace --locked
+cargo build --locked -p koii-studio-server
+node --test tests/backend-contract.test.mjs
 ```
 
 ## License

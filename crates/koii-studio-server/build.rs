@@ -45,9 +45,5 @@ fn main() -> io::Result<()> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut output = fs::File::create(Path::new(&out).join("workbench.rs"))?;
     bundle(&mut output, "BUILT_ASSETS", &root.join("web/dist"))?;
-    bundle(
-        &mut output,
-        "LEGACY_ASSETS",
-        &root.join("koii_studio/static"),
-    )
+    bundle(&mut output, "LEGACY_ASSETS", &root.join("web/legacy"))
 }

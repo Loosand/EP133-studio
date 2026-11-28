@@ -23,12 +23,12 @@
 
 ## 快速开始
 
-需要 **Python 3.9–3.12** 与通过 USB-C 连接的 EP-133 K.O. II（编译好的 React 前端 `web/dist/` 已随仓发布）。
+从源码构建需要稳定版 Rust、Node.js 22.12 或更高版本，以及 pnpm。Debian 或 Ubuntu 需要先安装 `libasound2-dev` 和 `pkg-config`。使用真机功能时，通过 USB-C 连接 EP-133 K.O. II。
 
 **直接把下面这段提示词交给你的 AI Agent**（**Claude Code** / **Cursor** / **Antigravity** / **Windsurf** / **Codex** 等）：
 
 ```text
-帮我克隆 https://github.com/Loosand/EP133-studio，用 Python 3.9–3.12 创建虚拟环境并安装 requirements.txt，把 koii_studio_server.py 注册为名为 "ep133-studio" 的 MCP 服务，然后连接我的 EP-133 并打开本地工作台。
+帮我克隆 https://github.com/Loosand/EP133-studio，按 README 编译 React 工作台和 Rust release，把 koii-studio-server 可执行文件注册为名为 "ep133-studio" 的 MCP 服务，然后连接我的 EP-133 并打开本地工作台。
 ```
 
 <details>
@@ -37,14 +37,15 @@
 ```bash
 git clone https://github.com/Loosand/EP133-studio.git
 cd EP133-studio
-uv venv --python 3.12 .venv
-uv pip install -r requirements.txt
+pnpm --dir web install --frozen-lockfile
+pnpm --dir web build
+cargo build --release --locked -p koii-studio-server
 ```
 
 接入 **Claude Code**：
 
 ```bash
-claude mcp add ep133-studio -- /你的绝对路径/EP133-studio/.venv/bin/python /你的绝对路径/EP133-studio/koii_studio_server.py
+claude mcp add ep133-studio -- /你的绝对路径/EP133-studio/target/release/koii-studio-server
 ```
 
 或接入 **Antigravity / Cursor / Windsurf / Claude Desktop**：
@@ -53,8 +54,7 @@ claude mcp add ep133-studio -- /你的绝对路径/EP133-studio/.venv/bin/python
 {
   "mcpServers": {
     "ep133-studio": {
-      "command": "/你的绝对路径/EP133-studio/.venv/bin/python",
-      "args": ["/你的绝对路径/EP133-studio/koii_studio_server.py"]
+      "command": "/你的绝对路径/EP133-studio/target/release/koii-studio-server"
     }
   }
 }
@@ -63,8 +63,10 @@ claude mcp add ep133-studio -- /你的绝对路径/EP133-studio/.venv/bin/python
 也可以不连 AI Agent，独立启动本地硬件工作台：
 
 ```bash
-.venv/bin/python -m koii_studio.visualiser
+./target/release/koii-studio-server --web
 ```
+
+Windows 使用 `koii-studio-server.exe`。已有 MCP 配置可直接换成新的可执行文件路径，并清空旧参数。
 
 </details>
 
@@ -101,17 +103,19 @@ hat:   x.x.x.x.|x.x.x.x.|x.x.x.x.|x.x.x.xX
 
 | 模块 | 说明 |
 |------|------|
-| **[koii_studio](koii_studio)** | Python MCP 服务端（`35+` 工具）、记谱引擎、音序器、46.875 kHz 合成切片、USB SysEx 安全读写与备份 |
 | **[web](web)** | 本地桌面级 React 19 + TypeScript + Tailwind v4 真机工作台前端（`Beat` / `Song` / `Sounds` / `Device`） |
-| **[crates](crates)** | Rust 核心重写工作区（`koii-notation`、`koii-studio`、`koii-studio-server`），持续演进中 |
+| **[crates](crates)** | Rust MCP 与 HTTP 服务、记谱引擎和音序器、46.875 kHz 合成与采样编辑、USB SysEx 备份和上传 |
 | **[site](site)** | 项目官网与轻量实验性浏览器预览页（[ep133-studio.vercel.app](https://ep133-studio.vercel.app)） |
 
 ## 本地开发与测试
 
 ```bash
-.venv/bin/python -m pytest                                    # Python 后端测试
-pnpm --dir web install && pnpm --dir web test:run && pnpm --dir web build
-cargo test --workspace                                        # Rust 工作区测试
+pnpm --dir web install --frozen-lockfile
+pnpm --dir web test:run
+pnpm --dir web build
+cargo test --workspace --locked
+cargo build --locked -p koii-studio-server
+node --test tests/backend-contract.test.mjs
 ```
 
 ## 开源协议与致谢
