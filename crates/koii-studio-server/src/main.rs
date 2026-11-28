@@ -1,10 +1,14 @@
 mod events;
+mod factory;
 mod mcp;
 mod midi;
+mod packs;
+mod pads;
 mod player;
 mod samples;
 mod sources;
 mod studio;
+mod uploads;
 mod web;
 
 use koii_studio::Library;

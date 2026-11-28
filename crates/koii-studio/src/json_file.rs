@@ -22,12 +22,23 @@ pub(crate) fn update<T: Serialize, R>(
     read: impl FnOnce(&Path) -> Result<T, LibraryError>,
     change: impl FnOnce(&mut T) -> Result<R, LibraryError>,
 ) -> Result<(T, R), LibraryError> {
+    update_and_then(path, lock_name, read, change, |_| Ok(()))
+}
+
+/// Apply a follow-up while holding the same lock as the persisted state change.
+pub(crate) fn update_and_then<T: Serialize, R>(
+    path: &Path,
+    lock_name: &str,
+    read: impl FnOnce(&Path) -> Result<T, LibraryError>,
+    change: impl FnOnce(&mut T) -> Result<R, LibraryError>,
+    persisted: impl FnOnce(&R) -> Result<(), LibraryError>,
+) -> Result<(T, R), LibraryError> {
     let home = path
         .parent()
         .filter(|path| !path.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
     fs::create_dir_all(home).map_err(|source| LibraryError::io(home, source))?;
-    // Python uses atomic replace without this lock. Close the current backend before handing off.
+    // Python does not take this lock. Close the current backend before handing off.
     let lock_path = home.join(lock_name);
     let lock = OpenOptions::new()
         .create(true)
@@ -55,5 +66,6 @@ pub(crate) fn update<T: Serialize, R>(
     temporary
         .persist(path)
         .map_err(|error| LibraryError::io(path, error.error))?;
+    persisted(&result)?;
     Ok((data, result))
 }

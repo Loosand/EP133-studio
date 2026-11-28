@@ -774,6 +774,7 @@ name = "koii-studio"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "getrandom",
  "indexmap",
  "koii-notation",
  "regex",
@@ -791,7 +792,10 @@ dependencies = [
  "async-stream",
  "axum",
  "base64",
+ "chrono",
+ "crc32fast",
  "form_urlencoded",
+ "indexmap",
  "koii-device",
  "koii-notation",
  "koii-studio",
@@ -800,6 +804,7 @@ dependencies = [
  "rmcp",
  "serde",
  "serde_json",
+ "tempfile",
  "tokio",
 ]
 

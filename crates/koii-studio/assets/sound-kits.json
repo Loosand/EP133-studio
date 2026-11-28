@@ -1,0 +1,1358 @@
+{
+  "808": [
+    {
+      "name": "808 kick",
+      "notes": "",
+      "layers": [
+        {
+          "engine": "analog",
+          "pitch": 42,
+          "params": {"wave": "sine"},
+          "amp": {"decay": 1100, "release": 40},
+          "pitch_env": {"amount": 12, "time": 60}
+        },
+        {
+          "engine": "noise",
+          "level": 0.1,
+          "amp": {"decay": 6, "release": 40, "curve": 0.9},
+          "filter": {"type": "highpass", "cutoff": 3000, "end": 3000}
+        }
+      ],
+      "effects": [{"type": "drive", "amount": 0.15}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "808 kick short",
+      "notes": "",
+      "layers": [
+        {
+          "engine": "analog",
+          "pitch": 46,
+          "params": {"wave": "sine"},
+          "amp": {"decay": 420, "release": 40},
+          "pitch_env": {"amount": 12, "time": 50}
+        },
+        {
+          "engine": "noise",
+          "level": 0.15,
+          "amp": {"decay": 6, "release": 40, "curve": 0.9},
+          "filter": {"type": "highpass", "cutoff": 3000, "end": 3000}
+        }
+      ],
+      "effects": [{"type": "drive", "amount": 0.2}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "808 clap",
+      "length": 0.45,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "noise",
+          "params": {"bursts": 4, "spacing": 10},
+          "amp": {"decay": 160, "release": 40, "curve": 0.7},
+          "filter": {"type": "bandpass", "cutoff": 1300, "end": 1100, "resonance": 1.4}
+        }
+      ],
+      "effects": [{"type": "reverb", "size": 0.2, "decay": 0.35, "mix": 0.18}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "808 snare",
+      "length": 0.4,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "analog",
+          "level": 0.55,
+          "pitch": 180,
+          "params": {"wave": "triangle"},
+          "amp": {"decay": 110, "release": 40, "curve": 0.6},
+          "pitch_env": {"amount": 7, "time": 30}
+        },
+        {
+          "engine": "noise",
+          "level": 0.7,
+          "amp": {"decay": 150, "release": 40, "curve": 0.7},
+          "filter": {"type": "bandpass", "cutoff": 1800, "end": 1440.0, "resonance": 0.8}
+        }
+      ],
+      "effects": [{"type": "transient", "attack": 0.4}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "808 snare b",
+      "length": 0.4,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "analog",
+          "level": 0.55,
+          "pitch": 220,
+          "params": {"wave": "triangle"},
+          "amp": {"decay": 110, "release": 40, "curve": 0.6},
+          "pitch_env": {"amount": 7, "time": 30}
+        },
+        {
+          "engine": "noise",
+          "level": 0.6,
+          "amp": {"decay": 120, "release": 40, "curve": 0.7},
+          "filter": {"type": "bandpass", "cutoff": 2400, "end": 1920.0, "resonance": 0.8}
+        }
+      ],
+      "effects": [{"type": "transient", "attack": 0.4}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "808 rim",
+      "length": 0.12,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "modal",
+          "pitch": 1700,
+          "params": {"material": "wood", "decay": 60, "hardness": 0.9},
+          "amp": {"decay": 40, "release": 40, "curve": 0.6}
+        },
+        {
+          "engine": "noise",
+          "level": 0.3,
+          "amp": {"decay": 8, "release": 40, "curve": 0.6},
+          "filter": {"type": "bandpass", "cutoff": 3500, "end": 3500}
+        }
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "808 conga",
+      "length": 0.45,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "modal",
+          "pitch": 260,
+          "params": {"material": "membrane", "decay": 260, "hardness": 0.7},
+          "amp": {"decay": 280, "release": 40, "curve": 0.6},
+          "pitch_env": {"amount": 3, "time": 25}
+        }
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "808 hat",
+      "length": 0.12,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "noise",
+          "level": 0.6,
+          "amp": {"decay": 40, "release": 40, "curve": 0.8},
+          "filter": {"type": "highpass", "cutoff": 7500, "end": 7500, "resonance": 0.8}
+        },
+        {"engine": "metal", "level": 0.7, "amp": {"decay": 40, "release": 40, "curve": 0.8}}
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "808 open hat",
+      "length": 0.8999999999999999,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "noise",
+          "level": 0.6,
+          "amp": {"release": 40, "curve": 0.8},
+          "filter": {"type": "highpass", "cutoff": 7500, "end": 7500, "resonance": 0.8}
+        },
+        {"engine": "metal", "level": 0.7, "amp": {"release": 40, "curve": 0.8}}
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "808 cowbell",
+      "length": 0.5,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "metal",
+          "params": {"cluster": "cowbell"},
+          "amp": {"decay": 260, "release": 40, "curve": 0.7}
+        }
+      ],
+      "effects": [{"type": "eq", "mid": 4, "mid_freq": 900}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "808 ride",
+      "length": 2.0,
+      "notes": "",
+      "layers": [
+        {"engine": "metal", "params": {"tune": 1.05}, "amp": {"decay": 900, "release": 40, "curve": 0.6}},
+        {
+          "engine": "noise",
+          "level": 0.35,
+          "amp": {"decay": 720.0, "release": 40, "curve": 0.6},
+          "filter": {"type": "highpass", "cutoff": 5000, "end": 5000}
+        }
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "808 crash",
+      "length": 2.0,
+      "notes": "",
+      "layers": [
+        {"engine": "metal", "params": {"tune": 1.05}, "amp": {"decay": 1800, "release": 40, "curve": 0.6}},
+        {
+          "engine": "noise",
+          "level": 0.35,
+          "amp": {"decay": 1440.0, "release": 40, "curve": 0.6},
+          "filter": {"type": "highpass", "cutoff": 5000, "end": 5000}
+        }
+      ],
+      "instrument": {"root": "none"}
+    }
+  ],
+  "909": [
+    {
+      "name": "909 kick",
+      "notes": "",
+      "layers": [
+        {
+          "engine": "analog",
+          "pitch": 52,
+          "params": {"wave": "sine"},
+          "amp": {"decay": 330, "release": 40},
+          "pitch_env": {"amount": 30, "time": 35}
+        },
+        {
+          "engine": "noise",
+          "level": 0.6,
+          "amp": {"decay": 6, "release": 40, "curve": 0.9},
+          "filter": {"type": "highpass", "cutoff": 3000, "end": 3000}
+        }
+      ],
+      "effects": [{"type": "drive", "amount": 0.35}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "909 kick b",
+      "notes": "",
+      "layers": [
+        {
+          "engine": "analog",
+          "pitch": 55,
+          "params": {"wave": "sine"},
+          "amp": {"decay": 260, "release": 40},
+          "pitch_env": {"amount": 26, "time": 30}
+        },
+        {
+          "engine": "noise",
+          "level": 0.7,
+          "amp": {"decay": 6, "release": 40, "curve": 0.9},
+          "filter": {"type": "highpass", "cutoff": 3000, "end": 3000}
+        }
+      ],
+      "effects": [{"type": "drive", "amount": 0.45}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "909 clap",
+      "length": 0.45,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "noise",
+          "params": {"bursts": 4, "spacing": 10},
+          "amp": {"decay": 160, "release": 40, "curve": 0.7},
+          "filter": {"type": "bandpass", "cutoff": 1300, "end": 1100, "resonance": 1.4}
+        }
+      ],
+      "effects": [{"type": "reverb", "size": 0.2, "decay": 0.35, "mix": 0.18}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "909 snare",
+      "length": 0.4,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "analog",
+          "level": 0.55,
+          "pitch": 200,
+          "params": {"wave": "triangle"},
+          "amp": {"decay": 110, "release": 40, "curve": 0.6},
+          "pitch_env": {"amount": 7, "time": 30}
+        },
+        {
+          "engine": "noise",
+          "level": 1,
+          "amp": {"decay": 220, "release": 40, "curve": 0.7},
+          "filter": {"type": "bandpass", "cutoff": 3500, "end": 2800.0, "resonance": 0.8}
+        }
+      ],
+      "effects": [{"type": "transient", "attack": 0.4}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "909 snare b",
+      "length": 0.4,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "analog",
+          "level": 0.55,
+          "pitch": 230,
+          "params": {"wave": "triangle"},
+          "amp": {"decay": 110, "release": 40, "curve": 0.6},
+          "pitch_env": {"amount": 7, "time": 30}
+        },
+        {
+          "engine": "noise",
+          "level": 1,
+          "amp": {"decay": 160, "release": 40, "curve": 0.7},
+          "filter": {"type": "bandpass", "cutoff": 4200, "end": 3360.0, "resonance": 0.8}
+        }
+      ],
+      "effects": [{"type": "transient", "attack": 0.4}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "909 rim",
+      "length": 0.12,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "modal",
+          "pitch": 1700,
+          "params": {"material": "wood", "decay": 60, "hardness": 0.9},
+          "amp": {"decay": 40, "release": 40, "curve": 0.6}
+        },
+        {
+          "engine": "noise",
+          "level": 0.3,
+          "amp": {"decay": 8, "release": 40, "curve": 0.6},
+          "filter": {"type": "bandpass", "cutoff": 3500, "end": 3500}
+        }
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "909 tom",
+      "notes": "",
+      "layers": [
+        {
+          "engine": "modal",
+          "pitch": 140,
+          "params": {"material": "membrane", "decay": 420},
+          "amp": {"decay": 450, "release": 40, "curve": 0.6},
+          "pitch_env": {"amount": 5, "time": 80}
+        }
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "909 hat",
+      "length": 0.12,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "noise",
+          "level": 0.6,
+          "amp": {"decay": 35, "release": 40, "curve": 0.8},
+          "filter": {"type": "highpass", "cutoff": 7500, "end": 7500, "resonance": 0.8}
+        },
+        {"engine": "metal", "level": 0.7, "amp": {"decay": 35, "release": 40, "curve": 0.8}}
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "909 open hat",
+      "length": 1.1400000000000001,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "noise",
+          "level": 0.6,
+          "amp": {"decay": 380, "release": 40, "curve": 0.8},
+          "filter": {"type": "highpass", "cutoff": 7500, "end": 7500, "resonance": 0.8}
+        },
+        {"engine": "metal", "level": 0.7, "amp": {"decay": 380, "release": 40, "curve": 0.8}}
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "909 tom lo",
+      "notes": "",
+      "layers": [
+        {
+          "engine": "modal",
+          "pitch": 95,
+          "params": {"material": "membrane", "decay": 420},
+          "amp": {"decay": 450, "release": 40, "curve": 0.6},
+          "pitch_env": {"amount": 5, "time": 80}
+        }
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "909 ride",
+      "length": 2.0,
+      "notes": "",
+      "layers": [
+        {"engine": "metal", "params": {"tune": 1.05}, "amp": {"decay": 1200, "release": 40, "curve": 0.6}},
+        {
+          "engine": "noise",
+          "level": 0.35,
+          "amp": {"decay": 960.0, "release": 40, "curve": 0.6},
+          "filter": {"type": "highpass", "cutoff": 5000, "end": 5000}
+        }
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "909 crash",
+      "length": 2.0,
+      "notes": "",
+      "layers": [
+        {"engine": "metal", "params": {"tune": 1.05}, "amp": {"decay": 2000, "release": 40, "curve": 0.6}},
+        {
+          "engine": "noise",
+          "level": 0.35,
+          "amp": {"decay": 1600.0, "release": 40, "curve": 0.6},
+          "filter": {"type": "highpass", "cutoff": 5000, "end": 5000}
+        }
+      ],
+      "instrument": {"root": "none"}
+    }
+  ],
+  "lofi": [
+    {
+      "name": "lofi kick",
+      "notes": "",
+      "layers": [
+        {
+          "engine": "analog",
+          "pitch": 50,
+          "params": {"wave": "sine"},
+          "amp": {"release": 40},
+          "pitch_env": {"amount": 18, "time": 45}
+        },
+        {
+          "engine": "noise",
+          "level": 0.25,
+          "amp": {"decay": 6, "release": 40, "curve": 0.9},
+          "filter": {"type": "highpass", "cutoff": 3000, "end": 3000}
+        }
+      ],
+      "effects": [
+        {"type": "drive", "amount": 0.2},
+        {"type": "lofi", "bits": 10, "rate": 18000, "noise": 0.02},
+        {"type": "eq", "low": 2, "high": -5}
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "lofi kick b",
+      "notes": "",
+      "layers": [
+        {
+          "engine": "analog",
+          "pitch": 56,
+          "params": {"wave": "sine"},
+          "amp": {"decay": 220, "release": 40},
+          "pitch_env": {"amount": 14}
+        },
+        {
+          "engine": "noise",
+          "level": 0.2,
+          "amp": {"decay": 6, "release": 40, "curve": 0.9},
+          "filter": {"type": "highpass", "cutoff": 3000, "end": 3000}
+        }
+      ],
+      "effects": [
+        {"type": "drive", "amount": 0.2},
+        {"type": "lofi", "bits": 10, "rate": 18000, "noise": 0.02},
+        {"type": "eq", "low": 2, "high": -5}
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "lofi clap",
+      "length": 0.45,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "noise",
+          "params": {"bursts": 4, "spacing": 10},
+          "amp": {"decay": 160, "release": 40, "curve": 0.7},
+          "filter": {"type": "bandpass", "cutoff": 1300, "end": 1100, "resonance": 1.4}
+        }
+      ],
+      "effects": [
+        {"type": "reverb", "size": 0.2, "decay": 0.35, "mix": 0.18},
+        {"type": "lofi", "bits": 10, "rate": 18000, "noise": 0.02},
+        {"type": "eq", "low": 2, "high": -5}
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "lofi snare",
+      "length": 0.4,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "analog",
+          "level": 0.55,
+          "pitch": 185,
+          "params": {"wave": "triangle"},
+          "amp": {"decay": 110, "release": 40, "curve": 0.6},
+          "pitch_env": {"amount": 7, "time": 30}
+        },
+        {
+          "engine": "noise",
+          "amp": {"decay": 180, "release": 40, "curve": 0.7},
+          "filter": {"type": "bandpass", "cutoff": 2000, "end": 1600.0, "resonance": 0.8}
+        }
+      ],
+      "effects": [
+        {"type": "transient", "attack": 0.4},
+        {"type": "lofi", "bits": 10, "rate": 18000, "noise": 0.02},
+        {"type": "eq", "low": 2, "high": -5}
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "lofi snare b",
+      "length": 0.4,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "analog",
+          "level": 0.55,
+          "pitch": 210,
+          "params": {"wave": "triangle"},
+          "amp": {"decay": 110, "release": 40, "curve": 0.6},
+          "pitch_env": {"amount": 7, "time": 30}
+        },
+        {
+          "engine": "noise",
+          "level": 0.7,
+          "amp": {"decay": 120, "release": 40, "curve": 0.7},
+          "filter": {"type": "bandpass", "cutoff": 2800, "end": 2240.0, "resonance": 0.8}
+        }
+      ],
+      "effects": [
+        {"type": "transient", "attack": 0.4},
+        {"type": "lofi", "bits": 10, "rate": 18000, "noise": 0.02},
+        {"type": "eq", "low": 2, "high": -5}
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "lofi rim",
+      "length": 0.12,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "modal",
+          "pitch": 1700,
+          "params": {"material": "wood", "decay": 60, "hardness": 0.9},
+          "amp": {"decay": 40, "release": 40, "curve": 0.6}
+        },
+        {
+          "engine": "noise",
+          "level": 0.3,
+          "amp": {"decay": 8, "release": 40, "curve": 0.6},
+          "filter": {"type": "bandpass", "cutoff": 3500, "end": 3500}
+        }
+      ],
+      "effects": [{"type": "lofi", "bits": 10, "rate": 18000, "noise": 0.02}, {"type": "eq", "low": 2, "high": -5}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "lofi perc",
+      "length": 0.45,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "modal",
+          "pitch": 240,
+          "params": {"material": "membrane", "decay": 260, "hardness": 0.7},
+          "amp": {"decay": 280, "release": 40, "curve": 0.6},
+          "pitch_env": {"amount": 3, "time": 25}
+        }
+      ],
+      "effects": [{"type": "lofi", "bits": 10, "rate": 18000, "noise": 0.02}, {"type": "eq", "low": 2, "high": -5}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "lofi hat",
+      "length": 0.12,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "noise",
+          "level": 0.6,
+          "amp": {"decay": 40, "release": 40, "curve": 0.8},
+          "filter": {"type": "highpass", "cutoff": 7500, "end": 7500, "resonance": 0.8}
+        }
+      ],
+      "effects": [{"type": "lofi", "bits": 10, "rate": 18000, "noise": 0.02}, {"type": "eq", "low": 2, "high": -5}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "lofi open hat",
+      "length": 0.8400000000000001,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "noise",
+          "level": 0.6,
+          "amp": {"decay": 280, "release": 40, "curve": 0.8},
+          "filter": {"type": "highpass", "cutoff": 7500, "end": 7500, "resonance": 0.8}
+        }
+      ],
+      "effects": [{"type": "lofi", "bits": 10, "rate": 18000, "noise": 0.02}, {"type": "eq", "low": 2, "high": -5}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "lofi shaker",
+      "length": 0.18,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "noise",
+          "amp": {"attack": 15, "decay": 60, "release": 40, "curve": 0.6},
+          "filter": {"type": "bandpass", "cutoff": 6000, "end": 7000, "resonance": 0.9}
+        }
+      ],
+      "effects": [{"type": "lofi", "bits": 10, "rate": 18000, "noise": 0.02}, {"type": "eq", "low": 2, "high": -5}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "lofi ride",
+      "length": 2.0,
+      "notes": "",
+      "layers": [
+        {"engine": "metal", "params": {"tune": 1.05}, "amp": {"decay": 900, "release": 40, "curve": 0.6}},
+        {
+          "engine": "noise",
+          "level": 0.35,
+          "amp": {"decay": 720.0, "release": 40, "curve": 0.6},
+          "filter": {"type": "highpass", "cutoff": 5000, "end": 5000}
+        }
+      ],
+      "effects": [{"type": "lofi", "bits": 10, "rate": 18000, "noise": 0.02}, {"type": "eq", "low": 2, "high": -5}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "lofi crash",
+      "length": 2.0,
+      "notes": "",
+      "layers": [
+        {"engine": "metal", "params": {"tune": 1.05}, "amp": {"decay": 1600, "release": 40, "curve": 0.6}},
+        {
+          "engine": "noise",
+          "level": 0.35,
+          "amp": {"decay": 1280.0, "release": 40, "curve": 0.6},
+          "filter": {"type": "highpass", "cutoff": 5000, "end": 5000}
+        }
+      ],
+      "effects": [{"type": "lofi", "bits": 10, "rate": 18000, "noise": 0.02}, {"type": "eq", "low": 2, "high": -5}],
+      "instrument": {"root": "none"}
+    }
+  ],
+  "acoustic": [
+    {
+      "name": "acoustic kick",
+      "notes": "",
+      "layers": [
+        {
+          "engine": "analog",
+          "pitch": 50,
+          "params": {"wave": "sine"},
+          "amp": {"release": 40},
+          "pitch_env": {"amount": 18, "time": 45}
+        },
+        {
+          "engine": "noise",
+          "level": 0.25,
+          "amp": {"decay": 6, "release": 40, "curve": 0.9},
+          "filter": {"type": "highpass", "cutoff": 3000, "end": 3000}
+        }
+      ],
+      "effects": [{"type": "drive", "amount": 0.2}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "acoustic kick b",
+      "notes": "",
+      "layers": [
+        {
+          "engine": "analog",
+          "pitch": 56,
+          "params": {"wave": "sine"},
+          "amp": {"decay": 220, "release": 40},
+          "pitch_env": {"amount": 14}
+        },
+        {
+          "engine": "noise",
+          "level": 0.2,
+          "amp": {"decay": 6, "release": 40, "curve": 0.9},
+          "filter": {"type": "highpass", "cutoff": 3000, "end": 3000}
+        }
+      ],
+      "effects": [{"type": "drive", "amount": 0.2}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "acoustic clap",
+      "length": 0.45,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "noise",
+          "params": {"bursts": 4, "spacing": 10},
+          "amp": {"decay": 160, "release": 40, "curve": 0.7},
+          "filter": {"type": "bandpass", "cutoff": 1300, "end": 1100, "resonance": 1.4}
+        }
+      ],
+      "effects": [{"type": "reverb", "size": 0.2, "decay": 0.35, "mix": 0.18}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "acoustic snare",
+      "length": 0.4,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "analog",
+          "level": 0.55,
+          "pitch": 185,
+          "params": {"wave": "triangle"},
+          "amp": {"decay": 110, "release": 40, "curve": 0.6},
+          "pitch_env": {"amount": 7, "time": 30}
+        },
+        {
+          "engine": "noise",
+          "amp": {"decay": 180, "release": 40, "curve": 0.7},
+          "filter": {"type": "bandpass", "cutoff": 2000, "end": 1600.0, "resonance": 0.8}
+        }
+      ],
+      "effects": [{"type": "transient", "attack": 0.4}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "acoustic snare b",
+      "length": 0.4,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "analog",
+          "level": 0.55,
+          "pitch": 210,
+          "params": {"wave": "triangle"},
+          "amp": {"decay": 110, "release": 40, "curve": 0.6},
+          "pitch_env": {"amount": 7, "time": 30}
+        },
+        {
+          "engine": "noise",
+          "level": 0.7,
+          "amp": {"decay": 120, "release": 40, "curve": 0.7},
+          "filter": {"type": "bandpass", "cutoff": 2800, "end": 2240.0, "resonance": 0.8}
+        }
+      ],
+      "effects": [{"type": "transient", "attack": 0.4}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "acoustic rim",
+      "length": 0.12,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "modal",
+          "pitch": 1700,
+          "params": {"material": "wood", "decay": 60, "hardness": 0.9},
+          "amp": {"decay": 40, "release": 40, "curve": 0.6}
+        },
+        {
+          "engine": "noise",
+          "level": 0.3,
+          "amp": {"decay": 8, "release": 40, "curve": 0.6},
+          "filter": {"type": "bandpass", "cutoff": 3500, "end": 3500}
+        }
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "acoustic perc",
+      "length": 0.45,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "modal",
+          "pitch": 240,
+          "params": {"material": "membrane", "decay": 260, "hardness": 0.7},
+          "amp": {"decay": 280, "release": 40, "curve": 0.6},
+          "pitch_env": {"amount": 3, "time": 25}
+        }
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "acoustic hat",
+      "length": 0.12,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "noise",
+          "level": 0.6,
+          "amp": {"decay": 40, "release": 40, "curve": 0.8},
+          "filter": {"type": "highpass", "cutoff": 7500, "end": 7500, "resonance": 0.8}
+        }
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "acoustic open hat",
+      "length": 0.8400000000000001,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "noise",
+          "level": 0.6,
+          "amp": {"decay": 280, "release": 40, "curve": 0.8},
+          "filter": {"type": "highpass", "cutoff": 7500, "end": 7500, "resonance": 0.8}
+        }
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "acoustic shaker",
+      "length": 0.18,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "noise",
+          "amp": {"attack": 15, "decay": 60, "release": 40, "curve": 0.6},
+          "filter": {"type": "bandpass", "cutoff": 6000, "end": 7000, "resonance": 0.9}
+        }
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "acoustic ride",
+      "length": 2.0,
+      "notes": "",
+      "layers": [
+        {"engine": "metal", "params": {"tune": 1.05}, "amp": {"decay": 900, "release": 40, "curve": 0.6}},
+        {
+          "engine": "noise",
+          "level": 0.35,
+          "amp": {"decay": 720.0, "release": 40, "curve": 0.6},
+          "filter": {"type": "highpass", "cutoff": 5000, "end": 5000}
+        }
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "acoustic crash",
+      "length": 2.0,
+      "notes": "",
+      "layers": [
+        {"engine": "metal", "params": {"tune": 1.05}, "amp": {"decay": 1600, "release": 40, "curve": 0.6}},
+        {
+          "engine": "noise",
+          "level": 0.35,
+          "amp": {"decay": 1280.0, "release": 40, "curve": 0.6},
+          "filter": {"type": "highpass", "cutoff": 5000, "end": 5000}
+        }
+      ],
+      "instrument": {"root": "none"}
+    }
+  ],
+  "industrial": [
+    {
+      "name": "industrial kick",
+      "notes": "",
+      "layers": [
+        {
+          "engine": "analog",
+          "pitch": 50,
+          "params": {"wave": "sine"},
+          "amp": {"release": 40},
+          "pitch_env": {"amount": 30, "time": 45}
+        },
+        {
+          "engine": "noise",
+          "level": 0.25,
+          "amp": {"decay": 6, "release": 40, "curve": 0.9},
+          "filter": {"type": "highpass", "cutoff": 3000, "end": 3000}
+        }
+      ],
+      "effects": [
+        {"type": "drive", "amount": 0.5},
+        {"type": "drive", "mode": "fold", "amount": 0.45},
+        {"type": "reverb", "size": 0.6, "decay": 0.9, "mix": 0.2}
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "industrial kick b",
+      "notes": "",
+      "layers": [
+        {
+          "engine": "analog",
+          "pitch": 56,
+          "params": {"wave": "sine"},
+          "amp": {"decay": 220, "release": 40},
+          "pitch_env": {"amount": 14}
+        },
+        {
+          "engine": "noise",
+          "level": 0.2,
+          "amp": {"decay": 6, "release": 40, "curve": 0.9},
+          "filter": {"type": "highpass", "cutoff": 3000, "end": 3000}
+        }
+      ],
+      "effects": [
+        {"type": "drive", "amount": 0.2},
+        {"type": "drive", "mode": "fold", "amount": 0.45},
+        {"type": "reverb", "size": 0.6, "decay": 0.9, "mix": 0.2}
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "industrial clap",
+      "length": 0.45,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "noise",
+          "params": {"bursts": 4, "spacing": 10},
+          "amp": {"decay": 160, "release": 40, "curve": 0.7},
+          "filter": {"type": "bandpass", "cutoff": 1300, "end": 1100, "resonance": 1.4}
+        }
+      ],
+      "effects": [
+        {"type": "reverb", "size": 0.2, "decay": 0.35, "mix": 0.18},
+        {"type": "drive", "mode": "fold", "amount": 0.45},
+        {"type": "reverb", "size": 0.6, "decay": 0.9, "mix": 0.2}
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "industrial snare",
+      "length": 0.4,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "analog",
+          "level": 0.55,
+          "pitch": 185,
+          "params": {"wave": "triangle"},
+          "amp": {"decay": 110, "release": 40, "curve": 0.6},
+          "pitch_env": {"amount": 7, "time": 30}
+        },
+        {
+          "engine": "noise",
+          "amp": {"decay": 180, "release": 40, "curve": 0.7},
+          "filter": {"type": "bandpass", "cutoff": 2000, "end": 1600.0, "resonance": 0.8}
+        }
+      ],
+      "effects": [
+        {"type": "transient", "attack": 0.4},
+        {"type": "drive", "mode": "fold", "amount": 0.45},
+        {"type": "reverb", "size": 0.6, "decay": 0.9, "mix": 0.2}
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "industrial snare b",
+      "length": 0.4,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "analog",
+          "level": 0.55,
+          "pitch": 210,
+          "params": {"wave": "triangle"},
+          "amp": {"decay": 110, "release": 40, "curve": 0.6},
+          "pitch_env": {"amount": 7, "time": 30}
+        },
+        {
+          "engine": "noise",
+          "level": 0.7,
+          "amp": {"decay": 120, "release": 40, "curve": 0.7},
+          "filter": {"type": "bandpass", "cutoff": 2800, "end": 2240.0, "resonance": 0.8}
+        }
+      ],
+      "effects": [
+        {"type": "transient", "attack": 0.4},
+        {"type": "drive", "mode": "fold", "amount": 0.45},
+        {"type": "reverb", "size": 0.6, "decay": 0.9, "mix": 0.2}
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "industrial rim",
+      "length": 0.12,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "modal",
+          "pitch": 1700,
+          "params": {"material": "wood", "decay": 60, "hardness": 0.9},
+          "amp": {"decay": 40, "release": 40, "curve": 0.6}
+        },
+        {
+          "engine": "noise",
+          "level": 0.3,
+          "amp": {"decay": 8, "release": 40, "curve": 0.6},
+          "filter": {"type": "bandpass", "cutoff": 3500, "end": 3500}
+        }
+      ],
+      "effects": [
+        {"type": "drive", "mode": "fold", "amount": 0.45},
+        {"type": "reverb", "size": 0.6, "decay": 0.9, "mix": 0.2}
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "industrial perc",
+      "length": 0.45,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "modal",
+          "pitch": 240,
+          "params": {"material": "membrane", "decay": 260, "hardness": 0.7},
+          "amp": {"decay": 280, "release": 40, "curve": 0.6},
+          "pitch_env": {"amount": 3, "time": 25}
+        }
+      ],
+      "effects": [
+        {"type": "drive", "mode": "fold", "amount": 0.45},
+        {"type": "reverb", "size": 0.6, "decay": 0.9, "mix": 0.2}
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "industrial hat",
+      "length": 0.12,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "noise",
+          "level": 0.6,
+          "amp": {"decay": 40, "release": 40, "curve": 0.8},
+          "filter": {"type": "highpass", "cutoff": 7500, "end": 7500, "resonance": 0.8}
+        },
+        {"engine": "metal", "level": 0.7, "amp": {"decay": 40, "release": 40, "curve": 0.8}}
+      ],
+      "effects": [
+        {"type": "drive", "mode": "fold", "amount": 0.45},
+        {"type": "reverb", "size": 0.6, "decay": 0.9, "mix": 0.2}
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "industrial open hat",
+      "length": 0.8400000000000001,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "noise",
+          "level": 0.6,
+          "amp": {"decay": 280, "release": 40, "curve": 0.8},
+          "filter": {"type": "highpass", "cutoff": 7500, "end": 7500, "resonance": 0.8}
+        },
+        {"engine": "metal", "level": 0.7, "amp": {"decay": 280, "release": 40, "curve": 0.8}}
+      ],
+      "effects": [
+        {"type": "drive", "mode": "fold", "amount": 0.45},
+        {"type": "reverb", "size": 0.6, "decay": 0.9, "mix": 0.2}
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "industrial shaker",
+      "length": 0.18,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "noise",
+          "amp": {"attack": 15, "decay": 60, "release": 40, "curve": 0.6},
+          "filter": {"type": "bandpass", "cutoff": 6000, "end": 7000, "resonance": 0.9}
+        }
+      ],
+      "effects": [
+        {"type": "drive", "mode": "fold", "amount": 0.45},
+        {"type": "reverb", "size": 0.6, "decay": 0.9, "mix": 0.2}
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "industrial ride",
+      "length": 2.0,
+      "notes": "",
+      "layers": [
+        {"engine": "metal", "params": {"tune": 1.05}, "amp": {"decay": 900, "release": 40, "curve": 0.6}},
+        {
+          "engine": "noise",
+          "level": 0.35,
+          "amp": {"decay": 720.0, "release": 40, "curve": 0.6},
+          "filter": {"type": "highpass", "cutoff": 5000, "end": 5000}
+        }
+      ],
+      "effects": [
+        {"type": "drive", "mode": "fold", "amount": 0.45},
+        {"type": "reverb", "size": 0.6, "decay": 0.9, "mix": 0.2}
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "industrial crash",
+      "length": 2.0,
+      "notes": "",
+      "layers": [
+        {"engine": "metal", "params": {"tune": 1.05}, "amp": {"decay": 1600, "release": 40, "curve": 0.6}},
+        {
+          "engine": "noise",
+          "level": 0.35,
+          "amp": {"decay": 1280.0, "release": 40, "curve": 0.6},
+          "filter": {"type": "highpass", "cutoff": 5000, "end": 5000}
+        }
+      ],
+      "effects": [
+        {"type": "drive", "mode": "fold", "amount": 0.45},
+        {"type": "reverb", "size": 0.6, "decay": 0.9, "mix": 0.2}
+      ],
+      "instrument": {"root": "none"}
+    }
+  ],
+  "glitch": [
+    {
+      "name": "glitch kick",
+      "notes": "",
+      "layers": [
+        {
+          "engine": "analog",
+          "pitch": 50,
+          "params": {"wave": "sine"},
+          "amp": {"release": 40},
+          "pitch_env": {"amount": 30, "time": 45}
+        },
+        {
+          "engine": "noise",
+          "level": 0.25,
+          "amp": {"decay": 6, "release": 40, "curve": 0.9},
+          "filter": {"type": "highpass", "cutoff": 3000, "end": 3000}
+        }
+      ],
+      "effects": [{"type": "drive", "amount": 0.5}, {"type": "lofi", "bits": 6, "rate": 9000, "mix": 0.6}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "glitch kick b",
+      "notes": "",
+      "layers": [
+        {
+          "engine": "analog",
+          "pitch": 56,
+          "params": {"wave": "sine"},
+          "amp": {"decay": 220, "release": 40},
+          "pitch_env": {"amount": 14}
+        },
+        {
+          "engine": "noise",
+          "level": 0.2,
+          "amp": {"decay": 6, "release": 40, "curve": 0.9},
+          "filter": {"type": "highpass", "cutoff": 3000, "end": 3000}
+        }
+      ],
+      "effects": [{"type": "drive", "amount": 0.2}, {"type": "lofi", "bits": 6, "rate": 9000, "mix": 0.6}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "glitch clap",
+      "length": 0.45,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "noise",
+          "params": {"bursts": 4, "spacing": 10},
+          "amp": {"decay": 160, "release": 40, "curve": 0.7},
+          "filter": {"type": "bandpass", "cutoff": 1300, "end": 1100, "resonance": 1.4}
+        }
+      ],
+      "effects": [
+        {"type": "reverb", "size": 0.2, "decay": 0.35, "mix": 0.18},
+        {"type": "lofi", "bits": 6, "rate": 9000, "mix": 0.6}
+      ],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "glitch snare",
+      "length": 0.4,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "analog",
+          "level": 0.55,
+          "pitch": 185,
+          "params": {"wave": "triangle"},
+          "amp": {"decay": 110, "release": 40, "curve": 0.6},
+          "pitch_env": {"amount": 7, "time": 30}
+        },
+        {
+          "engine": "noise",
+          "amp": {"decay": 180, "release": 40, "curve": 0.7},
+          "filter": {"type": "bandpass", "cutoff": 2000, "end": 1600.0, "resonance": 0.8}
+        }
+      ],
+      "effects": [{"type": "transient", "attack": 0.4}, {"type": "lofi", "bits": 6, "rate": 9000, "mix": 0.6}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "glitch snare b",
+      "length": 0.4,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "analog",
+          "level": 0.55,
+          "pitch": 210,
+          "params": {"wave": "triangle"},
+          "amp": {"decay": 110, "release": 40, "curve": 0.6},
+          "pitch_env": {"amount": 7, "time": 30}
+        },
+        {
+          "engine": "noise",
+          "level": 0.7,
+          "amp": {"decay": 120, "release": 40, "curve": 0.7},
+          "filter": {"type": "bandpass", "cutoff": 2800, "end": 2240.0, "resonance": 0.8}
+        }
+      ],
+      "effects": [{"type": "transient", "attack": 0.4}, {"type": "lofi", "bits": 6, "rate": 9000, "mix": 0.6}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "glitch rim",
+      "length": 0.12,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "modal",
+          "pitch": 1700,
+          "params": {"material": "wood", "decay": 60, "hardness": 0.9},
+          "amp": {"decay": 40, "release": 40, "curve": 0.6}
+        },
+        {
+          "engine": "noise",
+          "level": 0.3,
+          "amp": {"decay": 8, "release": 40, "curve": 0.6},
+          "filter": {"type": "bandpass", "cutoff": 3500, "end": 3500}
+        }
+      ],
+      "effects": [{"type": "lofi", "bits": 6, "rate": 9000, "mix": 0.6}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "glitch perc",
+      "length": 0.45,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "modal",
+          "pitch": 240,
+          "params": {"material": "membrane", "decay": 260, "hardness": 0.7},
+          "amp": {"decay": 280, "release": 40, "curve": 0.6},
+          "pitch_env": {"amount": 3, "time": 25}
+        }
+      ],
+      "effects": [{"type": "lofi", "bits": 6, "rate": 9000, "mix": 0.6}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "glitch hat",
+      "length": 0.12,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "noise",
+          "level": 0.6,
+          "amp": {"decay": 40, "release": 40, "curve": 0.8},
+          "filter": {"type": "highpass", "cutoff": 7500, "end": 7500, "resonance": 0.8}
+        },
+        {"engine": "metal", "level": 0.7, "amp": {"decay": 40, "release": 40, "curve": 0.8}}
+      ],
+      "effects": [{"type": "lofi", "bits": 6, "rate": 9000, "mix": 0.6}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "glitch open hat",
+      "length": 0.8400000000000001,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "noise",
+          "level": 0.6,
+          "amp": {"decay": 280, "release": 40, "curve": 0.8},
+          "filter": {"type": "highpass", "cutoff": 7500, "end": 7500, "resonance": 0.8}
+        },
+        {"engine": "metal", "level": 0.7, "amp": {"decay": 280, "release": 40, "curve": 0.8}}
+      ],
+      "effects": [{"type": "lofi", "bits": 6, "rate": 9000, "mix": 0.6}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "glitch shaker",
+      "length": 0.18,
+      "notes": "",
+      "layers": [
+        {
+          "engine": "noise",
+          "amp": {"attack": 15, "decay": 60, "release": 40, "curve": 0.6},
+          "filter": {"type": "bandpass", "cutoff": 6000, "end": 7000, "resonance": 0.9}
+        }
+      ],
+      "effects": [{"type": "lofi", "bits": 6, "rate": 9000, "mix": 0.6}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "glitch ride",
+      "length": 2.0,
+      "notes": "",
+      "layers": [
+        {"engine": "metal", "params": {"tune": 1.05}, "amp": {"decay": 900, "release": 40, "curve": 0.6}},
+        {
+          "engine": "noise",
+          "level": 0.35,
+          "amp": {"decay": 720.0, "release": 40, "curve": 0.6},
+          "filter": {"type": "highpass", "cutoff": 5000, "end": 5000}
+        }
+      ],
+      "effects": [{"type": "lofi", "bits": 6, "rate": 9000, "mix": 0.6}],
+      "instrument": {"root": "none"}
+    },
+    {
+      "name": "glitch crash",
+      "length": 2.0,
+      "notes": "",
+      "layers": [
+        {"engine": "metal", "params": {"tune": 1.05}, "amp": {"decay": 1600, "release": 40, "curve": 0.6}},
+        {
+          "engine": "noise",
+          "level": 0.35,
+          "amp": {"decay": 1280.0, "release": 40, "curve": 0.6},
+          "filter": {"type": "highpass", "cutoff": 5000, "end": 5000}
+        }
+      ],
+      "effects": [{"type": "lofi", "bits": 6, "rate": 9000, "mix": 0.6}],
+      "instrument": {"root": "none"}
+    }
+  ]
+}

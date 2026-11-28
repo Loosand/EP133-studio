@@ -1,8 +1,12 @@
 use crate::events::Events;
+use crate::factory::FactoryIndex;
 use crate::midi::{self, Midi, Note};
+use crate::packs::Packs;
+use crate::pads::Pads;
 use crate::player::Player;
 use crate::samples::Samples;
 use crate::sources::Sources;
+use crate::uploads::Uploads;
 use koii_notation::{
     build_score, layer, midi_file, note_name, note_pad, parse_target, render_pattern, Section,
 };
@@ -24,6 +28,10 @@ pub struct Studio {
     samples: Samples,
     designs: DesignStore,
     sources: Sources,
+    factory: FactoryIndex,
+    pads: Pads,
+    packs: Packs,
+    uploads: Uploads,
 }
 
 impl Studio {
@@ -34,6 +42,21 @@ impl Studio {
         let samples = Samples::new(library.home().to_owned(), events.clone());
         let designs = DesignStore::new(library.home());
         let sources = Sources::new(library.home());
+        let factory = FactoryIndex::new(library.home());
+        let pads = Pads::new(library.home().to_owned(), events.clone(), samples.clone());
+        let uploads = Uploads::new(
+            library.home(),
+            events.clone(),
+            sources.clone(),
+            samples.clone(),
+        );
+        let packs = Packs::new(
+            library.home(),
+            events.clone(),
+            samples.clone(),
+            pads.clone(),
+            uploads.clone(),
+        );
         Arc::new(Mutex::new(Self {
             library,
             events,
@@ -42,6 +65,10 @@ impl Studio {
             samples,
             designs,
             sources,
+            factory,
+            pads,
+            packs,
+            uploads,
         }))
     }
 
@@ -83,6 +110,69 @@ impl Studio {
 
     pub fn channel(&self) -> u8 {
         self.midi.channel()
+    }
+
+    pub fn events(&self) -> Events {
+        self.events.clone()
+    }
+
+    pub fn factory(&self) -> FactoryIndex {
+        self.factory.clone()
+    }
+
+    pub fn pads(&self) -> Pads {
+        self.pads.clone()
+    }
+
+    pub fn packs(&self) -> Packs {
+        self.packs.clone()
+    }
+
+    pub fn uploads(&self) -> Uploads {
+        self.uploads.clone()
+    }
+
+    pub fn bounce_plan(&self, what: &str) -> Result<Value, LibraryError> {
+        let (sections, label, _) = self.sections(what, None)?;
+        let bpm = sections
+            .first()
+            .map(|section| section.bpm())
+            .ok_or_else(|| LibraryError::Input(format!("'{label}' has nothing to record")))?;
+        if sections.iter().any(|section| section.bpm() != bpm) {
+            return Err(LibraryError::Input(format!(
+                "'{label}' changes tempo, so it can't be one tempo-synced loop"
+            )));
+        }
+        let bars = sections
+            .iter()
+            .map(|section| section.length_beats().as_f64())
+            .sum::<f64>()
+            / 4.0;
+        let mut plan = Sources::bounce_plan(bars, f64::from(bpm))?;
+        plan["what"] = json!(what);
+        Ok(plan)
+    }
+
+    pub fn resolve_design(
+        &self,
+        input: Option<Value>,
+        preset: Option<&str>,
+    ) -> Result<Value, LibraryError> {
+        if let Some(preset) = preset.filter(|name| !name.is_empty()) {
+            return koii_studio::design::preset(preset);
+        }
+        match input {
+            Some(Value::String(name)) => self.designs.get(&name),
+            Some(input) if !input.is_null() => Ok(input),
+            _ => Err(LibraryError::Input(
+                "give a design (JSON), the name of a saved design, or preset=...".to_owned(),
+            )),
+        }
+    }
+
+    pub fn show_design(&self, design: Value) {
+        self.events
+            .publish("design", json!({"design": design, "source": "claude"}));
     }
 
     pub fn sources(&self) -> Sources {

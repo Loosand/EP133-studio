@@ -78,7 +78,15 @@ pub(super) fn resample(
                 let last = (tap_at_zero / up + 1).min(channel.len());
                 let mut sum = 0.0;
                 for j in first..last {
-                    sum += channel[j] * filter[tap_at_zero - j * up];
+                    let sample = channel[j];
+                    let tap = filter[tap_at_zero - j * up];
+                    // SciPy's AArch64 polyphase loop contracts these operations. The
+                    // resulting PCM also determines the source's content-addressed ID.
+                    if cfg!(target_arch = "aarch64") {
+                        sum = sample.mul_add(tap, sum);
+                    } else {
+                        sum += sample * tap;
+                    }
                 }
                 output.push(sum);
             }

@@ -28,6 +28,12 @@
 
 macOS 8 核主机在高负载时通过虚拟 CoreMIDI 端口对照了 Python 和 Rust release。两端各跑 5 次，每次 32 个音符，间隔 50 ms。Rust 有 4 次最大漂移不超过 3.81 ms，第 5 次为 67.85 ms。两端最大漂移均超过 10 ms。Rust 发送端 SSE 在慢次也记录到 67.78 ms。该项验收仍失败，MIDI 文件的绝对 tick 对照继续通过。 [时序用例](../tests/test_studio.py#L116)
 
+在没有并行构建的同机复测中，虚拟 CoreMIDI 上的 Rust release 连续 5 次均低于 10 ms，最慢一次为 6.71 ms。Python 有 3 次低于 10 ms，最慢一次为 18.82 ms。Rust 的 P95、P99 抖动中位数分别为 4.13、4.38 ms，Python 五次的最大值分别为 15.31、16.77 ms。该组测量仍使用虚拟接收端，真机 USB 时序验收待完成。
+
+同一次 macOS arm64 测试以独立 Web 服务的 `/api/state` 首次响应衡量冷启动，5 次中位数为 Python 783 ms、Rust release 35 ms。在请求中关闭备份相似度，渲染和分析内置电钢琴预设，预热 1 次后各跑 11 次。HTTP 响应耗时中位数为 94.5 和 28.6 ms，P95 为 103.7 和 37.2 ms。预览后的常驻内存分别为 118.8 和 37.4 MiB。带 React 工作台和旧版页面的 release 文件约 11.3 MiB。
+
+启用 Web 的 MCP stdio 分别冷启动 5 次，从创建进程计到返回完整工具目录。所测中位数为 Python 1,404 ms、Rust release 12 ms。仅执行初始化和读取工具目录时，进程峰值 RSS 中位数分别为 133.7 和 10.7 MiB。
+
 Python 与 Rust 共用 `/tmp/ep-device.lock`。在 macOS 上，Python 持锁时，另一个 Rust 服务进程的样本读取约 15 秒后超时并返回占用者。Python 释放锁后，Rust 完成同一读取。 [Python 实现](../koii_studio/files.py) · [Rust 标准库文档](https://doc.rust-lang.org/std/fs/struct.File.html#method.try_lock)
 
 ## 执行顺序
@@ -47,13 +53,19 @@ Python 与 Rust 共用 `/tmp/ep-device.lock`。在 macOS 上，Python 持锁时�
 
 [koii-device](../crates/koii-device/src/lib.rs)已实现 EP-133 样本和项目的只读 SysEx 传输、样本试听、PCM/WAV 转换，以及带取消和 CRC 复用的增量备份。Rust 候选服务暴露样本列表、试听、WAV 下载和备份入口。同一台 EP-133 的 388 条样本目录项与 Python 一致，槽位 207 下载的 4,032 字节 WAV 逐字节一致。测试还使用假设备覆盖分页、校验失败、备份完成和取消。
 
+2026 年 11 月 28 日在这台 EP-133 上复测只读备份。已有备份的 372 个文件全部通过 CRC 检查。Rust release 在隔离目录用约 125 秒完成增量备份，写出 388 个样本和 9 个项目。跟基准 CRC 相同的 363 个样本和 6 个项目文件逐字节一致。真机设备状态在这组检查中只读。
+
 [Rust 音色设计入口](../crates/koii-studio/src/design.rs)提供参数范围、默认值、33 个预设和兼容 Python 的校验信息。Web 可以打开、保存、删除设计，MCP 可以查询参数和预设、保存与列出设计。两端共用 `designs.json`，原有的槽位关联和录音索引随设计库读回。跨进程测试由 Python 创建、Rust 保存、Python 读回，并检查 SSE 的设计库变更事件。 [契约测试](../tests/test_backend_contract.py)
 
-Rust 候选服务的 `design_preview` 支持七种程序合成引擎（Analog、FM、Pluck、Modal、Metal、Additive 和 Noise），包括多声部、随机 LFO、噪声、混响和 Lo-fi。Rust 按 Python 序列化设计并生成相同的随机序列，重复渲染返回一致的输出。33 个内置预设、四个基础边界用例和一个带 Unicode 名称的立体声随机设计均按 Python 对照。WAV 的采样率、声道、位深和帧数一致，PCM 最多相差一个最低有效位，可检测音高误差小于 5 音分，峰值误差小于 0.05 dB。频谱、包络、根音和循环点也纳入对照。备份音色相似度仍待接入。带完整设备备份的目录可传 `similar=false` 检查音色预览。 [预览契约测试](../tests/test_backend_contract.py)
+Rust 候选服务的 `design_preview` 支持七种程序合成引擎（Analog、FM、Pluck、Modal、Metal、Additive 和 Noise），包括多声部、随机 LFO、噪声、混响和 Lo-fi。Rust 按 Python 序列化设计并生成相同的随机序列，重复渲染返回一致的输出。33 个内置预设、四个基础边界用例和一个带 Unicode 名称的立体声随机设计均按 Python 对照。WAV 的采样率、声道、位深和帧数一致，PCM 最多相差一个最低有效位，可检测音高误差小于 5 音分，峰值误差小于 0.05 dB。频谱、包络、根音和循环点也纳入对照。 [预览契约测试](../tests/test_backend_contract.py)
 
 `source_get` 和 `source_design` 已读取 Python 的录音索引、WAV 文件及最新完整备份的 `slot:` 音源。采样引擎支持裁剪区间、反向、普通播放和颗粒播放。WAV 读取保留原有声道，按原采样编辑的多相滤波换算到 46,875 Hz。非破坏性预览支持裁剪、去静音、淡入淡出、反向、归一化、增益和转单声道，并返回原接口的分析与起音点。差分用例覆盖旧双声道录音、44.1 kHz 备份及 48 kHz 浮点 WAV。 [采样契约测试](../tests/test_backend_contract.py)
 
-候选服务使用仓库内构建好的 `web/dist` 或旧版静态资源。默认入口仍为 Python。切换前还需完成音源导入、变调与拉伸、编辑存档和切片、设备音色相似度、设备写入（上传、Pad、项目和 Pack）、完整 MCP 目录、真机播放时序和备份验收。
+候选服务现已覆盖 Python 的 56 个 HTTP POST 命令、5 个 API GET 入口、46 个 MCP 工具和 5 个提示词。MCP 契约测试比对完整目录、工具说明、输入和输出 schema、提示词参数，以及代表性调用的文本和结构化响应。音源导入、变调、拉伸、切片、编辑存档和 Bounce 使用同一组 WAV 及 Python 生成的旧数据进行跨后端对照。音色工具对照固定种子的变体、混合、72 个鼓组音色、272 个出厂音色，以及备份相似度排名和缓存复用。 [MCP 契约](../tests/test_backend_contract.py) · [音源工作流](../tests/test_rust_source_workflows.py) · [音色工作流](../tests/test_rust_sound_design_workflows.py)
+
+模拟 EP-133 覆盖上传分页、PCM 读回及 CRC、覆盖保护、失败重试、Pad 修改和撤销、项目切换、Kit 进度与设计关联、Pack 安装与卸载。Pack 写 Pad 时在设备会话内校验当前项目，卸载时保留用户改过的 Pad、样本和库里的作品。真机写入和时序仍须按上面的标准验收。 [设备协议和写入](../crates/koii-device/src/files.rs) · [模拟设备](../crates/koii-studio-server/src/samples/tests.rs) · [Pack 和 Kit 回归](../crates/koii-studio-server/src/packs/tests.rs)
+
+编译 release 前先构建 `web/dist`，同一个 macOS 可执行文件随后可在仓库之外启动 MCP stdio 与独立 Web。旧版静态资源也嵌入了二进制，供 `KOII_STUDIO_LEGACY_UI=1` 使用。默认入口仍为 Python。切换前还需通过真机写入、真机 USB 时序，以及其他分发平台的构建和安装验收。
 
 ```bash
 # Python 的既有回归与公开入口契约
@@ -82,18 +94,20 @@ KOII_WAV_ORACLE="$PWD/target/debug/examples/wav-oracle" \
 cargo build --locked -p koii-studio-server
 KOII_MIGRATION_SERVER="$PWD/target/debug/koii-studio-server" \
   .venv/bin/python -m pytest -q tests/test_backend_contract.py \
-  -k 'not catalog_and_notation'
+  tests/test_rust_source_workflows.py tests/test_rust_sound_design_workflows.py
 
 # 用临时数据目录单独启动候选工作台，Ctrl+C 退出
 KOII_STUDIO_HOME="$(mktemp -d)" target/debug/koii-studio-server --web --port 0 --no-browser --no-connect
 
 # 现有 Web 客户端回归与构建
-pnpm --dir web test:run
+pnpm --dir web test:run --maxWorkers=2
 pnpm --dir web build
+cargo build --release --locked -p koii-studio-server
+KOII_STUDIO_HOME="$(mktemp -d)" target/release/koii-studio-server --web --port 0 --no-browser --no-connect
 ```
 
 候选命令按参数直接启动，支持带引号的路径和参数。它需要支持 `KOII_STUDIO_HOME`、`KOII_STUDIO_WEB` 和 `KOII_STUDIO_WEB_PORT`，由 MCP 进程启动本地 HTTP 服务。用例使用临时目录、动态端口和模拟器。作品库对照仍会短暂启动原 Python，执行 Python 写入、候选读取并继续写入、Python 读回。
 
 纯计算模块可以直接读取 [notation_contract.json](../tests/fixtures/notation_contract.json)。每条 `events` 记录依次是约分后的拍数、事件类型、MIDI 音符、力度、目标通道。拍数用分数字符串表示。显式通道从 1 开始，`null` 代表使用连接的默认通道。错误位置按 Unicode 字符计数并从 1 开始。
 
-兼容性门槛使用完整的 MCP 工具和提示词目录。上面的候选命令暂时排除全目录用例，测试文件保留 Python 的完整目录作为切换门槛。全量命令及事件、DSP 差分、性能对照和真机验收随对应阶段补齐。 [test_backend_contract.py](../tests/test_backend_contract.py)
+MCP 目录的 Python 基准快照在 [mcp-catalog.json](../crates/koii-studio-server/assets/mcp-catalog.json)。更新快照前应先核对 Python 基准，公开契约变更单独评审。生产切换仍以本文列出的全部门槛为准。

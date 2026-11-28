@@ -35,8 +35,12 @@ fn asset(data: &'static Result<Value, serde_json::Error>) -> Result<&'static Val
     })
 }
 
+pub(crate) fn schema_data() -> Result<&'static Value, LibraryError> {
+    asset(&SCHEMA)
+}
+
 pub fn catalogue() -> Result<Value, LibraryError> {
-    let schema = asset(&SCHEMA)?;
+    let schema = schema_data()?;
     Ok(json!({"presets": schema["presets"], "kit_styles": schema["kit_styles"]}))
 }
 
@@ -49,7 +53,7 @@ pub fn preset(name: &str) -> Result<Value, LibraryError> {
     if let Some(design) = presets.get(name) {
         return validate(design);
     }
-    let schema = asset(&SCHEMA)?;
+    let schema = schema_data()?;
     let names = ["drums", "instruments", "fx"]
         .into_iter()
         .flat_map(|group| list(&schema["presets"][group]))
@@ -65,7 +69,7 @@ pub fn preset(name: &str) -> Result<Value, LibraryError> {
 
 /// Fill in v1 design defaults and check the values against the published controls.
 pub fn validate(value: &Value) -> Result<Value, LibraryError> {
-    let schema = asset(&SCHEMA)?;
+    let schema = schema_data()?;
     let raw = value
         .as_object()
         .ok_or_else(|| invalid("a design must be a JSON object"))?;
@@ -389,7 +393,7 @@ fn truthy(value: &Value) -> bool {
     }
 }
 
-fn python_string(value: &Value) -> String {
+pub(crate) fn python_string(value: &Value) -> String {
     value.as_str().map_or_else(|| repr(value), str::to_owned)
 }
 
@@ -415,7 +419,7 @@ fn repr(value: &Value) -> String {
     }
 }
 
-fn quoted(value: &str) -> String {
+pub(crate) fn quoted(value: &str) -> String {
     let quote = if value.contains('\'') && !value.contains('"') {
         '"'
     } else {

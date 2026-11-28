@@ -1,19 +1,24 @@
 use midir::{Ignore, MidiInput, MidiInputConnection, MidiOutput, MidiOutputConnection};
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 use std::fmt;
 use std::fs::{File, OpenOptions, TryLockError};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
+use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
 const MANUFACTURER: [u8; 3] = [0x00, 0x20, 0x76];
 const SOUNDS_NODE: u16 = 1000;
-const PROJECTS_NODE: u16 = 2000;
+pub const PROJECTS_NODE: u16 = 2000;
 const TIMEOUT: Duration = Duration::from_secs(3);
 const DEBUG_GRACE: Duration = Duration::from_millis(2500);
 const PAGE_PAUSE: Duration = Duration::from_millis(6);
+const WRITE_TIMEOUT: Duration = Duration::from_secs(15);
+const PREFLIGHT: Duration = Duration::from_millis(1200);
+const WRITE_SETTLE: Duration = Duration::from_millis(50);
+const SOUND_CREATE_FLAGS: u8 = 5;
 pub const DEVICE_RATE: u32 = 46_875;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
@@ -172,7 +177,8 @@ fn match_response(frame: &[u8], id: u16) -> Result<Option<(u8, Vec<u8>)>, Device
     Ok(Some((data[8], unpack7(&data[9..]))))
 }
 
-trait Wire {
+/// An EP-133 MIDI System Exclusive transport, including the frame delimiters.
+pub trait DeviceWire {
     fn send(&mut self, frame: &[u8]) -> Result<(), DeviceError>;
     fn receive(&mut self, timeout: Duration) -> Result<Option<Vec<u8>>, DeviceError>;
 }
@@ -232,7 +238,7 @@ impl MidiWire {
     }
 }
 
-impl Wire for MidiWire {
+impl DeviceWire for MidiWire {
     fn send(&mut self, frame: &[u8]) -> Result<(), DeviceError> {
         self.output
             .send(frame)
@@ -254,35 +260,63 @@ fn no_port(direction: &str) -> DeviceError {
     ))
 }
 
-struct Session<T> {
+impl DeviceWire for Box<dyn DeviceWire> {
+    fn send(&mut self, frame: &[u8]) -> Result<(), DeviceError> {
+        (**self).send(frame)
+    }
+
+    fn receive(&mut self, timeout: Duration) -> Result<Option<Vec<u8>>, DeviceError> {
+        (**self).receive(timeout)
+    }
+}
+
+/// A file session held under the shared EP-133 lock.
+pub type DeviceSession = Session<Box<dyn DeviceWire>>;
+
+pub struct Session<T> {
     wire: T,
     next: u16,
     pause: Duration,
+    preflight: Duration,
+    settle: Duration,
 }
 
-impl<T: Wire> Session<T> {
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+pub enum UploadProgress {
+    Opened,
+    Writing { done: usize, total: usize },
+}
+
+impl<T: DeviceWire> Session<T> {
     fn request(&mut self, payload: &[u8]) -> Result<Vec<u8>, DeviceError> {
+        self.command(payload, TIMEOUT)
+    }
+
+    fn command(&mut self, payload: &[u8], timeout: Duration) -> Result<Vec<u8>, DeviceError> {
+        let (status, data) = self.request_for(payload, timeout)?;
+        if status == 0 {
+            Ok(data)
+        } else {
+            Err(rejected(status, &data))
+        }
+    }
+
+    fn request_for(
+        &mut self,
+        payload: &[u8],
+        timeout: Duration,
+    ) -> Result<(u8, Vec<u8>), DeviceError> {
         let id = self.next & 0xfff;
         self.next = self.next.wrapping_add(1);
         self.wire.send(&build_request(id, payload))?;
 
-        let deadline = Instant::now() + TIMEOUT;
+        let deadline = Instant::now() + timeout;
         while let Some(left) = deadline.checked_duration_since(Instant::now()) {
             let Some(frame) = self.wire.receive(left)? else {
                 break;
             };
-            if let Some((status, data)) = match_response(&frame, id)? {
-                if status == 0 {
-                    return Ok(data);
-                }
-                let reason = String::from_utf8_lossy(&data);
-                let reason = reason.trim_matches(['\0', ' ']);
-                let reason = if reason.is_empty() {
-                    format!("status {status}")
-                } else {
-                    reason.to_owned()
-                };
-                return Err(error(format!("the EP-133 refused the request: {reason}")));
+            if let Some(matched) = match_response(&frame, id)? {
+                return Ok(matched);
             }
         }
         let grace = Instant::now() + DEBUG_GRACE;
@@ -295,9 +329,13 @@ impl<T: Wire> Session<T> {
         Err(error("the EP-133 didn't answer. Is TE's EP Sample Tool open? If so, close it; otherwise switch the device off and on again"))
     }
 
-    fn init(&mut self) -> Result<(), DeviceError> {
-        self.request(&[0x01, 0x01, 0x00, 0x40, 0x00, 0x00])
-            .map(|_| ())
+    fn init(&mut self) -> Result<usize, DeviceError> {
+        let bytes = self.request(&[0x01, 0x01, 0x00, 0x40, 0x00, 0x00])?;
+        Ok(if bytes.len() >= 5 {
+            size_at(&bytes, 1) as usize
+        } else {
+            512
+        })
     }
 
     fn list(&mut self, node: u16) -> Result<Vec<Node>, DeviceError> {
@@ -333,7 +371,7 @@ impl<T: Wire> Session<T> {
         Err(error("the EP-133 returned too many directory pages"))
     }
 
-    fn metadata(&mut self, node: u16) -> Result<Value, DeviceError> {
+    pub fn metadata(&mut self, node: u16) -> Result<Value, DeviceError> {
         let [n1, n0] = node.to_be_bytes();
         let mut raw = String::new();
         for page in 0..=u16::MAX {
@@ -355,6 +393,181 @@ impl<T: Wire> Session<T> {
         } else {
             serde_json::from_str(&raw).unwrap_or_else(|_| json!({"_raw": raw}))
         })
+    }
+
+    /// A missing node is a clean device rejection, distinct from transport trouble.
+    pub fn try_stat(&mut self, node: u16) -> Result<Option<Node>, DeviceError> {
+        let [hi, lo] = node.to_be_bytes();
+        let (status, reply) = self.request_for(&[0x0b, hi, lo], TIMEOUT)?;
+        if status != 0 {
+            return Ok(None);
+        }
+        parse_stat(node, &reply).map(Some)
+    }
+
+    fn stat(&mut self, node: u16) -> Result<Node, DeviceError> {
+        let [hi, lo] = node.to_be_bytes();
+        parse_stat(node, &self.request(&[0x0b, hi, lo])?)
+    }
+
+    pub fn sound_slots(&mut self) -> Result<Vec<u16>, DeviceError> {
+        Ok(self
+            .list(SOUNDS_NODE)?
+            .into_iter()
+            .map(|node| node.id)
+            .filter(|slot| (1..=999).contains(slot))
+            .collect())
+    }
+
+    pub fn sound(&mut self, slot: u16) -> Result<Option<Sound>, DeviceError> {
+        check_slot(slot)?;
+        let Some(node) = self
+            .list(SOUNDS_NODE)?
+            .into_iter()
+            .find(|node| node.id == slot)
+        else {
+            return Ok(None);
+        };
+        Ok(Some(Sound::from_node(node, self.metadata(slot)?)))
+    }
+
+    pub fn preflight(&mut self) -> Result<(), DeviceError> {
+        let deadline = Instant::now() + self.preflight;
+        let mut remaining = self.preflight;
+        while let Some(frame) = self.wire.receive(remaining)? {
+            match_response(&frame, 0)
+                .map_err(|error| DeviceError(format!("{} (before writing)", error.0)))?;
+            let Some(time_left) = deadline.checked_duration_since(Instant::now()) else {
+                break;
+            };
+            remaining = time_left;
+        }
+        Ok(())
+    }
+
+    fn write(
+        &mut self,
+        node: u16,
+        parent: u16,
+        data: &[u8],
+        name: &str,
+        flags: u8,
+        progress: &mut impl FnMut(UploadProgress),
+    ) -> Result<(), DeviceError> {
+        let chunk = put_payload_bytes(self.init()?);
+        let bytes = u32::try_from(data.len()).map_err(|_| error("the sound is too large"))?;
+        if data.len().div_ceil(chunk) > u16::MAX as usize {
+            return Err(error("the file exceeds the EP-133 write page limit"));
+        }
+
+        let mut request = vec![0x02, 0x00, flags];
+        request.extend(node.to_be_bytes());
+        request.extend(parent.to_be_bytes());
+        request.extend(bytes.to_be_bytes());
+        request.extend(name.as_bytes());
+        request.push(0);
+        let opened = self.command(&request, WRITE_TIMEOUT)?;
+        if opened.len() >= 2 && word(&opened) != node {
+            return Err(error(format!(
+                "the device opened node {}, not {node}; stopped",
+                word(&opened)
+            )));
+        }
+        progress(UploadProgress::Opened);
+        let mut page = 0_u16;
+        for (size, payload) in data.chunks(chunk).enumerate() {
+            let [hi, lo] = page.to_be_bytes();
+            let mut write_page = Vec::with_capacity(4 + payload.len());
+            write_page.extend([0x02, 0x01, hi, lo]);
+            write_page.extend_from_slice(payload);
+            self.command(&write_page, WRITE_TIMEOUT)?;
+            progress(UploadProgress::Writing {
+                done: size * chunk + payload.len(),
+                total: data.len(),
+            });
+            page += 1;
+            thread::sleep(self.pause);
+        }
+        let [hi, lo] = page.to_be_bytes();
+        self.command(&[0x02, 0x01, hi, lo], WRITE_TIMEOUT)?;
+        thread::sleep(self.settle);
+        self.init()?;
+        Ok(())
+    }
+
+    pub fn set_metadata(
+        &mut self,
+        node: u16,
+        values: &Map<String, Value>,
+    ) -> Result<(), DeviceError> {
+        validate_metadata(values)?;
+        let [hi, lo] = node.to_be_bytes();
+        let mut body = vec![0x07, 0x01, hi, lo];
+        body.extend(serde_json::to_vec(values).map_err(|source| error(source.to_string()))?);
+        body.push(0);
+        self.request(&body).map(|_| ())
+    }
+
+    pub fn upload_sound(
+        &mut self,
+        slot: u16,
+        pcm: &[u8],
+        name: &str,
+        channels: u16,
+        settings: &Map<String, Value>,
+        mut progress: impl FnMut(UploadProgress),
+    ) -> Result<Sound, DeviceError> {
+        validate_upload(slot, pcm, channels, settings)?;
+        let name = clean_sample_name(name);
+        self.preflight()?;
+        self.write(
+            slot,
+            SOUNDS_NODE,
+            pcm,
+            &format!("{slot:03}.pcm"),
+            SOUND_CREATE_FLAGS,
+            &mut progress,
+        )?;
+        let mut stored_settings = settings.clone();
+        stored_settings.insert("samplerate".to_owned(), json!(DEVICE_RATE));
+        stored_settings.insert("channels".to_owned(), json!(channels));
+        stored_settings.insert("format".to_owned(), json!("s16"));
+        stored_settings.insert("name".to_owned(), json!(name));
+        self.set_metadata(slot, &stored_settings)?;
+        let metadata = self.metadata(slot)?;
+        let mut info = self.stat(slot)?;
+        info.name = name;
+        let sound = Sound::from_node(info, metadata);
+        let crc_matches = sound.crc() == Some(crc32fast::hash(pcm));
+        if sound.bytes as usize != pcm.len() || !crc_matches {
+            return Err(error(format!(
+                "slot {slot} didn't store the sound intact (size {} of {}, checksum {})",
+                sound.bytes,
+                pcm.len(),
+                if crc_matches { "matches" } else { "differs" }
+            )));
+        }
+        Ok(sound)
+    }
+
+    pub fn delete_sound(&mut self, slot: u16) -> Result<(), DeviceError> {
+        check_slot(slot)?;
+        self.preflight()?;
+        let [hi, lo] = slot.to_be_bytes();
+        self.command(&[0x06, hi, lo], Duration::from_secs(10))?;
+        if self.list(SOUNDS_NODE)?.iter().any(|node| node.id == slot) {
+            return Err(error(format!(
+                "slot {slot} is still listed after deleting it"
+            )));
+        }
+        Ok(())
+    }
+
+    /// Wait for the physical device to apply metadata. Emulated devices apply it immediately.
+    pub fn wait_applied(&self) {
+        if self.settle != Duration::ZERO {
+            thread::sleep(Duration::from_millis(300));
+        }
     }
 
     fn read(&mut self, node: u16) -> Result<(Vec<u8>, Node), DeviceError> {
@@ -398,6 +611,84 @@ impl<T: Wire> Session<T> {
         } else {
             Err(error(format!("node {node} exceeded the EP-133 page limit")))
         }
+    }
+}
+
+fn rejected(status: u8, data: &[u8]) -> DeviceError {
+    let reason = String::from_utf8_lossy(data);
+    let reason = reason.trim_matches(['\0', ' ']);
+    if reason.is_empty() {
+        error(format!("the EP-133 refused the request: status {status}"))
+    } else {
+        error(format!("the EP-133 refused the request: {reason}"))
+    }
+}
+
+fn parse_stat(node: u16, reply: &[u8]) -> Result<Node, DeviceError> {
+    if reply.len() < 9 || word(reply) != node {
+        return Err(error(format!("unexpected answer about node {node}")));
+    }
+    Ok(Node {
+        id: node,
+        flags: reply[4],
+        bytes: size_at(reply, 5),
+        name: text(&reply[9..]),
+    })
+}
+
+fn put_payload_bytes(chunk: usize) -> usize {
+    let budget = chunk.saturating_sub(6);
+    if budget <= 11 {
+        433
+    } else {
+        let available = budget - 12;
+        (available - available / 8).max(1)
+    }
+}
+
+fn validate_metadata(values: &Map<String, Value>) -> Result<(), DeviceError> {
+    for key in ["sound.playmode", "time.mode"] {
+        if values.get(key).is_some_and(|value| !value.is_string()) {
+            return Err(error(format!("{key} must be written as a string")));
+        }
+    }
+    if values.contains_key("sound.playmode") && !values.contains_key("envelope.release") {
+        return Err(error(
+            "sound.playmode must be written together with envelope.release",
+        ));
+    }
+    Ok(())
+}
+
+pub fn validate_upload(
+    slot: u16,
+    pcm: &[u8],
+    channels: u16,
+    settings: &Map<String, Value>,
+) -> Result<(), DeviceError> {
+    check_slot(slot)?;
+    if !matches!(channels, 1 | 2) || !pcm.len().is_multiple_of(usize::from(channels) * 2) {
+        return Err(error("audio must be whole 16-bit frames, mono or stereo"));
+    }
+    validate_metadata(settings)
+}
+
+pub fn clean_sample_name(name: &str) -> String {
+    let cleaned: String = name
+        .chars()
+        .map(|character| {
+            if character == ' ' || character.is_ascii_graphic() {
+                character
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let cleaned = cleaned.trim();
+    if cleaned.is_empty() {
+        "koii sound".to_owned()
+    } else {
+        cleaned.chars().take(16).collect()
     }
 }
 
@@ -456,9 +747,13 @@ fn device_lock(path: &Path, operation: &str) -> Result<File, DeviceError> {
     Ok(file)
 }
 
+type Connector = dyn Fn() -> Result<Box<dyn DeviceWire>, DeviceError> + Send + Sync;
+
 #[derive(Clone)]
 pub struct DeviceFiles {
     lock_path: PathBuf,
+    connector: Arc<Connector>,
+    physical: bool,
 }
 
 impl Default for DeviceFiles {
@@ -470,24 +765,63 @@ impl Default for DeviceFiles {
         };
         Self {
             lock_path: root.join("ep-device.lock"),
+            connector: Arc::new(|| Ok(Box::new(MidiWire::open()?))),
+            physical: true,
         }
     }
 }
 
 impl DeviceFiles {
+    /// Create a client for an alternative transport. It must apply writes immediately.
+    pub fn with_connector(
+        lock_path: PathBuf,
+        connector: impl Fn() -> Result<Box<dyn DeviceWire>, DeviceError> + Send + Sync + 'static,
+    ) -> Self {
+        Self {
+            lock_path,
+            connector: Arc::new(connector),
+            physical: false,
+        }
+    }
+
+    /// Give the EP-133 time to finish a project change before starting playback.
+    pub fn wait_project(&self) {
+        if self.physical {
+            thread::sleep(Duration::from_secs(6));
+        }
+    }
+
+    pub fn with_session<T, E>(
+        &self,
+        owner: &str,
+        adapt: impl Fn(DeviceError) -> E,
+        action: impl FnOnce(&mut DeviceSession) -> Result<T, E>,
+    ) -> Result<T, E> {
+        let _guard = device_lock(&self.lock_path, owner).map_err(&adapt)?;
+        let duration = |physical| {
+            if self.physical {
+                physical
+            } else {
+                Duration::ZERO
+            }
+        };
+        let mut session = Session {
+            wire: (self.connector)().map_err(&adapt)?,
+            next: 0x300,
+            pause: duration(PAGE_PAUSE),
+            preflight: duration(PREFLIGHT),
+            settle: duration(WRITE_SETTLE),
+        };
+        session.init().map_err(adapt)?;
+        action(&mut session)
+    }
+
     fn session<T>(
         &self,
         owner: &str,
-        action: impl FnOnce(&mut Session<MidiWire>) -> Result<T, DeviceError>,
+        action: impl FnOnce(&mut DeviceSession) -> Result<T, DeviceError>,
     ) -> Result<T, DeviceError> {
-        let _guard = device_lock(&self.lock_path, owner)?;
-        let mut session = Session {
-            wire: MidiWire::open()?,
-            next: 0x300,
-            pause: PAGE_PAUSE,
-        };
-        session.init()?;
-        action(&mut session)
+        self.with_session(owner, std::convert::identity, action)
     }
 
     pub fn list_sounds(&self, metadata: bool) -> Result<Vec<Sound>, DeviceError> {
@@ -556,7 +890,7 @@ mod tests {
         next: Option<Vec<u8>>,
     }
 
-    impl Wire for FakeWire {
+    impl DeviceWire for FakeWire {
         fn send(&mut self, frame: &[u8]) -> Result<(), DeviceError> {
             let (request, data) = self.responses.pop_front().expect("unexpected request");
             let id = u16::from(frame[6] & 0x1f) << 7 | u16::from(frame[7]);
@@ -595,6 +929,8 @@ mod tests {
             },
             next: 0x300,
             pause: Duration::ZERO,
+            preflight: Duration::ZERO,
+            settle: Duration::ZERO,
         }
     }
 
@@ -642,5 +978,79 @@ mod tests {
             .unwrap_err()
             .0
             .contains("ended after 0 of the 3 bytes"));
+    }
+
+    #[test]
+    fn upload_sends_all_pages_and_refuses_mismatched_readback() {
+        let pcm = vec![0x89; 434];
+        let init = [1, 1, 0, 0x40, 0, 0];
+        let budget = [0, 0, 0, 2, 0];
+        let mut first_page = vec![2, 1, 0, 0];
+        first_page.extend(&pcm[..433]);
+        let settings = b"\x07\x01\x02\x59{\"channels\":1,\"format\":\"s16\",\"name\":\"Ki_ck\",\"samplerate\":46875}\0";
+        for crc in [crc32fast::hash(&pcm), 0] {
+            let metadata = format!("\0\0{{\"crc\":{crc}}}\0");
+            let mut fake = session(&[
+                (&init, &budget),
+                (b"\x02\0\x05\x02\x59\x03\xe8\0\0\x01\xb2601.pcm\0", &[2, 89]),
+                (&first_page, &[]),
+                (&[2, 1, 0, 1, 0x89], &[]),
+                (&[2, 1, 0, 2], &[]),
+                (&init, &budget),
+                (settings, &[]),
+                (&[7, 2, 2, 89, 0, 0], metadata.as_bytes()),
+                (&[11, 2, 89], b"\x02\x59\x03\xe8\x05\0\0\x01\xb2601.pcm\0"),
+            ]);
+            let mut events = Vec::new();
+            let result = fake.upload_sound(601, &pcm, "Ki🚀ck", 1, &Map::new(), |status| {
+                events.push(status);
+            });
+            assert!(fake.wire.responses.is_empty());
+            assert_eq!(
+                events,
+                [
+                    UploadProgress::Opened,
+                    UploadProgress::Writing {
+                        done: 433,
+                        total: 434
+                    },
+                    UploadProgress::Writing {
+                        done: 434,
+                        total: 434
+                    },
+                ]
+            );
+            if crc == 0 {
+                assert!(result.unwrap_err().0.contains("checksum differs"));
+            } else {
+                assert_eq!(result.unwrap().name, "Ki_ck");
+            }
+        }
+    }
+
+    #[test]
+    fn delete_requires_the_slot_to_disappear_from_the_device_directory() {
+        let mut fake = session(&[
+            (&[6, 2, 89], &[]),
+            (&[4, 0, 0, 3, 232], b"\0\0\x02\x59\x05\0\0\0\x02Kick\0"),
+            (&[4, 0, 1, 3, 232], &[0, 1]),
+        ]);
+        assert!(fake
+            .delete_sound(601)
+            .unwrap_err()
+            .0
+            .contains("still listed"));
+        assert!(fake.wire.responses.is_empty());
+    }
+
+    #[test]
+    fn file_writes_stop_if_the_device_reports_an_error_before_writing() {
+        let mut fake = session(&[]);
+        fake.wire.next = Some(vec![0xf0, 0, 0x20, 0x76, 0x33, 0x33, b'!', 0xf7]);
+        assert!(fake
+            .upload_sound(601, &[0, 0], "Kick", 1, &Map::new(), |_| {})
+            .unwrap_err()
+            .0
+            .contains("before writing"));
     }
 }

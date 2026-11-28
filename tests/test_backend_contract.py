@@ -34,6 +34,9 @@ TOOL_NAMES = set("""
     upload_design upload_sample vary_sound
 """.split())
 PROMPT_NAMES = {"design_a_sound", "device_guide", "make_a_beat", "notation_guide", "sound_design_guide"}
+MCP_CATALOG = (
+    Path(__file__).resolve().parents[1] / "crates" / "koii-studio-server" / "assets" / "mcp-catalog.json"
+)
 
 PATTERN = "@bpm 120\n@swing 60\n@map bass = ch2\nkick: X..o\nbass: .x-.\nbass notes: C1+Eb1"
 INVALID_PATTERN = "kick: x.v.\nhat: x0.."
@@ -106,22 +109,26 @@ def test_mcp_catalog_and_notation(tmp_path):
         async with backend(tmp_path) as (mcp, http):
             tools = await catalog(mcp.list_tools, "tools")
             assert set(tools) == TOOL_NAMES
-            assert set(await catalog(mcp.list_prompts, "prompts")) == PROMPT_NAMES
-            check = tools["check_pattern"].inputSchema
-            assert check["required"] == ["text"] and set(check["properties"]) == {"text"}
-            assert check["properties"]["text"]["type"] == "string"
-            play = tools["play"].inputSchema
-            assert play["required"] == ["what"]
-            assert set(play["properties"]) == {"what", "repeat", "loop", "bpm"}
-            assert play["properties"]["repeat"]["default"] == 1
-            assert play["properties"]["loop"]["default"] is False
+            prompts = await catalog(mcp.list_prompts, "prompts")
+            assert set(prompts) == PROMPT_NAMES
+            frozen = json.loads(MCP_CATALOG.read_text())
+            for field, entries in (("tools", tools), ("prompts", prompts)):
+                assert {
+                    name: item.model_dump(mode="json", by_alias=True, exclude_none=True)
+                    for name, item in entries.items()
+                } == {item["name"]: item for item in frozen[field]}
             assert await tool_text(mcp, "open_visualiser", {"open_browser": False}) == f"visualiser at {http.base_url}"
             prompt = await mcp.get_prompt("make_a_beat", {"style": "swing", "bpm": "96"})
             assert "a swing beat at around 96 BPM" in prompt.messages[0].content.text
-            assert await tool_text(mcp, "check_pattern", {"text": PATTERN}) == (
+            design_prompt = await mcp.get_prompt("design_a_sound", {"idea": "a dusted kick"})
+            assert "with design_sound, and tell me" in design_prompt.messages[0].content.text
+            checked = await mcp.call_tool("check_pattern", {"text": PATTERN})
+            assert not checked.isError and len(checked.content) == 1
+            assert checked.content[0].text == (
                 "OK\n4 steps of 1/16 (1 beats) · 120 BPM · swing 60%\n"
                 "  kick  A. (36)    X..o\n  bass  ch2        .x-.   C1+Eb1"
             )
+            assert checked.structuredContent == {"result": checked.content[0].text}
             result = await mcp.call_tool("check_pattern", {"text": INVALID_PATTERN})
             assert result.isError and NOTATION_ERROR in result.content[0].text
             missing = await mcp.call_tool("check_pattern", {})

@@ -21,6 +21,20 @@ impl DesignStore {
     }
 
     pub fn save(&self, design: &Value, name: Option<&str>) -> Result<String, LibraryError> {
+        self.save_with_slot(design, name, None)
+    }
+
+    /// Save a rendered design and give it exclusive ownership of the saved slot reference.
+    pub fn save_uploaded(&self, design: &Value, slot: u16) -> Result<String, LibraryError> {
+        self.save_with_slot(design, None, Some(slot))
+    }
+
+    fn save_with_slot(
+        &self,
+        design: &Value,
+        name: Option<&str>,
+        slot: Option<u16>,
+    ) -> Result<String, LibraryError> {
         let mut checked = design::validate(design)?;
         let input = name
             .filter(|name| !name.is_empty())
@@ -32,11 +46,19 @@ impl DesignStore {
             ".designs.lock",
             json_file::read_or_default,
             |entries: &mut Entries| {
-                let slots = entries
+                if let Some(slot) = slot {
+                    remove_slot(entries, slot);
+                }
+                let mut slots = entries
                     .get(&key)
-                    .and_then(|entry| entry.get("slots"))
+                    .and_then(|entry| entry["slots"].as_array())
                     .cloned()
-                    .unwrap_or_else(|| json!([]));
+                    .unwrap_or_default();
+                if let Some(slot) = slot {
+                    slots.push(json!(slot));
+                    slots.sort_by_key(|value| value.as_u64());
+                    slots.dedup();
+                }
                 let saved = Local::now().format("%Y-%m-%dT%H:%M:%S").to_string();
                 entries.insert(
                     key.clone(),
@@ -73,6 +95,31 @@ impl DesignStore {
         Ok(())
     }
 
+    pub fn slots_of(&self, name: &str) -> Result<Vec<u16>, LibraryError> {
+        let entries: Entries = json_file::read_or_default(&self.path)?;
+        let key = design_key(name)?;
+        Ok(entries
+            .get(&key)
+            .and_then(|entry| entry["slots"].as_array())
+            .into_iter()
+            .flatten()
+            .filter_map(|value| value.as_u64().and_then(|slot| u16::try_from(slot).ok()))
+            .collect())
+    }
+
+    pub fn unlink_slot(&self, slot: u16) -> Result<(), LibraryError> {
+        json_file::update(
+            &self.path,
+            ".designs.lock",
+            json_file::read_or_default,
+            |entries: &mut Entries| {
+                remove_slot(entries, slot);
+                Ok(())
+            },
+        )?;
+        Ok(())
+    }
+
     pub fn for_slot(&self, slot: u16) -> Result<Option<Value>, LibraryError> {
         let entries: Entries = json_file::read_or_default(&self.path)?;
         let slot = json!(slot);
@@ -103,6 +150,14 @@ impl DesignStore {
 
         let sources = self.sources.listing()?;
         Ok(json!({"designs": designs, "sources": sources}))
+    }
+}
+
+fn remove_slot(entries: &mut Entries, slot: u16) {
+    for entry in entries.values_mut() {
+        if let Some(slots) = entry["slots"].as_array_mut() {
+            slots.retain(|value| value != &json!(slot));
+        }
     }
 }
 

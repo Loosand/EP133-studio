@@ -1,5 +1,8 @@
+use crate::events::Events;
+use crate::factory::FactoryIndex;
 use crate::sources::Sources;
 use crate::studio::{SharedStudio, Studio};
+use crate::uploads::UploadInput;
 use axum::{
     body::{self, Body, Bytes},
     extract::{Request, State},
@@ -9,11 +12,11 @@ use axum::{
 };
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use koii_device::{pcm_to_wav, DEVICE_RATE};
-use koii_studio::{design, synth, LibraryError};
+use koii_studio::{design, kit, synth, variation, LibraryError};
 use serde_json::{json, Map, Value};
 use std::convert::Infallible;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::{
@@ -23,7 +26,7 @@ use tokio::{
 
 const MAX_BODY_BYTES: usize = 24_000_000;
 const PORT_ATTEMPTS: u16 = 10;
-static PREVIEW_WORKERS: Semaphore = Semaphore::const_new(2);
+pub(crate) static PREVIEW_WORKERS: Semaphore = Semaphore::const_new(2);
 
 #[derive(Clone)]
 pub struct Web {
@@ -148,22 +151,7 @@ async fn post(studio: &SharedStudio, request: Request) -> Response {
         let payload = format!(r#"{{"ok":true,"result":{}}}"#, design::SCHEMA_JSON.trim());
         return bytes_response(payload.into_bytes(), "application/json");
     }
-    if let Command::Sound(command) = command {
-        return match sound_command(studio, command, body).await {
-            Ok(result) => success(result),
-            Err(error) => library_error(error, true),
-        };
-    }
-    let (mut studio, result) = if let Command::Device(operation) = command {
-        let samples = studio.lock().await.samples();
-        let result = operation.run(samples, &body).await;
-        (studio.lock().await, result)
-    } else {
-        let mut studio = studio.lock().await;
-        let result = command.run(&mut studio, &body);
-        (studio, result)
-    };
-    if !matches!(
+    let activity = if !matches!(
         command,
         Command::Check
             | Command::Arrangement
@@ -172,21 +160,59 @@ async fn post(studio: &SharedStudio, request: Request) -> Response {
             | Command::DesignGet
             | Command::DesignLibrary
             | Command::DesignForSlot
+            | Command::BouncePlan
+            | Command::Sound(
+                SoundCommand::Preview
+                    | SoundCommand::Source
+                    | SoundCommand::SourceDesign
+                    | SoundCommand::Vary
+                    | SoundCommand::Morph
+                    | SoundCommand::Kit
+            )
             | Command::Device(
-                DeviceCommand::Listing | DeviceCommand::SuggestSlot | DeviceCommand::BackupStatus
+                DeviceCommand::Listing
+                    | DeviceCommand::SuggestSlot
+                    | DeviceCommand::BackupStatus
+                    | DeviceCommand::KitStatus
+                    | DeviceCommand::Pads
+                    | DeviceCommand::Project
+                    | DeviceCommand::Packs
             )
     ) {
-        let scalar = body
-            .into_iter()
-            .filter(|(key, value)| {
-                key != "pcm" && key != "wav" && !value.is_array() && !value.is_object()
-            })
-            .collect();
+        Some(Value::Object(
+            body.iter()
+                .filter(|(key, value)| {
+                    *key != "pcm" && *key != "wav" && !value.is_array() && !value.is_object()
+                })
+                .map(|(key, value)| (key.clone(), value.clone()))
+                .collect(),
+        ))
+    } else {
+        None
+    };
+    let (mut studio, result) = match command {
+        Command::Sound(operation) => {
+            let result = sound_command(studio, operation, body).await;
+            (studio.lock().await, result)
+        }
+        Command::Device(operation) => {
+            let result = operation.run(studio, &body).await;
+            (studio.lock().await, result)
+        }
+        _ => {
+            let mut studio = studio.lock().await;
+            let result = command.run(&mut studio, &body);
+            (studio, result)
+        }
+    };
+    if let Some(arguments) = activity {
         studio.activity(
             "browser",
             &name,
-            Value::Object(scalar),
-            result.as_ref().map(Value::as_str),
+            arguments,
+            result
+                .as_ref()
+                .map(|value| value.as_str().or_else(|| value["message"].as_str())),
         );
     }
     match result {
@@ -215,6 +241,7 @@ enum Command {
     DesignGet,
     DesignDelete,
     DesignLibrary,
+    BouncePlan,
     DesignForSlot,
     Delete,
     SetAlias,
@@ -250,6 +277,33 @@ impl Command {
             "design_delete" => Self::DesignDelete,
             "design_library" => Self::DesignLibrary,
             "design_for_slot" => Self::DesignForSlot,
+            "upload_sample" => Self::Device(DeviceCommand::UploadSample),
+            "delete_upload" => Self::Device(DeviceCommand::DeleteUpload),
+            "pads" => Self::Device(DeviceCommand::Pads),
+            "pad_set" => Self::Device(DeviceCommand::SetPad),
+            "pad_undo" => Self::Device(DeviceCommand::UndoPad),
+            "project" => Self::Device(DeviceCommand::Project),
+            "project_open" => Self::Device(DeviceCommand::OpenProject),
+            "packs" => Self::Device(DeviceCommand::Packs),
+            "pack_install" => Self::Device(DeviceCommand::InstallPack),
+            "pack_remove" => Self::Device(DeviceCommand::RemovePack),
+            "design_vary" => Self::Sound(SoundCommand::Vary),
+            "design_morph" => Self::Sound(SoundCommand::Morph),
+            "kit" => Self::Sound(SoundCommand::Kit),
+            "kit_upload" => Self::Device(DeviceCommand::UploadKit),
+            "kit_status" => Self::Device(DeviceCommand::KitStatus),
+            "design_upload" => Self::Device(DeviceCommand::UploadDesign),
+            "sound_settings" => Self::Device(DeviceCommand::SoundSettings),
+            "source_add" => Self::Sound(SoundCommand::AddSource),
+            "source_save_edit" => Self::Sound(SoundCommand::SaveEdit),
+            "source_chop" => Self::Sound(SoundCommand::Chop),
+            "source_rename" => Self::Sound(SoundCommand::RenameSource),
+            "source_delete" => Self::Sound(SoundCommand::DeleteSource),
+            "source_upload" => Self::Device(DeviceCommand::UploadSource),
+            "slices_upload" => Self::Device(DeviceCommand::UploadSlices),
+            "bounce_plan" => Self::BouncePlan,
+            "bounce_save" => Self::Sound(SoundCommand::SaveBounce),
+            "bounce_upload" => Self::Device(DeviceCommand::UploadBounce),
             "delete" => Self::Delete,
             "set_alias" => Self::SetAlias,
             "remove_alias" => Self::RemoveAlias,
@@ -310,6 +364,7 @@ impl Command {
                 Value::Null
             }
             Self::DesignLibrary => studio.designs().listing()?,
+            Self::BouncePlan => studio.bounce_plan(required("what")?)?,
             Self::DesignForSlot => {
                 required_present(body, "slot")?;
                 json!(studio.designs().for_slot(integer(
@@ -334,14 +389,52 @@ enum DeviceCommand {
     Backup,
     BackupStatus,
     CancelBackup,
+    UploadSample,
+    DeleteUpload,
+    Pads,
+    SetPad,
+    UndoPad,
+    Project,
+    OpenProject,
+    Packs,
+    InstallPack,
+    RemovePack,
+    UploadDesign,
+    SoundSettings,
+    UploadKit,
+    KitStatus,
+    UploadSource,
+    UploadSlices,
+    UploadBounce,
 }
 
 impl DeviceCommand {
     async fn run(
         self,
-        samples: crate::samples::Samples,
+        studio: &SharedStudio,
         body: &Map<String, Value>,
     ) -> Result<Value, LibraryError> {
+        let (samples, pads, packs, uploads) = {
+            let studio = studio.lock().await;
+            (
+                studio.samples(),
+                studio.pads(),
+                studio.packs(),
+                studio.uploads(),
+            )
+        };
+        let slot = || {
+            required_present(body, "slot")?;
+            integer(body, "slot", 0, "sample slots are 1–999")
+        };
+        let project = || {
+            required_present(body, "project")?;
+            integer(body, "project", 0, "projects are 1–9")
+        };
+        let optional = |key: &str| body.get(key).and_then(Value::as_str).map(str::to_owned);
+        let named = |key: &str| required_text(body, key).map(str::to_owned);
+        let optional_slot = || read_slot(body, "slot");
+        let first_slot = || read_slot(body, "first_slot");
         match self {
             Self::Listing => {
                 samples
@@ -352,14 +445,85 @@ impl DeviceCommand {
             Self::Backup => Ok(json!(samples.start_backup()?)),
             Self::BackupStatus => Ok(samples.backup_status()),
             Self::CancelBackup => Ok(json!(samples.cancel_backup())),
-            Self::PlaySample => {
-                if matches!(body.get("slot"), None | Some(Value::Null))
-                    || body["slot"].as_str() == Some("")
-                {
-                    return Err(LibraryError::Input("'slot' is required".to_owned()));
-                }
-                let slot = integer(body, "slot", 0, "sample slots are 1–999")?;
-                Ok(json!(samples.audition(slot).await?))
+            Self::PlaySample => Ok(json!(samples.audition(slot()?).await?)),
+            Self::UploadSample => {
+                samples
+                    .upload(
+                        slot()?,
+                        decode_audio(body, "pcm")?,
+                        default_text(body, "name", "koii sound").to_owned(),
+                        integer(body, "channels", 1, "channels must be 1 or 2")?,
+                        body.get("settings")
+                            .filter(|value| !value.is_null())
+                            .cloned(),
+                    )
+                    .await
+            }
+            Self::DeleteUpload => Ok(json!(uploads.delete(slot()?).await?)),
+            Self::Pads => pads.get(optional("group"), optional("pad")).await,
+            Self::SetPad => {
+                pads.set(named("pad")?, required_present(body, "settings")?.clone())
+                    .await
+            }
+            Self::UndoPad => pads.undo().await,
+            Self::Project => Ok(json!({"project": pads.active_project().await?})),
+            Self::OpenProject => pads.open_project(project()?).await,
+            Self::Packs => Ok(json!({"packs": packs.listing().await?, "status": packs.status()})),
+            Self::InstallPack => {
+                packs
+                    .start_install(required_text(body, "name")?, project()?, studio.clone())
+                    .await
+            }
+            Self::RemovePack => packs.start_remove(required_text(body, "name")?).await,
+            Self::UploadDesign => {
+                uploads
+                    .send(
+                        UploadInput::Design(required_present(body, "design")?.clone()),
+                        optional_slot()?,
+                        None,
+                    )
+                    .await
+            }
+            Self::SoundSettings => {
+                samples
+                    .change_instrument(slot()?, required_present(body, "instrument")?.clone())
+                    .await
+            }
+            Self::UploadKit => {
+                uploads
+                    .start_kit(
+                        default_text(body, "style", "custom"),
+                        first_slot()?,
+                        body.get("designs")
+                            .and_then(Value::as_array)
+                            .map(Vec::as_slice),
+                    )
+                    .await
+            }
+            Self::KitStatus => Ok(uploads.status()),
+            Self::UploadSource => {
+                uploads
+                    .send(
+                        UploadInput::Source {
+                            id: named("id")?,
+                            playmode: default_text(body, "playmode", "oneshot").to_owned(),
+                            root: body.get("root").cloned().unwrap_or_else(|| json!("auto")),
+                            loop_mode: default_text(body, "loop", "off").to_owned(),
+                        },
+                        optional_slot()?,
+                        None,
+                    )
+                    .await
+            }
+            Self::UploadSlices => {
+                required_present(body, "ids")?;
+                let ids = parse_strings(body, "ids")?;
+                uploads.start_slices(&ids, first_slot()?).await
+            }
+            Self::UploadBounce => {
+                uploads
+                    .send(UploadInput::Bounce(named("id")?), optional_slot()?, None)
+                    .await
             }
         }
     }
@@ -370,6 +534,15 @@ enum SoundCommand {
     Preview,
     Source,
     SourceDesign,
+    AddSource,
+    SaveEdit,
+    RenameSource,
+    DeleteSource,
+    Chop,
+    SaveBounce,
+    Vary,
+    Morph,
+    Kit,
 }
 
 async fn sound_command(
@@ -377,60 +550,223 @@ async fn sound_command(
     command: SoundCommand,
     body: Map<String, Value>,
 ) -> Result<Value, LibraryError> {
-    let sources = studio.lock().await.sources();
+    let (sources, factory, events) = {
+        let studio = studio.lock().await;
+        (studio.sources(), studio.factory(), studio.events())
+    };
     let worker = PREVIEW_WORKERS
         .acquire()
         .await
         .map_err(|error| LibraryError::Internal(error.to_string()))?;
     tokio::task::spawn_blocking(move || {
         let _worker = worker;
-        command.run(sources, &body)
+        let result = command.run(&sources, &factory, &body)?;
+        if matches!(
+            command,
+            SoundCommand::AddSource
+                | SoundCommand::SaveEdit
+                | SoundCommand::Chop
+                | SoundCommand::SaveBounce
+        ) {
+            designs_changed(&events);
+        }
+        Ok(result)
     })
     .await
     .map_err(|error| LibraryError::Internal(format!("sound task failed: {error}")))?
 }
 
 impl SoundCommand {
-    fn run(self, sources: Sources, body: &Map<String, Value>) -> Result<Value, LibraryError> {
-        if matches!(self, Self::Preview) {
-            let design = required_present(body, "design")?;
-            if body.get("similar").is_none_or(truthy) && sources.has_backup() {
-                return Err(LibraryError::Input(
-                    "factory sound similarity is not available in Rust preview yet; pass similar=false to render the preview".to_owned()
-                ));
+    fn run(
+        self,
+        sources: &Sources,
+        factory: &FactoryIndex,
+        body: &Map<String, Value>,
+    ) -> Result<Value, LibraryError> {
+        match self {
+            Self::Preview => {
+                let design = required_present(body, "design")?;
+                let rendered = synth::preview(design, |id| sources.load(id))?;
+                let similar = if body.get("similar").is_none_or(truthy) {
+                    factory.nearest(&rendered.pcm, rendered.channels, 3)
+                } else {
+                    Vec::new()
+                };
+                return Ok(json!({
+                    "design": rendered.design, "wav": encoded_wav(&rendered.pcm, rendered.channels)?,
+                    "analysis": rendered.analysis, "device": rendered.device, "similar": similar,
+                    "fingerprints": factory.status(),
+                }));
             }
-            let rendered = synth::preview(design, |id| sources.load(id))?;
-            return Ok(json!({
-                "design": rendered.design, "wav": encoded_wav(&rendered.pcm, rendered.channels)?,
-                "analysis": rendered.analysis, "device": rendered.device, "similar": [],
-                "fingerprints": {"ready": false, "building": false, "sounds": 0, "backup": null},
-            }));
+            Self::Vary => {
+                return Ok(json!(variation::vary(
+                    required_present(body, "design")?,
+                    numeric(body, "amount", Some(0.3))?,
+                    &parse_strings(body, "locks")?,
+                    numeric(body, "count", Some(1.0))? as i64,
+                    body.get("seed")
+                        .filter(|v| !v.is_null())
+                        .map(|v| v
+                            .as_i64()
+                            .map_or_else(|| numeric_value(v, "seed").map(|v| v as i64), Ok))
+                        .transpose()?,
+                )?))
+            }
+            Self::Morph => {
+                return variation::morph(
+                    required_present(body, "a")?,
+                    required_present(body, "b")?,
+                    numeric(body, "t", None)?,
+                )
+            }
+            Self::Kit => return Ok(json!(kit::kit(required_text(body, "style")?)?)),
+            Self::AddSource => {
+                return sources.add_wav(
+                    &decode_audio(body, "wav")?,
+                    default_text(body, "name", "recording"),
+                    default_text(body, "origin", "file"),
+                )
+            }
+            Self::SaveBounce => {
+                return sources.save_bounce(
+                    &decode_audio(body, "wav")?,
+                    default_text(body, "name", "bounce"),
+                    numeric(body, "bars", None)?,
+                    numeric(body, "bpm", None)?,
+                    numeric(body, "latency", Some(0.0))?,
+                )
+            }
+            _ => (),
         }
-        let id = required_present(body, "id")?
-            .as_str()
-            .ok_or_else(|| LibraryError::Input("'id' must be text".to_owned()))?;
-        if matches!(self, Self::SourceDesign) {
-            let name = body
-                .get("name")
-                .and_then(Value::as_str)
-                .filter(|name| !name.is_empty())
-                .unwrap_or("resampled");
-            return sources.design(id, name);
+        let id = required_text(body, "id")?;
+        match self {
+            Self::SourceDesign => sources.design(id, default_text(body, "name", "resampled")),
+            Self::Source => {
+                let audio = sources.load(id)?;
+                let edited = synth::preview_source(&audio, edits(body)?)?;
+                Ok(json!({
+                    "info": sources.info(id)?, "wav": encoded_wav(&edited.pcm, edited.channels)?,
+                    "analysis": edited.analysis, "onsets": edited.onsets, "fits_device": edited.fits_device,
+                }))
+            }
+            Self::SaveEdit => {
+                sources.save_edit(id, edits(body)?, body.get("name").and_then(Value::as_str))
+            }
+            Self::RenameSource => sources.rename(id, required_text(body, "name")?),
+            Self::DeleteSource => {
+                sources.delete(id)?;
+                Ok(Value::Null)
+            }
+            Self::Chop => {
+                let starts = body
+                    .get("starts")
+                    .filter(|value| !value.is_null())
+                    .map(|value| {
+                        let starts = value.as_array().ok_or_else(|| {
+                            LibraryError::Input("starts must be a list".to_owned())
+                        })?;
+                        starts
+                            .iter()
+                            .map(|value| numeric_value(value, "start"))
+                            .collect::<Result<Vec<_>, _>>()
+                    })
+                    .transpose()?;
+                let slices = body
+                    .get("slices")
+                    .filter(|value| !value.is_null())
+                    .map(|value| numeric_value(value, "slices").map(|n| n as i64))
+                    .transpose()?;
+                Ok(json!(sources.chop(
+                    id,
+                    edits(body)?,
+                    starts.as_deref(),
+                    slices,
+                    numeric(body, "sensitivity", Some(0.5))?
+                )?))
+            }
+            _ => unreachable!("sound commands without a source ID are handled above"),
         }
-        let steps = match body.get("edits").filter(|items| truthy(items)) {
-            None => &[][..],
-            Some(steps) => steps
-                .as_array()
-                .map(Vec::as_slice)
-                .ok_or_else(|| LibraryError::Input("edits must be a list".to_owned()))?,
-        };
-        let audio = sources.load(id)?;
-        let edited = synth::preview_source(&audio, steps)?;
-        Ok(json!({
-            "info": sources.info(id)?, "wav": encoded_wav(&edited.pcm, edited.channels)?,
-            "analysis": edited.analysis, "onsets": edited.onsets, "fits_device": edited.fits_device,
-        }))
     }
+}
+
+pub(crate) fn designs_changed(events: &Events) {
+    events.publish("designs", json!({"stage": "changed"}));
+}
+
+fn edits(body: &Map<String, Value>) -> Result<&[Value], LibraryError> {
+    match body.get("edits").filter(|items| truthy(items)) {
+        None => Ok(&[]),
+        Some(steps) => steps
+            .as_array()
+            .map(Vec::as_slice)
+            .ok_or_else(|| LibraryError::Input("edits must be a list".to_owned())),
+    }
+}
+
+fn parse_strings(body: &Map<String, Value>, key: &str) -> Result<Vec<String>, LibraryError> {
+    let Some(value) = body.get(key).filter(|value| truthy(value)) else {
+        return Ok(Vec::new());
+    };
+    let list = value
+        .as_array()
+        .ok_or_else(|| LibraryError::Input(format!("{key} must be a list")))?;
+    list.iter()
+        .map(|value| {
+            value
+                .as_str()
+                .map(str::to_owned)
+                .ok_or_else(|| LibraryError::Input(format!("{key} must contain text")))
+        })
+        .collect()
+}
+
+fn decode_audio(body: &Map<String, Value>, key: &str) -> Result<Vec<u8>, LibraryError> {
+    STANDARD
+        .decode(required_text(body, key)?)
+        .map_err(|error| LibraryError::Input(format!("'{key}' must be base64-encoded ({error})")))
+}
+
+fn required_text<'a>(body: &'a Map<String, Value>, key: &str) -> Result<&'a str, LibraryError> {
+    required_present(body, key)?
+        .as_str()
+        .ok_or_else(|| LibraryError::Input(format!("'{key}' must be text")))
+}
+
+fn default_text<'a>(body: &'a Map<String, Value>, key: &str, default: &'a str) -> &'a str {
+    body.get(key)
+        .and_then(Value::as_str)
+        .filter(|value| !value.is_empty())
+        .unwrap_or(default)
+}
+
+fn numeric(
+    body: &Map<String, Value>,
+    key: &str,
+    default: Option<f64>,
+) -> Result<f64, LibraryError> {
+    match body.get(key) {
+        Some(value) => numeric_value(value, key),
+        None => default.ok_or_else(|| LibraryError::Input(format!("'{key}' is required"))),
+    }
+}
+
+fn numeric_value(value: &Value, key: &str) -> Result<f64, LibraryError> {
+    value
+        .as_f64()
+        .or_else(|| value.as_str().and_then(|value| value.trim().parse().ok()))
+        .or_else(|| value.as_bool().map(|value| f64::from(u8::from(value))))
+        .filter(|value| value.is_finite())
+        .ok_or_else(|| LibraryError::Input(format!("'{key}' must be a number")))
+}
+
+fn read_slot(body: &Map<String, Value>, key: &str) -> Result<Option<u16>, LibraryError> {
+    if body
+        .get(key)
+        .is_none_or(|value| value.is_null() || *value == "")
+    {
+        return Ok(None);
+    }
+    integer(body, key, 0, "sample slots are 1–999").map(Some)
 }
 
 fn encoded_wav(pcm: &[u8], channels: u16) -> Result<String, LibraryError> {
@@ -575,48 +911,72 @@ async fn event_stream(studio: &SharedStudio) -> Response {
     )
 }
 
+include!(concat!(env!("OUT_DIR"), "/workbench.rs"));
+
 async fn static_file(path: &str) -> Response {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let built = root.join("web/dist");
     let legacy = crate::setting("LEGACY_UI").is_some_and(|value| {
         matches!(
             value.to_ascii_lowercase().as_str(),
             "1" | "on" | "true" | "yes"
         )
     }) || crate::setting("NEW_UI").is_some_and(|value| crate::is_off(&value));
-    let root = if legacy || !built.is_dir() {
-        root.join("koii_studio/static")
-    } else {
-        built
-    };
     let name = if path == "/" {
         "index.html"
     } else {
         path.trim_start_matches('/')
     };
-    if let Ok(root) = tokio::fs::canonicalize(root).await {
-        if let Ok(file) = tokio::fs::canonicalize(root.join(name)).await {
-            if file.starts_with(&root) && file.is_file() {
-                if let Ok(bytes) = tokio::fs::read(&file).await {
-                    let content_type = match file.extension().and_then(|ext| ext.to_str()) {
-                        Some("html") => "text/html; charset=utf-8",
-                        Some("js" | "mjs") => "text/javascript; charset=utf-8",
-                        Some("css") => "text/css; charset=utf-8",
-                        Some("svg") => "image/svg+xml",
-                        Some("png") => "image/png",
-                        Some("webp") => "image/webp",
-                        Some("woff2") => "font/woff2",
-                        Some("json" | "map") => "application/json; charset=utf-8",
-                        Some("ico") => "image/x-icon",
-                        Some("wasm") => "application/wasm",
-                        _ => "application/octet-stream",
-                    };
-                    return bytes_response(bytes, content_type);
+
+    if cfg!(debug_assertions) {
+        let checkout = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let built = checkout.join("web/dist");
+        let root = if legacy || !built.is_dir() {
+            checkout.join("koii_studio/static")
+        } else {
+            built
+        };
+        if let Ok(root) = tokio::fs::canonicalize(root).await {
+            if let Ok(file) = tokio::fs::canonicalize(root.join(name)).await {
+                if file.starts_with(&root) && file.is_file() {
+                    if let Ok(bytes) = tokio::fs::read(&file).await {
+                        return bytes_response(bytes, content_type(&file));
+                    }
                 }
             }
         }
     }
+
+    let assets = if legacy || BUILT_ASSETS.is_empty() {
+        LEGACY_ASSETS
+    } else {
+        BUILT_ASSETS
+    };
+    if let Ok(index) = assets.binary_search_by_key(&name, |&(name, _)| name) {
+        let body = Body::from(Bytes::from_static(assets[index].1));
+        return no_store(
+            (
+                [(header::CONTENT_TYPE, content_type(Path::new(name)))],
+                body,
+            )
+                .into_response(),
+        );
+    }
     error_response(StatusCode::NOT_FOUND, "not found")
+}
+
+fn content_type(path: &Path) -> &'static str {
+    match path.extension().and_then(|ext| ext.to_str()) {
+        Some("html") => "text/html; charset=utf-8",
+        Some("js" | "mjs") => "text/javascript; charset=utf-8",
+        Some("css") => "text/css; charset=utf-8",
+        Some("svg") => "image/svg+xml",
+        Some("png") => "image/png",
+        Some("webp") => "image/webp",
+        Some("woff2") => "font/woff2",
+        Some("json" | "map") => "application/json; charset=utf-8",
+        Some("ico") => "image/x-icon",
+        Some("wasm") => "application/wasm",
+        _ => "application/octet-stream",
+    }
 }
 
 fn bytes_response(body: Vec<u8>, mime: &'static str) -> Response {

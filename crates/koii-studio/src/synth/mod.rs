@@ -12,7 +12,7 @@ mod resample;
 use crate::{design, LibraryError};
 use random::Random;
 use serde_json::{json, Value};
-use std::sync::Arc;
+use std::{borrow::Cow, sync::Arc};
 
 const RATE: f64 = 46_875.0;
 const PCM_PEAK: f32 = 32767.0;
@@ -26,6 +26,119 @@ pub fn resample_source(
     sample_rate: u32,
 ) -> Result<Vec<Vec<f32>>, LibraryError> {
     resample::to_device(audio, sample_rate)
+}
+
+/// Compute the descriptors used to compare a preview with the factory library.
+pub fn fingerprints(audio: &[Vec<f32>]) -> [f64; 13] {
+    analysis::fingerprints(audio)
+}
+
+/// Downmix decoded input to one channel without changing its sample rate.
+pub fn downmix(audio: &[Vec<f32>]) -> Vec<f32> {
+    analysis::mono(audio)
+}
+
+/// Apply an edit chain without modifying the original source.
+pub fn edited_source<'a>(
+    source: &'a SourceAudio,
+    steps: &[Value],
+) -> Result<Cow<'a, [Vec<f32>]>, LibraryError> {
+    edits::apply(source, steps)
+}
+
+/// Prepare the fade and audio estimates for recordings made against playback.
+pub fn bounce_plan(bars: f64, bpm: f64) -> Result<Value, LibraryError> {
+    if !bars.is_finite() || !bpm.is_finite() || bars <= 0.0 || bpm <= 0.0 {
+        return Err(design::invalid("bounce bars and BPM must be positive"));
+    }
+    let seconds = bars * 4.0 * 60.0 / bpm;
+    let record_seconds = seconds + 1.0;
+    if record_seconds > edits::MAX_SECONDS {
+        return Err(design::invalid(format!(
+            "{bars} bars at {bpm} BPM is {seconds:.0}s; bounce at most a minute"
+        )));
+    }
+    Ok(json!({
+        "seconds": round(seconds, 10_000.0), "record_seconds": round(record_seconds, 1000.0),
+        "bars": bars, "bpm": bpm, "fits_device": seconds <= 20.0,
+    }))
+}
+
+/// Fold the tempo and bar count into the range accepted by the device.
+pub fn device_bounce_tempo(mut bpm: f64, mut bars: f64) -> Result<(f64, f64), LibraryError> {
+    if !bpm.is_finite() || bpm <= 0.0 {
+        return Err(design::invalid("bounce BPM must be positive"));
+    }
+    while bpm < 60.0 {
+        bpm *= 2.0;
+        bars *= 2.0;
+    }
+    while bpm > 180.0 {
+        bpm /= 2.0;
+        bars /= 2.0;
+    }
+    if !(0.25..=4.0).contains(&bars) {
+        return Err(design::invalid(format!(
+            "the device tempo-syncs loops of 0.25–4 bars; this is {bars} bars at {bpm} BPM, so trim it or upload it without tempo sync"
+        )));
+    }
+    Ok((round(bpm, 1000.0), round(bars, 10_000.0)))
+}
+
+/// Align a bounce to the first hit near the measured playback start.
+pub fn trim_bounce(
+    audio: &[Vec<f32>],
+    bars: f64,
+    bpm: f64,
+    latency: f64,
+) -> Result<Vec<Vec<f32>>, LibraryError> {
+    let plan = bounce_plan(bars, bpm)?;
+    let seconds = number(&plan, "seconds");
+    let estimate = latency.max(0.0);
+    let len = audio[0].len();
+    let low = ((estimate - 0.02) * RATE) as usize;
+    let high = (((estimate + 0.15) * RATE) as usize).min(len);
+    let start = if high.saturating_sub(low) < 512 {
+        estimate
+    } else {
+        let region: Vec<_> = audio.iter().map(|ch| ch[low..high].to_vec()).collect();
+        let peak = region.iter().flatten().map(|x| x.abs()).fold(0.0, f32::max);
+        if peak < 0.01 {
+            estimate
+        } else {
+            dsp::time(low + analysis::onsets(&region, 0.5)[0])
+        }
+    };
+    if start + seconds > dsp::time(len) {
+        return Err(design::invalid(format!(
+            "the recording is too short for {bars} bars at {bpm} BPM; record a little longer"
+        )));
+    }
+    let mut result = edits::trim(audio, start, Some(start + seconds))?;
+    edits::fade(&mut result, 0.001, 0.003);
+    Ok(result)
+}
+
+/// Split an edited source at explicit points, equal intervals, or detected onsets.
+pub fn chop_source(
+    audio: &[Vec<f32>],
+    starts: Option<&[f64]>,
+    slices: Option<i64>,
+    sensitivity: f64,
+) -> Result<Vec<Vec<Vec<f32>>>, LibraryError> {
+    edits::chop(audio, starts, slices, sensitivity)
+}
+
+/// Encode planar samples to interleaved signed 16-bit PCM.
+pub fn encode_pcm(audio: &[Vec<f32>]) -> Vec<u8> {
+    let frames = audio.first().map_or(0, Vec::len);
+    let mut pcm = Vec::with_capacity(frames * audio.len() * 2);
+    for frame in 0..frames {
+        for channel in audio {
+            pcm.extend_from_slice(&pcm_sample(channel[frame]).to_le_bytes());
+        }
+    }
+    pcm
 }
 
 /// The audio and waveform analysis returned by a source preview.
@@ -44,17 +157,11 @@ pub fn preview_source(
 ) -> Result<SourcePreview, LibraryError> {
     let audio = edits::apply(source, steps)?;
     let frames = audio[0].len();
-    let mut pcm = Vec::with_capacity(frames * audio.len() * 2);
-    for frame in 0..frames {
-        for channel in audio.iter() {
-            pcm.extend_from_slice(&pcm_sample(channel[frame]).to_le_bytes());
-        }
-    }
     Ok(SourcePreview {
-        pcm,
+        pcm: encode_pcm(&audio),
         channels: audio.len() as u16,
         analysis: analysis::report(&audio),
-        onsets: analysis::onsets(&audio)
+        onsets: analysis::onsets(&audio, 0.5)
             .into_iter()
             .map(|frame| round(dsp::time(frame), 10_000.0))
             .collect(),
@@ -71,11 +178,87 @@ pub struct Preview {
     pub device: Value,
 }
 
+/// The PCM and metadata sent to the EP-133 by an upload operation.
+pub struct PreparedUpload {
+    pub design: Value,
+    pub pcm: Vec<u8>,
+    pub channels: u16,
+    pub settings: Value,
+    pub notes: Vec<String>,
+}
+
+/// Render a design to a device upload payload without calculating a preview report.
+pub fn prepare_design(
+    input: &Value,
+    load: impl Fn(&str) -> Result<SourceAudio, LibraryError>,
+) -> Result<PreparedUpload, LibraryError> {
+    let (design, mut audio) = render_audio(input, load)?;
+    Ok(prepare_upload(design, &mut audio))
+}
+
+/// Prepare raw recording channels for upload, preserving the stereo recording.
+pub fn prepare_source_audio(
+    source: &SourceAudio,
+    input: &Value,
+) -> Result<PreparedUpload, LibraryError> {
+    let design = design::validate(input)?;
+    let seconds = dsp::time(source[0].len());
+    if seconds > 20.0 {
+        return Err(design::invalid(format!(
+            "the sound is {seconds:.1}s; shorten it to 20s or less"
+        )));
+    }
+    let mut audio = source.to_vec();
+    edits::normalise(&mut audio, number(&design, "normalise"));
+    Ok(prepare_upload(design, &mut audio))
+}
+
+fn prepare_upload(design: Value, audio: &mut [Vec<f32>]) -> PreparedUpload {
+    let (settings, notes) = prepare(audio, &design["instrument"]);
+    PreparedUpload {
+        design,
+        pcm: encode_pcm(audio),
+        channels: audio.len() as u16,
+        settings,
+        notes,
+    }
+}
+
 /// Render synthesized and sample layers with the same random sequence as Python.
 pub fn preview(
     input: &Value,
     load: impl Fn(&str) -> Result<SourceAudio, LibraryError>,
 ) -> Result<Preview, LibraryError> {
+    let (design, mut audio) = render_audio(input, load)?;
+    let frames = audio[0].len();
+    let prepared = prepare_upload(design, &mut audio);
+    for (index, frame) in prepared
+        .pcm
+        .chunks_exact(usize::from(prepared.channels) * 2)
+        .enumerate()
+    {
+        for (channel, bytes) in audio.iter_mut().zip(frame.chunks_exact(2)) {
+            channel[index] = f32::from(i16::from_le_bytes([bytes[0], bytes[1]])) / PCM_PEAK;
+        }
+    }
+
+    let sound = json!({
+        "settings": prepared.settings, "notes": prepared.notes, "seconds": round(dsp::time(frames), 1000.0),
+        "bytes": prepared.pcm.len(), "upload_seconds": round(prepared.pcm.len() as f64 / 5000.0, 10.0),
+    });
+    Ok(Preview {
+        design: prepared.design,
+        pcm: prepared.pcm,
+        channels: prepared.channels,
+        analysis: analysis::report(&audio),
+        device: sound,
+    })
+}
+
+fn render_audio(
+    input: &Value,
+    load: impl Fn(&str) -> Result<SourceAudio, LibraryError>,
+) -> Result<(Value, Vec<Vec<f32>>), LibraryError> {
     let design = design::validate(input)?;
     let frames = (number(&design, "length") * RATE).round_ties_even() as usize;
     let channels = if design["stereo"] == true { 2 } else { 1 };
@@ -106,7 +289,7 @@ pub fn preview(
     } else {
         1.0
     };
-    let mut audio: Vec<Vec<f32>> = mix
+    let audio: Vec<Vec<f32>> = mix
         .into_iter()
         .map(|channel| {
             channel
@@ -115,28 +298,7 @@ pub fn preview(
                 .collect()
         })
         .collect();
-    let (settings, notes) = prepare(&mut audio, &design["instrument"]);
-
-    // Analyse the same quantised samples that the WAV sent to the browser carries.
-    let mut pcm = Vec::with_capacity(2 * channels * frames);
-    for frame in 0..frames {
-        for channel in &mut audio {
-            let sample = pcm_sample(channel[frame]);
-            pcm.extend_from_slice(&sample.to_le_bytes());
-            channel[frame] = f32::from(sample) / PCM_PEAK;
-        }
-    }
-    let sound = json!({
-        "settings": settings, "notes": notes, "seconds": round(dsp::time(frames), 1000.0),
-        "bytes": pcm.len(), "upload_seconds": round(pcm.len() as f64 / 5000.0, 10.0),
-    });
-    Ok(Preview {
-        design,
-        pcm,
-        channels: channels as u16,
-        analysis: analysis::report(&audio),
-        device: sound,
-    })
+    Ok((design, audio))
 }
 
 fn prepare(audio: &mut [Vec<f32>], instrument: &Value) -> (Value, Vec<String>) {

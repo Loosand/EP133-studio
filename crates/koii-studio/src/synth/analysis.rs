@@ -1,7 +1,7 @@
 use super::dsp::{time, Biquad};
 use super::{round, RATE};
 use koii_notation::note_name;
-use rustfft::{num_complex::Complex, FftPlanner};
+use rustfft::{num_complex::Complex, num_traits::Float, FftPlanner};
 use serde_json::{json, Value};
 use std::f64::consts::TAU;
 
@@ -41,7 +41,7 @@ impl Pitch {
     }
 }
 
-fn yin(frame: &[f32]) -> Option<(f64, f64)> {
+fn yin<T: Float + Into<f64>>(frame: &[T]) -> Option<(f64, f64)> {
     let max_lag = (frame.len() / 2).min((RATE / 30.0) as usize);
     let min_lag = (RATE / 2000.0) as usize;
     let length = frame.len() - max_lag;
@@ -56,7 +56,7 @@ fn yin(frame: &[f32]) -> Option<(f64, f64)> {
             .zip(&frame[lag..lag + length])
             .map(|(a, b)| {
                 let delta = *a - *b;
-                f64::from(delta * delta)
+                (delta * delta).into()
             })
             .sum::<f64>();
         cumulative += diff;
@@ -93,7 +93,7 @@ fn yin(frame: &[f32]) -> Option<(f64, f64)> {
         .then_some((frequency, (1.0 - middle).clamp(0.0, 1.0)))
 }
 
-pub(super) fn pitch(samples: &[f32]) -> Option<Pitch> {
+pub(super) fn pitch<T: Float + Into<f64>>(samples: &[T]) -> Option<Pitch> {
     const FRAME_SIZE: usize = 4096;
     const HALF: usize = FRAME_SIZE / 2;
     if samples.len() < HALF {
@@ -102,7 +102,7 @@ pub(super) fn pitch(samples: &[f32]) -> Option<Pitch> {
     let peak = samples
         .iter()
         .enumerate()
-        .fold((0, 0.0_f32), |(index, peak), (i, sample)| {
+        .fold((0, T::zero()), |(index, peak), (i, sample)| {
             if sample.abs() > peak {
                 (i, sample.abs())
             } else {
@@ -116,7 +116,7 @@ pub(super) fn pitch(samples: &[f32]) -> Option<Pitch> {
         .step_by(HALF)
         .filter_map(|i| {
             let frame = &samples[i..(i + FRAME_SIZE).min(samples.len())];
-            let power = frame.iter().map(|x| f64::from(*x * *x)).sum::<f64>() / frame.len() as f64;
+            let power = frame.iter().map(|x| (*x * *x).into()).sum::<f64>() / frame.len() as f64;
             (frame.len() >= HALF && power.sqrt() >= 1e-3)
                 .then(|| yin(frame))
                 .flatten()
@@ -199,12 +199,12 @@ fn loudness(audio: &[Vec<f32>]) -> (f64, f64, f64) {
     (level(peak), level(rms), lufs)
 }
 
-fn envelope_times(samples: &[f32]) -> (f64, f64) {
+fn envelope_times<T: Float + Into<f64>>(samples: &[T]) -> (f64, f64) {
     let mut state = 0.0;
     let smooth: Vec<_> = samples
         .iter()
         .map(|sample| {
-            state = 0.01 * f64::from(sample.abs()) + 0.99 * state;
+            state = 0.01 * sample.abs().into() + 0.99 * state;
             state
         })
         .collect();
@@ -244,10 +244,14 @@ pub(super) fn window(i: usize, length: usize) -> f64 {
     }
 }
 
-fn fft_window(samples: &[f32], size: usize, window_length: usize) -> Vec<Complex<f64>> {
+fn fft_window<T: Copy + Into<f64>>(
+    samples: &[T],
+    size: usize,
+    window_length: usize,
+) -> Vec<Complex<f64>> {
     let mut bins = vec![Complex::default(); size];
     for (index, (&sample, bin)) in samples.iter().zip(&mut bins).enumerate() {
-        bin.re = f64::from(sample) * window(index, window_length);
+        bin.re = sample.into() * window(index, window_length);
     }
     bins
 }
@@ -264,14 +268,16 @@ fn brightness(samples: &[f32], planner: &mut FftPlanner<f64>) -> f64 {
     let size = samples.len();
     let mut bins = fft_window(samples, size, size);
     planner.plan_fft_forward(size).process(&mut bins);
-    let mut sum = 0.0;
-    let mut weighted = 0.0;
-    let hz = RATE / size as f64;
-    for (i, bin) in bins[..=size / 2].iter().enumerate() {
-        let amplitude = bin.norm();
-        sum += amplitude;
-        weighted += amplitude * (i as f64 * hz);
-    }
+    centroid(bins[..=size / 2].iter().map(|bin| bin.norm()), size)
+}
+
+fn centroid(amplitudes: impl Iterator<Item = f64>, fft_size: usize) -> f64 {
+    let hz = RATE / fft_size as f64;
+    let (sum, weighted) = amplitudes
+        .enumerate()
+        .fold((0.0, 0.0), |(sum, weighted), (i, amplitude)| {
+            (sum + amplitude, weighted + amplitude * (i as f64 * hz))
+        });
     if sum > 0.0 {
         weighted / sum
     } else {
@@ -449,7 +455,7 @@ pub(super) fn crossfade(audio: &mut [Vec<f32>], repeats: &Loop) {
     }
 }
 
-pub(super) fn onsets(audio: &[Vec<f32>]) -> Vec<usize> {
+pub(super) fn onsets(audio: &[Vec<f32>], sensitivity: f64) -> Vec<usize> {
     const SIZE: usize = 1024;
     const HOP: usize = 256;
     const WIDTH: usize = 16;
@@ -495,7 +501,7 @@ pub(super) fn onsets(audio: &[Vec<f32>]) -> Vec<usize> {
             flux[(i + j).saturating_sub(WIDTH).min(count - 1)]
         });
         let (_, median, _) = neighbourhood.select_nth_unstable_by(WIDTH, f64::total_cmp);
-        if peak > *median + 0.27 {
+        if peak > *median + (1.0 - sensitivity) * 0.5 + 0.02 {
             previous_peak = Some(i);
             let position = refine_onset(&source, i * HOP, SIZE);
             if position > first_sound + gap * HOP {
@@ -546,4 +552,64 @@ fn snap_onset(source: &[f32], position: usize) -> usize {
         .windows(2)
         .rposition(|pair| sign(pair[0]) != sign(pair[1]))
         .map_or(position, |index| low + index + 1)
+}
+
+pub(super) fn fingerprints(audio: &[Vec<f32>]) -> [f64; 13] {
+    const EDGES: [f64; 9] = [
+        20.0,
+        60.0,
+        150.0,
+        400.0,
+        1000.0,
+        2500.0,
+        6000.0,
+        12000.0,
+        RATE / 2.0,
+    ];
+    const FLOOR: f64 = 1e-12;
+    let mut features = [0.0; 13];
+    if audio.is_empty() {
+        return features;
+    }
+    let mono = mono(audio);
+    let peak = mono.iter().map(|x| x.abs()).fold(0.0, f32::max);
+    if peak < 1e-6 {
+        return features;
+    }
+    let samples: Vec<f64> = mono
+        .into_iter()
+        .map(|s| f64::from(s) / f64::from(peak))
+        .collect();
+    let size = samples.len();
+    let mut bins = fft_window(&samples, size, size);
+    FftPlanner::new().plan_fft_forward(size).process(&mut bins);
+    let spectrum: Vec<_> = bins[..=size / 2].iter().map(|bin| bin.norm()).collect();
+    // Match rfftfreq's operation order when a bin falls on a band boundary.
+    let hz = (size as f64 * RATE.recip()).recip();
+    let mut energies = [0.0; 8];
+    for (index, amplitude) in spectrum.iter().enumerate() {
+        let frequency = index as f64 * hz;
+        let boundary = EDGES.partition_point(|edge| *edge <= frequency);
+        if boundary > 0 && boundary < EDGES.len() {
+            energies[boundary - 1] += amplitude * amplitude;
+        }
+    }
+    let total = energies.iter().sum::<f64>() + FLOOR;
+    for (feature, energy) in features.iter_mut().zip(energies) {
+        *feature = (energy / total + 1e-6).log10();
+    }
+    let count = spectrum.len() as f64;
+    let geometric = (spectrum.iter().map(|bin| (bin + FLOOR).ln()).sum::<f64>() / count).exp();
+    let arithmetic = spectrum.iter().sum::<f64>() / count;
+    let (attack, decay) = envelope_times(&samples);
+    let detected = (size > 4096)
+        .then(|| pitch(&samples))
+        .flatten()
+        .filter(|pitch| pitch.confidence > 0.7);
+    features[8] = (centroid(spectrum.iter().copied(), size) + 1.0).log10();
+    features[9] = (attack + 1e-3).log10();
+    features[10] = (decay + 1e-3).log10();
+    features[11] = 4.0 * geometric / (arithmetic + FLOOR);
+    features[12] = detected.map_or(-1.0, |pitch| (pitch.frequency / 55.0).log2());
+    features
 }
