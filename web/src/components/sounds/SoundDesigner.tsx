@@ -1,0 +1,575 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getPreviewOutput } from "@/audio/preview-output";
+import { DesignControls } from "@/components/sounds/DesignControls";
+import { drawSpectrogram, drawSpectrum, drawWave } from "@/components/sounds/design-draw";
+import { KitTab } from "@/components/sounds/KitTab";
+import { SampleTab } from "@/components/sounds/SampleTab";
+import { useConfirmAction } from "@/components/sounds/use-confirm-action";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
+import { TermTip } from "@/components/ui/term-tip";
+import { type DesignerTab, LOCK_CHOICES, useDesignerStore } from "@/stores/designer-store";
+import { useI18n } from "@/stores/i18n-store";
+import { useStudioStore } from "@/stores/studio-store";
+
+function formatDb(value: number): string {
+  return value.toFixed(1);
+}
+
+function variationKey(name: string, layersLen: number, firstPitch: number): string {
+  return `${name}:${layersLen}:${firstPitch}`;
+}
+
+export function SoundDesigner() {
+  const { messages, isBeginner } = useI18n();
+  const isSoundsView = useStudioStore((s) => s.view === "sounds");
+
+  const loaded = useDesignerStore((s) => s.loaded);
+  const loading = useDesignerStore((s) => s.loading);
+  const schema = useDesignerStore((s) => s.schema);
+  const library = useDesignerStore((s) => s.library);
+  const tab = useDesignerStore((s) => s.tab);
+  const design = useDesignerStore((s) => s.design);
+  const layerKeys = useDesignerStore((s) => s.layerKeys);
+  const effectKeys = useDesignerStore((s) => s.effectKeys);
+  const lfoKeys = useDesignerStore((s) => s.lfoKeys);
+  const savedName = useDesignerStore((s) => s.savedName);
+  const preview = useDesignerStore((s) => s.preview);
+  const previewBuffer = useDesignerStore((s) => s.previewBuffer);
+  const rendering = useDesignerStore((s) => s.rendering);
+  const playing = useDesignerStore((s) => s.playing);
+  const hold = useDesignerStore((s) => s.hold);
+  const uploading = useDesignerStore((s) => s.uploading);
+  const statusText = useDesignerStore((s) => s.statusText);
+  const variations = useDesignerStore((s) => s.variations);
+  const varyAmount = useDesignerStore((s) => s.varyAmount);
+  const varyLocks = useDesignerStore((s) => s.varyLocks);
+  const morphTarget = useDesignerStore((s) => s.morphTarget);
+  const morphT = useDesignerStore((s) => s.morphT);
+  const outputs = useDesignerStore((s) => s.outputs);
+  const selectedSinkId = useDesignerStore((s) => s.selectedSinkId);
+
+  const subscribeEvents = useDesignerStore((s) => s.subscribeEvents);
+  const loadInitial = useDesignerStore((s) => s.loadInitial);
+  const setTab = useDesignerStore((s) => s.setTab);
+  const startFrom = useDesignerStore((s) => s.startFrom);
+  const openDesign = useDesignerStore((s) => s.openDesign);
+  const setDesignName = useDesignerStore((s) => s.setDesignName);
+  const updateDesign = useDesignerStore((s) => s.updateDesign);
+  const playPreview = useDesignerStore((s) => s.playPreview);
+  const stopPreview = useDesignerStore((s) => s.stopPreview);
+  const setHold = useDesignerStore((s) => s.setHold);
+  const soloLayer = useDesignerStore((s) => s.soloLayer);
+  const selectSink = useDesignerStore((s) => s.selectSink);
+  const saveDesign = useDesignerStore((s) => s.saveDesign);
+  const deleteSavedDesign = useDesignerStore((s) => s.deleteSavedDesign);
+  const varyDesign = useDesignerStore((s) => s.varyDesign);
+  const setVaryAmount = useDesignerStore((s) => s.setVaryAmount);
+  const toggleVaryLock = useDesignerStore((s) => s.toggleVaryLock);
+  const auditionVariation = useDesignerStore((s) => s.auditionVariation);
+  const setMorphTarget = useDesignerStore((s) => s.setMorphTarget);
+  const setMorphT = useDesignerStore((s) => s.setMorphT);
+  const morphDesign = useDesignerStore((s) => s.morphDesign);
+  const uploadDesign = useDesignerStore((s) => s.uploadDesign);
+
+  const [uploadSlot, setUploadSlot] = useState("");
+  const [varying, setVarying] = useState(false);
+  const waveRef = useRef<HTMLCanvasElement | null>(null);
+  const specRef = useRef<HTMLCanvasElement | null>(null);
+  const gramRef = useRef<HTMLCanvasElement | null>(null);
+
+  const { isConfirming, confirmOrRun } = useConfirmAction();
+
+  useEffect(() => {
+    return subscribeEvents();
+  }, [subscribeEvents]);
+
+  useEffect(() => {
+    if (isSoundsView && !loaded && !loading) {
+      void loadInitial();
+    }
+  }, [isSoundsView, loaded, loading, loadInitial]);
+
+  const drawScopes = useCallback(() => {
+    if (!preview) return;
+    const settings = preview.device.settings;
+    const loopStart = Number(settings["sound.loopstart"] ?? -1);
+    const loopEnd = Number(settings["sound.loopend"] ?? -1);
+    const loop = loopStart >= 0 && loopEnd > loopStart ? { start: loopStart, end: loopEnd } : null;
+    const playhead = playing ? getPreviewOutput().position() : null;
+    drawWave(waveRef.current, previewBuffer, { loop, playhead });
+    drawSpectrum(specRef.current, preview.analysis.spectrum, preview.analysis.spectrum_range);
+    drawSpectrogram(
+      gramRef.current,
+      preview.analysis.spectrogram,
+      preview.analysis.spectrogram_range,
+      preview.analysis.seconds,
+    );
+  }, [preview, previewBuffer, playing]);
+
+  useEffect(() => {
+    if (tab === "design" && isSoundsView) {
+      drawScopes();
+    }
+  }, [tab, isSoundsView, drawScopes]);
+
+  useEffect(() => {
+    const waveEl = waveRef.current;
+    if (!waveEl || typeof ResizeObserver === "undefined") return;
+    const obs = new ResizeObserver(() => drawScopes());
+    obs.observe(waveEl);
+    return () => obs.disconnect();
+  }, [drawScopes]);
+
+  useEffect(() => {
+    if (!playing || tab !== "design") return;
+    let raf = 0;
+    const step = () => {
+      drawScopes();
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, tab, drawScopes]);
+
+  const canChooseOutput = getPreviewOutput().canChooseOutput;
+  const presetGroups = schema ? Object.entries(schema.presets) : [];
+
+  const facts = preview
+    ? (() => {
+        const { analysis, device } = preview;
+        const pitch = analysis.pitch;
+        const pitched = Boolean(pitch.frequency && pitch.confidence > 0.7);
+        const settings = device.settings;
+        const playmode = String(settings["sound.playmode"] ?? "oneshot");
+        const rootnote = String(settings["sound.rootnote"] ?? "auto");
+        return [
+          [messages.sounds.facts.length ?? "length", `${analysis.seconds.toFixed(3)} s`],
+          [
+            messages.sounds.facts.pitch ?? "pitch",
+            pitched
+              ? `${pitch.name ?? ""} ${(pitch.cents ?? 0) >= 0 ? "+" : ""}${Math.round(pitch.cents ?? 0)}¢`
+              : messages.sounds.unpitched,
+          ],
+          [messages.sounds.facts.loudness ?? "loudness", `${formatDb(analysis.lufs)} LUFS`],
+          [messages.sounds.facts.peak ?? "peak", `${formatDb(analysis.peak_db)} dB`],
+          [messages.sounds.facts.bright ?? "bright", `${Math.round(analysis.brightness)} Hz`],
+          [messages.sounds.facts.attack ?? "attack", `${Math.round(analysis.attack * 1000)} ms`],
+          [messages.sounds.facts.decay ?? "decay", `${analysis.decay.toFixed(2)} s`],
+          [messages.sounds.facts.mode ?? "mode", playmode],
+          [messages.sounds.facts.size ?? "size", `${(device.bytes / 1024).toFixed(0)} KB`],
+          [messages.sounds.facts.upload ?? "upload", `≈ ${Math.max(1, Math.round(device.upload_seconds))} s`],
+          [
+            messages.sounds.facts.ch ?? "ch",
+            analysis.channels === 2 ? messages.sounds.stereo : messages.sounds.mono,
+          ],
+          [messages.sounds.facts.root ?? "root", rootnote],
+        ] as const;
+      })()
+    : [];
+
+  const similarSummary = preview
+    ? preview.similar.length > 0
+      ? `Closest on device: ${preview.similar.map((s) => `${s.slot} ${s.name}`).join(" · ")}`
+      : preview.fingerprints?.building
+        ? "Comparing with EP-133 sounds…"
+        : preview.fingerprints?.ready
+          ? ""
+          : "Back up device to compare with its sounds"
+    : "";
+
+  const slotNumber = uploadSlot.trim() ? Number(uploadSlot) : null;
+  const uploadTargetLabel =
+    slotNumber && slotNumber > 0 ? `slot ${slotNumber}` : messages.sounds.nextFreeSlot;
+
+  return (
+    <Tabs
+      value={tab}
+      onValueChange={(next) => {
+        if (next) setTab(next as DesignerTab);
+      }}
+      className="space-y-3 text-xs"
+    >
+      {/* Top toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-te-ink/20 pb-2.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <select
+            aria-label="Start from preset or saved design"
+            value=""
+            disabled={!schema}
+            onChange={(e) => {
+              if (e.target.value) void startFrom(e.target.value);
+            }}
+            className="h-7 rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-2 text-xs text-te-ink"
+          >
+            <option value="">{messages.sounds.startFrom}</option>
+            <optgroup label={messages.sounds.startNewGroup}>
+              <option value="new:">{messages.sounds.emptyDesign}</option>
+            </optgroup>
+            {presetGroups.map(([cat, names]) => (
+              <optgroup key={cat} label={`${messages.sounds.presetsPrefix} · ${cat}`}>
+                {names.map((name) => (
+                  <option key={`${cat}:${name}`} value={`preset:${name}`}>
+                    {name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+            {library.designs.length > 0 && (
+              <optgroup label={messages.sounds.savedGroup}>
+                {library.designs.map((saved) => (
+                  <option key={`saved:${saved.name}`} value={`saved:${saved.name}`}>
+                    {saved.name}
+                    {saved.slots.length > 0 ? ` · slot ${saved.slots.join(", ")}` : ""}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </select>
+
+          <input
+            type="text"
+            aria-label={messages.sounds.designNameAria}
+            placeholder={messages.sounds.designNamePlaceholder}
+            value={design?.name ?? ""}
+            onChange={(e) => setDesignName(e.target.value)}
+            className="h-7 w-40 rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-2 text-xs font-medium text-te-ink"
+          />
+
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={!design}
+            onClick={() => void saveDesign(design?.name)}
+          >
+            {messages.sounds.save}
+          </Button>
+
+          {savedName && (
+            <Button
+              type="button"
+              size="sm"
+              variant={isConfirming("delete-design") ? "primary" : "ghost"}
+              onClick={() => confirmOrRun("delete-design", () => deleteSavedDesign())}
+            >
+              {isConfirming("delete-design") ? `Delete “${savedName}”?` : messages.sounds.delete}
+            </Button>
+          )}
+
+          {statusText && (
+            <span className="font-mono text-[10px] text-te-orange font-semibold">{statusText}</span>
+          )}
+        </div>
+
+        <TabsList aria-label="Sound designer mode">
+          <TabsTab value="design">{messages.sounds.tabDesign}</TabsTab>
+          <TabsTab value="sample">{messages.sounds.tabSample}</TabsTab>
+          <TabsTab value="kit">{messages.sounds.tabKit}</TabsTab>
+          <TabsIndicator />
+        </TabsList>
+      </div>
+
+      {isBeginner && (
+        <p className="rounded-[2px] border border-te-ink/20 bg-paper-2/80 px-2.5 py-1 font-mono text-[10px] text-te-ink-2">
+          {messages.sounds.tabHints[tab]}
+        </p>
+      )}
+
+      {/* Design tab */}
+      <TabsPanel value="design" className="min-h-0">
+        {loading && !schema ? (
+          <p className="py-8 text-center font-mono text-xs text-te-muted">
+            {messages.sounds.loadingDesigner}
+          </p>
+        ) : schema && design ? (
+          <div className="grid grid-cols-1 gap-4 min-[1080px]:grid-cols-12">
+            {/* Parameter controls column */}
+            <div className="min-w-0 min-[1080px]:col-span-6 max-h-[520px] overflow-y-auto thin-scroll pr-1">
+              <DesignControls
+                schema={schema}
+                design={design}
+                sources={library.sources}
+                layerKeys={layerKeys}
+                effectKeys={effectKeys}
+                lfoKeys={lfoKeys}
+                onUpdate={updateDesign}
+                onSoloLayer={(idx) => void soloLayer(idx)}
+              />
+            </div>
+
+            {/* Scopes, transport, analysis, explore & upload column */}
+            <div className="min-w-0 min-[1080px]:col-span-6 space-y-2.5">
+              {/* Multi-scope glass panel */}
+              <div className="rounded-[4px] border-[1.5px] border-te-ink bg-[#0b0b0c] p-2 space-y-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+                <canvas ref={waveRef} className="block h-[94px] w-full rounded-[2px]" />
+                <div className="grid grid-cols-2 gap-1.5">
+                  <canvas ref={specRef} className="block h-[76px] w-full rounded-[2px]" />
+                  <canvas ref={gramRef} className="block h-[76px] w-full rounded-[2px]" />
+                </div>
+              </div>
+
+              {/* Transport & Output routing */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="dark"
+                    disabled={!previewBuffer || rendering}
+                    onClick={() => playPreview()}
+                  >
+                    {messages.sounds.play}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={hold ? "primary" : "outline"}
+                    aria-pressed={hold}
+                    disabled={!previewBuffer}
+                    onClick={() => setHold(!hold)}
+                  >
+                    {messages.sounds.hold}
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" disabled={!playing} onClick={stopPreview}>
+                    {messages.sounds.stop}
+                  </Button>
+                </div>
+
+                <select
+                  aria-label="Preview audio output"
+                  disabled={!canChooseOutput}
+                  value={selectedSinkId}
+                  onChange={(e) => void selectSink(e.target.value)}
+                  title={
+                    canChooseOutput
+                      ? "Route previews through your computer or EP-133 USB output"
+                      : "Output device switching is available in Chromium browsers"
+                  }
+                  className="h-7 max-w-[200px] rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-1.5 text-xs text-te-ink disabled:opacity-55"
+                >
+                  <option value="">{messages.sounds.outputComputer}</option>
+                  {outputs
+                    .filter((o) => Boolean(o.id))
+                    .map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.isDevice ? `EP-133 · ${o.label}` : o.label}
+                      </option>
+                    ))}
+                </select>
+              </div>
+
+              {/* Audio & Device Facts */}
+              {facts.length > 0 && (
+                <div className="rounded-[3px] border-[1.5px] border-te-ink/25 bg-paper-2/70 p-2 space-y-1.5">
+                  <div className="flex items-center justify-end">
+                    <TermTip id="lufs" />
+                  </div>
+                  <dl className="grid grid-cols-3 gap-x-3 gap-y-1 sm:grid-cols-4">
+                    {facts.map(([label, val]) => (
+                      <div
+                        key={label}
+                        className="flex items-baseline justify-between gap-1 border-b border-te-ink/10 pb-0.5"
+                      >
+                        <dt className="font-mono text-[9px] uppercase text-te-muted">{label}</dt>
+                        <dd className="font-num text-[11px] font-semibold text-te-ink">{val}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {preview && preview.device.notes.length > 0 && (
+                    <ul className="space-y-0.5 font-mono text-[10px] text-te-ink-2">
+                      {preview.device.notes.map((note) => (
+                        <li key={note}>• {note}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {similarSummary && <p className="font-mono text-[10px] text-te-muted">{similarSummary}</p>}
+                </div>
+              )}
+
+              {/* Explore: Vary & Morph */}
+              <div className="rounded-[3px] border-[1.5px] border-te-ink/30 bg-paper p-2.5 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={varying}
+                      onClick={() => {
+                        setVarying(true);
+                        void varyDesign().finally(() => setVarying(false));
+                      }}
+                    >
+                      {varying ? messages.sounds.varying : messages.sounds.varyBtn}
+                    </Button>
+                    <TermTip id="vary" />
+                    <label className="flex items-center gap-1 font-mono text-[10px] text-te-muted">
+                      <span>{messages.sounds.amt}</span>
+                      <input
+                        type="range"
+                        min={5}
+                        max={100}
+                        value={Math.round(varyAmount * 100)}
+                        onChange={(e) => setVaryAmount(Number(e.target.value) / 100)}
+                        className="te-range w-20"
+                      />
+                      <span className="font-num w-7 text-te-ink">{varyAmount.toFixed(2)}</span>
+                    </label>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-mono text-[9px] uppercase text-te-muted">
+                      {messages.sounds.keep}
+                    </span>
+                    {LOCK_CHOICES.map(([path, label]) => (
+                      <label
+                        key={path}
+                        className="inline-flex items-center gap-1 font-mono text-[10px] text-te-ink-2 cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={varyLocks.includes(path)}
+                          onChange={() => toggleVaryLock(path)}
+                          className="accent-te-orange"
+                        />
+                        {messages.sounds.locks[path] ?? label}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                {variations.length > 0 && (
+                  <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+                    {variations.map((v, idx) => (
+                      <div
+                        key={variationKey(v.name, v.layers.length, Number(v.layers[0]?.params.pitch ?? idx))}
+                        className="flex items-center justify-between rounded-[2px] border border-te-ink/30 bg-paper-2 px-1 py-0.5"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => void auditionVariation(v)}
+                          className="font-mono text-[10px] font-bold text-te-ink hover:text-te-orange cursor-pointer"
+                        >
+                          ▶ {idx + 1}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void openDesign(v, { saved: null })}
+                          className="font-mono text-[9px] uppercase text-te-muted hover:text-te-ink cursor-pointer"
+                        >
+                          {messages.sounds.useVariation}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2 border-t border-te-ink/15 pt-2">
+                  <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase text-te-muted">
+                    {messages.sounds.morphTo}
+                    <TermTip id="morph" />
+                  </span>
+                  <select
+                    aria-label="Morph target"
+                    value={morphTarget}
+                    onChange={(e) => setMorphTarget(e.target.value)}
+                    className="h-6 min-w-0 flex-1 rounded-[2px] border-[1.5px] border-te-ink/35 bg-paper px-1.5 text-[11px]"
+                  >
+                    {presetGroups.map(([cat, names]) => (
+                      <optgroup key={`m-${cat}`} label={cat}>
+                        {names.map((name) => (
+                          <option key={`m-p-${name}`} value={`preset:${name}`}>
+                            {name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                    {library.designs.length > 0 && (
+                      <optgroup label={messages.sounds.savedGroup}>
+                        {library.designs.map((saved) => (
+                          <option key={`m-s-${saved.name}`} value={`saved:${saved.name}`}>
+                            {saved.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                  </select>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={Math.round(morphT * 100)}
+                    onChange={(e) => setMorphT(Number(e.target.value) / 100)}
+                    className="te-range w-20"
+                  />
+                  <span className="font-num w-8 font-mono text-[10px] text-te-ink">{morphT.toFixed(2)}</span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={!morphTarget}
+                    onClick={() => void morphDesign()}
+                  >
+                    {messages.sounds.morphBtn}
+                  </Button>
+                </div>
+              </div>
+
+              {/* Upload to device */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[3px] border-[1.5px] border-te-ink/35 bg-paper-2 p-2">
+                <label className="flex items-center gap-1.5">
+                  <span className="font-mono text-[10px] uppercase text-te-muted">
+                    {messages.sounds.targetSlot}
+                  </span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={999}
+                    placeholder={messages.sounds.targetSlotAuto}
+                    value={uploadSlot}
+                    onChange={(e) => setUploadSlot(e.target.value)}
+                    className="font-num h-7 w-16 rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-1.5 text-center text-xs"
+                  />
+                </label>
+
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="primary"
+                  disabled={uploading}
+                  onClick={() =>
+                    confirmOrRun("upload-design", async () => {
+                      const ok = await uploadDesign(slotNumber);
+                      if (ok) setUploadSlot("");
+                    })
+                  }
+                >
+                  {uploading
+                    ? messages.sounds.uploading
+                    : isConfirming("upload-design")
+                      ? `Upload “${design.name}” to ${uploadTargetLabel}?`
+                      : messages.sounds.uploadDevice}
+                </Button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <p className="py-6 text-center font-mono text-xs text-te-muted">
+            {statusText || "Designer unavailable."}
+          </p>
+        )}
+      </TabsPanel>
+
+      {/* Sample tab */}
+      <TabsPanel value="sample" className="min-h-0">
+        <SampleTab />
+      </TabsPanel>
+
+      {/* Kit tab */}
+      <TabsPanel value="kit" className="min-h-0">
+        <KitTab />
+      </TabsPanel>
+    </Tabs>
+  );
+}

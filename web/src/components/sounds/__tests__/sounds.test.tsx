@@ -1,0 +1,414 @@
+import "@testing-library/jest-dom/vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { DesignPreview, DesignSchema, SoundDesign } from "@/api/types";
+import { PackListPanel } from "@/components/sounds/PackListPanel";
+import { PadMapPanel } from "@/components/sounds/PadMapPanel";
+import { SoundDesigner } from "@/components/sounds/SoundDesigner";
+import { useDesignerStore } from "@/stores/designer-store";
+import { usePacksStore } from "@/stores/packs-store";
+import { usePadsStore } from "@/stores/pads-store";
+import { useStudioStore } from "@/stores/studio-store";
+
+const MOCK_SCHEMA: DesignSchema = {
+  rate: 46875,
+  max_seconds: 20,
+  max_layers: 4,
+  design: [
+    {
+      name: "length",
+      label: "length",
+      default: 0.4,
+      scale: "log",
+      low: 0.02,
+      high: 4,
+      unit: "s",
+      decimals: 2,
+    },
+  ],
+  layer: [{ name: "level", label: "level", default: 1, scale: "lin", low: 0, high: 1, decimals: 2 }],
+  amp: [
+    {
+      name: "attack",
+      label: "attack",
+      default: 0.001,
+      scale: "log",
+      low: 0,
+      high: 1,
+      unit: "s",
+      decimals: 3,
+    },
+  ],
+  pitch_env: [
+    {
+      name: "amount",
+      label: "amount",
+      default: 0,
+      scale: "lin",
+      low: -48,
+      high: 48,
+      unit: "st",
+      decimals: 1,
+    },
+  ],
+  filter: [{ name: "type", label: "type", default: "off", scale: "choice", choices: ["off", "lowpass"] }],
+  lfo: [{ name: "target", label: "target", default: "pitch", scale: "choice", choices: ["pitch", "cutoff"] }],
+  instrument: [
+    { name: "playmode", label: "playmode", default: "oneshot", scale: "choice", choices: ["oneshot", "key"] },
+  ],
+  engines: {
+    sine: {
+      label: "sine",
+      help: "Sine",
+      params: [
+        {
+          name: "pitch",
+          label: "pitch",
+          default: 55,
+          scale: "log",
+          low: 20,
+          high: 4000,
+          unit: "Hz",
+          decimals: 1,
+        },
+      ],
+    },
+  },
+  effects: {
+    drive: {
+      label: "drive",
+      params: [{ name: "amount", label: "amount", default: 0.3, scale: "lin", low: 0, high: 1, decimals: 2 }],
+    },
+  },
+  presets: { drums: ["kick", "snare"] },
+  kit_styles: ["808", "lofi"],
+};
+
+const MOCK_DESIGN: SoundDesign = {
+  name: "kick",
+  length: 0.4,
+  stereo: false,
+  normalise: -1,
+  layers: [
+    {
+      engine: "sine",
+      level: 1,
+      pan: 0,
+      pitch: 0,
+      delay: 0,
+      params: { pitch: 55 },
+      amp: { attack: 0.001, hold: 0.02, decay: 0.2, sustain: 0, release: 0.05, curve: 1 },
+      pitch_env: { amount: 0, time: 0.04 },
+      filter: { type: "off", cutoff: 2000, end: 2000, time: 0.1, resonance: 0.2 },
+      lfos: [],
+    },
+  ],
+  effects: [],
+  instrument: {
+    playmode: "oneshot",
+    root: "auto",
+    loop: "off",
+    attack: 0,
+    release: 0,
+    amplitude: 100,
+    tempo: "off",
+    bpm: 120,
+    bars: 1,
+  },
+};
+
+const MOCK_PREVIEW: DesignPreview = {
+  design: MOCK_DESIGN,
+  wav: "AAAA",
+  analysis: {
+    seconds: 0.4,
+    channels: 1,
+    pitch: { frequency: 55, confidence: 0.9, name: "A1", cents: 0 },
+    peak_db: -1,
+    rms_db: -8,
+    lufs: -10,
+    brightness: 220,
+    attack: 0.002,
+    decay: 0.3,
+    spectrum: [-30, -10],
+    spectrogram: [[-30, -10]],
+    spectrum_range: [20, 20000],
+    spectrogram_range: [20, 20000],
+  },
+  device: {
+    settings: {
+      "sound.playmode": "oneshot",
+      "sound.rootnote": "auto",
+      "sound.loopstart": -1,
+      "sound.loopend": -1,
+    },
+    notes: [],
+    seconds: 0.4,
+    bytes: 12000,
+    upload_seconds: 1,
+  },
+  similar: [],
+  fingerprints: { ready: true, building: false },
+};
+
+describe("M4 sounds view components", () => {
+  let fetchMock: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    Element.prototype.getAnimations = () => [];
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    vi.stubGlobal(
+      "AudioContext",
+      class FakeAudioContext {
+        currentTime = 0;
+        destination = {};
+        resume = vi.fn().mockResolvedValue(undefined);
+        decodeAudioData = vi.fn().mockResolvedValue({
+          length: 512,
+          duration: 0.01,
+          sampleRate: 44100,
+          numberOfChannels: 1,
+          getChannelData: () => new Float32Array(512),
+        });
+        createBufferSource = vi.fn().mockReturnValue({
+          buffer: null,
+          loop: false,
+          loopStart: 0,
+          loopEnd: 0,
+          connect: vi.fn(),
+          start: vi.fn(),
+          stop: vi.fn(),
+          onended: null,
+        });
+      },
+    );
+
+    fetchMock = vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/pads")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            ok: true,
+            result: {
+              project: 1,
+              pads: [
+                {
+                  pad: "A.",
+                  sound: 12,
+                  name: "808 kick",
+                  channel: null,
+                  mode: "oneshot",
+                  level: 100,
+                  attack: 0,
+                  release: 0,
+                  pan: 0,
+                },
+              ],
+            },
+          }),
+        };
+      }
+      if (url.includes("/api/packs")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            ok: true,
+            result: {
+              packs: [
+                {
+                  name: "tape-kit",
+                  title: "Tape Kit",
+                  description: "Dusty drums",
+                  credits: [],
+                  samples: 12,
+                  bytes: 2_400_000,
+                  songs: ["set"],
+                  patterns: 3,
+                  installed: null,
+                },
+              ],
+              status: { running: false },
+            },
+          }),
+        };
+      }
+      if (url.includes("/api/pack_install")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            ok: true,
+            result: { running: true, pack: "tape-kit", stage: "uploading", done: 1, total: 12 },
+          }),
+        };
+      }
+      if (url.includes("/api/design_schema")) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, result: MOCK_SCHEMA }) };
+      }
+      if (url.includes("/api/design_library")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            ok: true,
+            result: {
+              designs: [],
+              sources: [{ id: "src-1", name: "vinyl loop", origin: "file", seconds: 2.1, channels: 1 }],
+            },
+          }),
+        };
+      }
+      if (url.includes("/api/design_preset")) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, result: MOCK_DESIGN }) };
+      }
+      if (url.includes("/api/design_preview")) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, result: MOCK_PREVIEW }) };
+      }
+      if (url.includes("/api/source_get")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            ok: true,
+            result: {
+              info: { id: "src-1", name: "vinyl loop", origin: "file", seconds: 2.1, channels: 1 },
+              wav: "AAAA",
+              analysis: MOCK_PREVIEW.analysis,
+              onsets: [0, 0.5],
+              fits_device: true,
+            },
+          }),
+        };
+      }
+      if (url.includes("/api/kit_status")) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, result: { running: false } }) };
+      }
+      if (url.includes("/api/kit")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            ok: true,
+            result: [{ pad: "A.", role: "kick", design: MOCK_DESIGN }],
+          }),
+        };
+      }
+      return { ok: true, status: 200, json: async () => ({ ok: true, result: "ok" }) };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    usePadsStore.setState({
+      project: null,
+      group: "A",
+      pads: {},
+      selectedPad: "A.",
+      loading: false,
+      saving: false,
+      loaded: false,
+      status: "",
+      statusError: false,
+    });
+    usePacksStore.setState({
+      packs: [],
+      status: null,
+      loading: false,
+      busy: false,
+      loaded: false,
+      error: null,
+      selectedProjects: {},
+    });
+    useDesignerStore.setState({
+      loaded: false,
+      loading: false,
+      schema: null,
+      library: { designs: [], sources: [] },
+      tab: "design",
+      design: null,
+      layerKeys: [],
+      effectKeys: [],
+      lfoKeys: {},
+      savedName: null,
+      preview: null,
+      previewBuffer: null,
+      variations: [],
+      kitItems: [],
+      kitStyle: null,
+      sourceEdits: [],
+    });
+    useStudioStore.setState({
+      view: "sounds",
+      server: {
+        connection: { connected: true, port: "EP-133", channel: 1, simulated: false, listening: false },
+        ports: ["EP-133"],
+        port_error: null,
+        playing: null,
+        library: { patterns: [{ name: "intro", text: "kick: x...\n" }], songs: [] },
+        kit: { aliases: {}, custom: {}, pads: [] },
+        activity: [],
+        pass: null,
+      },
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("renders PadMapPanel, loads pad map, and switches groups", async () => {
+    render(<PadMapPanel />);
+
+    await waitFor(() => {
+      expect(screen.getAllByText("808 kick").length).toBeGreaterThanOrEqual(1);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Group B" }));
+    expect(usePadsStore.getState().group).toBe("B");
+    expect(usePadsStore.getState().selectedPad).toBe("B.");
+  });
+
+  it("renders SoundDesigner across Design, Sample, and Kit tabs", async () => {
+    render(<SoundDesigner />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("textbox", { name: "Design name" })).toHaveValue("kick");
+    });
+
+    expect(screen.getByRole("button", { name: "⤒ Upload to device" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Sample" }));
+    await waitFor(() => {
+      expect(screen.getByText("vinyl loop")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("tab", { name: "Kit" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "808" })).toBeInTheDocument();
+      expect(screen.getByText("kick")).toBeInTheDocument();
+    });
+  });
+
+  it("renders PackListPanel and triggers install to default empty project 9", async () => {
+    render(<PackListPanel />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Tape Kit")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Install/i }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/pack_install",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ name: "tape-kit", project: 9 }),
+        }),
+      );
+    });
+  });
+});
