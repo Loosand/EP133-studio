@@ -5,7 +5,7 @@
 [简体中文说明](README.zh-CN.md) · [Online Preview](https://ep133-studio.vercel.app) · [Notation](NOTATION.md) · [Device Setup](DEVICE.md) · [Sound Design](SOUND_DESIGN.md)
 
 <p>
-  <img src="./screenshots/overview-new.png" alt="EP-133 Studio Beat Workbench: 1:1 EP-133 K.O. II hardware replica, clean 45px top bar, and step sequencer" width="900">
+  <img src="./screenshots/en/overview.png" alt="EP-133 Studio Beat Workbench: 1:1 EP-133 K.O. II hardware replica, clean 45px top bar, and step sequencer" width="900">
 </p>
 
 **EP-133 Studio** is a free, open-source **MCP server**, **1:1 physical-device workbench**, and **46.875 kHz sound designer** for the Teenage Engineering EP-133 K.O. II (evolved from upstream [`benjaminr/mcp-koii`](https://github.com/benjaminr/mcp-koii)). Connect **Claude Code**, **Cursor**, **Antigravity**, **Windsurf**, **Codex**, **Claude Desktop**, or any MCP-speaking AI Agent directly to your hardware over USB-C MIDI and Audio.
@@ -46,13 +46,13 @@ hat:   x.x. x.x. x.x. x.xX
 <summary>More workbench screenshots: Interactive Lessons & 66-Icon Atlas, Sound Designer, and Song Arranger</summary>
 
 #### 1. Interactive Beginner Lessons & Super Segment 66-Icon Atlas
-<img src="./screenshots/guide-atlas.png" alt="Interactive Beginner Lessons and EP-133 Super Segment Screen Atlas" width="900">
+<img src="./screenshots/en/guide-atlas.png" alt="Interactive Beginner Lessons and EP-133 Super Segment Screen Atlas" width="900">
 
 #### 2. Pad Map & 46.875 kHz Sound Designer
-<img src="./screenshots/sounds-new.png" alt="EP-133 Studio Sounds View: Pad Map and Sound Designer" width="900">
+<img src="./screenshots/en/sounds.png" alt="EP-133 Studio Sounds View: Pad Map and Sound Designer" width="900">
 
 #### 3. Song Timeline & MIDI / MusicXML Export
-<img src="./screenshots/song-new.png" alt="EP-133 Studio Song View: Timeline Arranger and MIDI / MusicXML Export" width="900">
+<img src="./screenshots/en/song.png" alt="EP-133 Studio Song View: Timeline Arranger and MIDI / MusicXML Export" width="900">
 
 </details>
 

@@ -5,7 +5,7 @@
 [English README](README.md) · [在线网页试玩（实验版）](https://ep133-studio.vercel.app) · [记谱规范 (NOTATION.md)](NOTATION.md) · [真机设置 (DEVICE.md)](DEVICE.md) · [声音设计 (SOUND_DESIGN.md)](SOUND_DESIGN.md)
 
 <p>
-  <img src="./screenshots/overview-new.png" alt="EP-133 Studio 本地真机工作台：1:1 EP-133 K.O. II 物理面板、45px 单行顶部工具栏与步进音序器" width="900">
+  <img src="./screenshots/zh-CN/overview.png" alt="EP-133 Studio 本地真机工作台：1:1 EP-133 K.O. II 物理面板、45px 单行顶部工具栏与步进音序器" width="900">
 </p>
 
 **EP-133 Studio** 是一个免费开源的 **EP-133 K.O. II MCP 服务器**、**1:1 真机硬件编排工作台** 与 **46.875 kHz 音色设计引擎**（基于上游开源项目 [`benjaminr/mcp-koii`](https://github.com/benjaminr/mcp-koii) 演进）。不绑定任何单一厂商云端：无论是 **Claude Code**、**Cursor**、**Antigravity**、**Windsurf**、**Codex** 还是 **Claude Desktop**，都能通过 USB-C MIDI 与音频接口直接联动你的实体 EP-133。
@@ -46,13 +46,13 @@ hat:   x.x. x.x. x.x. x.xX
 <summary>展开查看更多实机截图：新手教程与 66 图标互动图鉴、音色设计台、Song 编曲时间线</summary>
 
 #### 1. 新手互动教程 & Super Segment 66 图标互动图鉴
-<img src="./screenshots/guide-atlas.png" alt="交互式新手教程与屏幕图标互动图鉴" width="900">
+<img src="./screenshots/zh-CN/guide-atlas.png" alt="交互式新手教程与屏幕图标互动图鉴" width="900">
 
 #### 2. 打击垫映射 & 46.875 kHz 音色设计台
-<img src="./screenshots/sounds-new.png" alt="音色工作台界面" width="900">
+<img src="./screenshots/zh-CN/sounds.png" alt="音色工作台界面" width="900">
 
 #### 3. Song 编曲时间线 & MIDI / MusicXML 导出
-<img src="./screenshots/song-new.png" alt="编曲时间线界面" width="900">
+<img src="./screenshots/zh-CN/song.png" alt="编曲时间线界面" width="900">
 
 </details>
 
