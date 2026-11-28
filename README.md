@@ -1,6 +1,10 @@
 <p align="center">
   <a href="https://ep133-studio.vercel.app">
-    <img alt="EP-133 Studio logo" src="./docs/assets/logo.svg" width="88">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/logo-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="./docs/assets/logo.svg" />
+      <img alt="EP-133 Studio" src="./docs/assets/logo.svg" width="260" />
+    </picture>
   </a>
 </p>
 <p align="center">
