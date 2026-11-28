@@ -495,3 +495,92 @@ def test_sound_design_setup_and_library(tmp_path):
         assert store.list() == []
 
     asyncio.run(scenario())
+
+
+def test_analog_and_fm_preview_matches_python(tmp_path):
+    import base64
+    import math
+    import wave
+
+    import numpy as np
+    from koii_studio.events import EventBus
+    from koii_studio.sound_design import SoundDesigner
+    from koii_studio.synth import presets
+
+    def read_wav(encoded):
+        with wave.open(io.BytesIO(base64.b64decode(encoded, validate=True))) as reader:
+            format_ = reader.getframerate(), reader.getnchannels(), reader.getsampwidth(), reader.getnframes()
+            return format_, np.frombuffer(reader.readframes(reader.getnframes()), dtype="<i2").astype(np.int32)
+
+    async def scenario():
+        reference = SoundDesigner(EventBus(), tmp_path, None)
+        stereo = {
+            "length": 0.43,
+            "stereo": True,
+            "normalise": -3,
+            "instrument": {"root": 48, "tempo": "bpm", "bpm": 96, "bars": 1.5},
+            "layers": [
+                {"engine": "analog", "pitch": 220, "pan": -0.5,
+                 "params": {"wave": "pulse", "width": 0.35},
+                 "pitch_env": {"amount": 1.5, "time": 110},
+                 "lfos": [{"target": "pan", "shape": "triangle", "depth": 0.3}]},
+                {"engine": "fm", "pitch": 220, "pan": 0.6, "delay": 25, "level": 0.4,
+                 "params": {"index2": 0.45},
+                 "lfos": [{"target": "amp", "shape": "saw", "depth": 0.2, "fade": 50}]},
+            ],
+            "effects": [{"type": "eq", "low": 1.5}, {"type": "width", "haas": 2.0}],
+        }
+        effects = {
+            "length": 0.31,
+            "layers": [
+                {"engine": "analog", "pitch": 168, "params": {"wave": "square"},
+                 "amp": {"hold": 15, "sustain": 0.6},
+                 "filter": {"type": "bandpass", "cutoff": 1200, "end": 420},
+                 "lfos": [{"target": "cutoff", "shape": "square", "depth": 0.06},
+                          {"target": "pitch", "shape": "sine", "depth": 0.02}]},
+            ],
+            "effects": [{"type": "compressor", "threshold": -16}, {"type": "transient"},
+                        {"type": "lofi", "mix": 0.4}, {"type": "delay", "time": 38}],
+        }
+        designs = [{"layers": [{}]}, {"length": 0.02, "layers": [{}]}, stereo, effects] + [
+            presets.preset(name) for name in ("sub bass", "acid bass", "fm bass", "electric piano")
+        ]
+        async with backend(tmp_path) as (_, http):
+            for index, design in enumerate(designs):
+                expected = reference.preview(design, similar=index == 0)
+                options = {} if index == 0 else {"similar": False}
+                actual = await command(http, "design_preview", design=design, **options)
+                assert actual["design"] == expected["design"]
+                assert actual["device"] == expected["device"]
+                assert actual["similar"] == expected["similar"] == []
+                assert actual["fingerprints"] == expected["fingerprints"]
+                expected_format, expected_pcm = read_wav(expected["wav"])
+                actual_format, actual_pcm = read_wav(actual["wav"])
+                assert actual_format == expected_format
+                assert np.max(np.abs(actual_pcm - expected_pcm)) <= 1
+
+                report, baseline = actual["analysis"], expected["analysis"]
+                assert set(report) == set(baseline)
+                for key in ("channels", "seconds", "spectrum_range", "spectrogram_range"):
+                    assert report[key] == baseline[key]
+                assert abs(report["peak_db"] - baseline["peak_db"]) < 0.05
+                assert abs(report["rms_db"] - baseline["rms_db"]) < 0.05
+                assert abs(report["lufs"] - baseline["lufs"]) < 0.05
+                assert report["brightness"] == pytest.approx(baseline["brightness"], abs=0.25)
+                assert report["attack"] == pytest.approx(baseline["attack"], abs=1 / 46875)
+                assert report["decay"] == pytest.approx(baseline["decay"], abs=1 / 46875)
+                assert report["pitch"]["confidence"] == pytest.approx(baseline["pitch"]["confidence"], abs=0.001)
+                if baseline["pitch"]["frequency"] is None:
+                    assert report["pitch"]["frequency"] is None
+                else:
+                    assert report["pitch"]["name"] == baseline["pitch"]["name"]
+                    cents = 1200 * math.log2(report["pitch"]["frequency"] / baseline["pitch"]["frequency"])
+                    assert abs(cents) < 5
+                for key in ("spectrum", "spectrogram"):
+                    actual_bands = np.asarray(report[key])
+                    expected_bands = np.asarray(baseline[key])
+                    assert actual_bands.shape == expected_bands.shape
+                    audible = expected_bands >= -70
+                    assert np.allclose(actual_bands[audible], expected_bands[audible], atol=0.2, rtol=0)
+
+    asyncio.run(scenario())

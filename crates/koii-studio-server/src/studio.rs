@@ -81,6 +81,10 @@ impl Studio {
         self.midi.channel()
     }
 
+    pub fn home(&self) -> &Path {
+        self.library.home()
+    }
+
     pub fn designs(&self) -> &DesignStore {
         &self.designs
     }

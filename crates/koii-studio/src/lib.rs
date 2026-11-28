@@ -4,6 +4,7 @@ pub mod design;
 mod design_store;
 mod json_file;
 mod library;
+pub mod synth;
 
 pub use library::{tempo_override, Entry, Library, LibraryError, SavedPattern, SavedSong};
 

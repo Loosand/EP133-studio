@@ -6,7 +6,9 @@ use axum::{
     response::{IntoResponse, Response},
     Json, Router,
 };
-use koii_studio::{design, LibraryError};
+use base64::{engine::general_purpose::STANDARD, Engine as _};
+use koii_device::{latest_backup, pcm_to_wav, DEVICE_RATE};
+use koii_studio::{design, synth, LibraryError};
 use serde_json::{json, Map, Value};
 use std::convert::Infallible;
 use std::io;
@@ -15,11 +17,12 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::{
     net::TcpListener,
-    sync::{broadcast, Mutex},
+    sync::{broadcast, Mutex, Semaphore},
 };
 
 const MAX_BODY_BYTES: usize = 24_000_000;
 const PORT_ATTEMPTS: u16 = 10;
+static PREVIEW_WORKERS: Semaphore = Semaphore::const_new(2);
 
 #[derive(Clone)]
 pub struct Web {
@@ -144,6 +147,12 @@ async fn post(studio: &SharedStudio, request: Request) -> Response {
         let payload = format!(r#"{{"ok":true,"result":{}}}"#, design::SCHEMA_JSON.trim());
         return bytes_response(payload.into_bytes(), "application/json");
     }
+    if matches!(command, Command::DesignPreview) {
+        return match design_preview(studio, body).await {
+            Ok(result) => success(result),
+            Err(error) => library_error(error, true),
+        };
+    }
     let (mut studio, result) = if let Command::Device(operation) = command {
         let samples = studio.lock().await.samples();
         let result = operation.run(samples, &body).await;
@@ -200,6 +209,7 @@ enum Command {
     DesignSchema,
     DesignNew,
     DesignPreset,
+    DesignPreview,
     DesignSave,
     DesignGet,
     DesignDelete,
@@ -231,6 +241,7 @@ impl Command {
             "design_schema" => Self::DesignSchema,
             "design_new" => Self::DesignNew,
             "design_preset" => Self::DesignPreset,
+            "design_preview" => Self::DesignPreview,
             "design_save" => Self::DesignSave,
             "design_get" => Self::DesignGet,
             "design_delete" => Self::DesignDelete,
@@ -280,7 +291,9 @@ impl Command {
                 body.get("note").and_then(Value::as_str),
             )?),
             Self::Device(_) => unreachable!("device commands run outside the studio lock"),
-            Self::DesignSchema => unreachable!("schema serialization preserves control order"),
+            Self::DesignSchema | Self::DesignPreview => {
+                unreachable!("sound schema and preview have their own response handling")
+            }
             Self::DesignNew => design::default_design()?,
             Self::DesignPreset => design::preset(required("name")?)?,
             Self::DesignSave => {
@@ -347,6 +360,36 @@ impl DeviceCommand {
             }
         }
     }
+}
+
+async fn design_preview(
+    studio: &SharedStudio,
+    mut body: Map<String, Value>,
+) -> Result<Value, LibraryError> {
+    required_present(&body, "design")?;
+    let design = body.remove("design").unwrap_or(Value::Null);
+    let similar = body.get("similar").is_none_or(truthy);
+    let backup_root = studio.lock().await.home().join("backups");
+    let worker = PREVIEW_WORKERS
+        .acquire()
+        .await
+        .map_err(|error| LibraryError::Internal(error.to_string()))?;
+    tokio::task::spawn_blocking(move || {
+        let _worker = worker;
+        if similar && latest_backup(&backup_root).is_some() {
+            return Err(LibraryError::Input(
+                "factory sound similarity is not available in Rust preview yet; pass similar=false to render the preview".to_owned()
+            ));
+        }
+        let rendered = synth::preview(&design)?;
+        let wav = pcm_to_wav(&rendered.pcm, DEVICE_RATE, rendered.channels)
+            .map_err(|error| LibraryError::Internal(error.to_string()))?;
+        Ok(json!({
+            "design": rendered.design, "wav": STANDARD.encode(wav), "analysis": rendered.analysis,
+            "device": rendered.device, "similar": [],
+            "fingerprints": {"ready": false, "building": false, "sounds": 0, "backup": null},
+        }))
+    }).await.map_err(|error| LibraryError::Internal(format!("sound preview failed: {error}")))?
 }
 
 fn required_present<'a>(
