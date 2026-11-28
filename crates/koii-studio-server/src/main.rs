@@ -1,4 +1,8 @@
+mod events;
 mod mcp;
+mod midi;
+mod player;
+mod samples;
 mod studio;
 mod web;
 
@@ -50,6 +54,7 @@ pub fn open_browser(url: &str) -> io::Result<()> {
 struct Options {
     web: bool,
     no_browser: bool,
+    no_connect: bool,
     port: Option<u16>,
 }
 
@@ -62,6 +67,7 @@ impl Options {
             match arg.as_str() {
                 "--web" => options.web = true,
                 "--no-browser" => options.no_browser = true,
+                "--no-connect" => options.no_connect = true,
                 "--port" => {
                     options.port = Some(
                         args.next()
@@ -73,7 +79,7 @@ impl Options {
                 }
                 "-h" | "--help" => {
                     println!(
-                        "Usage: koii-studio-server [--web] [--port PORT] [--no-browser]\n\
+                        "Usage: koii-studio-server [--web] [--port PORT] [--no-browser] [--no-connect]\n\
                         Runs MCP over stdio by default. --web starts the browser server by itself. \
                         Port 0 selects a free port."
                     );
@@ -102,8 +108,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let studio = studio::Studio::new(Library::open_default()?);
     let web = web::Web::new(port);
     if options.web {
-        let url = web.start(studio).await?;
+        let url = web.start(studio.clone()).await?;
         println!("koii studio at {url} (Ctrl+C to stop)");
+        if !options.no_connect {
+            let mut studio = studio.lock().await;
+            let channel = studio.channel();
+            match studio.connect(None, channel) {
+                Ok(status) => println!("{status}"),
+                Err(error) => println!("not connected: {error}"),
+            }
+        }
         if !options.no_browser {
             open_browser(&url)?;
         }

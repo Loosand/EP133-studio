@@ -28,7 +28,7 @@
 
 本轮全量回归中，现有的 MIDI 实时时钟用例有一次最大偏差为 59.4 ms，单独复跑通过。迁移播放调度前需要重复采集 Python 基线，记录测试负载和逐音符时间。MIDI 导出的绝对 tick 继续做精确比较。 [时序用例](../tests/test_studio.py#L116)
 
-Python 在 `/tmp/ep-device.lock` 上轮询 `flock(LOCK_EX | LOCK_NB)`，超时后返回占用者。Rust 的 `try_lock` 在 Unix 上当前使用对应的 `flock`，仍需用两个独立进程验证同一锁文件上的互斥、超时和释放。 [Python 实现](../koii_studio/files.py) · [Rust 标准库文档](https://doc.rust-lang.org/std/fs/struct.File.html#method.try_lock)
+Python 与 Rust 共用 `/tmp/ep-device.lock`。在 macOS 上，Python 持锁时，另一个 Rust 服务进程的样本读取约 15 秒后超时并返回占用者。Python 释放锁后，Rust 完成同一读取。 [Python 实现](../koii_studio/files.py) · [Rust 标准库文档](https://doc.rust-lang.org/std/fs/struct.File.html#method.try_lock)
 
 ## 执行顺序
 
@@ -43,7 +43,11 @@ Python 在 `/tmp/ep-device.lock` 上轮询 `flock(LOCK_EX | LOCK_NB)`，超时�
 
 第二批已实现 [Rust 作品库](../crates/koii-studio/src/library.rs)，兼容 `library.json` v1、旧数据目录、Pattern、Song 和自定义别名。Rust 写入先锁定并重新读取磁盘快照，再原子替换文件。Python 与 Rust 共用同一数据目录时，切换前先退出当前后端。HTTP 和 MCP 入口随后复用同一个库实例。
 
-[Rust 候选服务](../crates/koii-studio-server/src/main.rs)已接入工作台的记谱校验、编曲、作品保存、别名和文件导出。HTTP 与 MCP 共用作品库，SSE 会推送保存和活动事件。本阶段使用仓库内构建好的 `web/dist` 或旧版静态资源。默认启动入口仍为 Python，模拟播放、音色、真机和完整 MCP 目录继续按后续阶段验收。
+[Rust 候选服务](../crates/koii-studio-server/src/main.rs)已接入工作台的记谱校验、编曲、作品保存、别名和文件导出。HTTP 与 MCP 共用作品库和播放状态。独立播放线程按单调时钟调度，支持浏览器模拟器、原生 MIDI、循环边界换段、立即切换、停止和断连。黑盒测试验证 SSE 的通道、note-off、pass 和 stopped 顺序。
+
+[koii-device](../crates/koii-device/src/lib.rs)已实现 EP-133 样本和项目的只读 SysEx 传输、样本试听、PCM/WAV 转换，以及带取消和 CRC 复用的增量备份。Rust 候选服务暴露样本列表、试听、WAV 下载和备份入口。一次 EP-133 真机样本下载已与 Python 的 WAV 逐字节比对。测试还使用假设备覆盖分页、校验失败、备份完成和取消。
+
+候选服务使用仓库内构建好的 `web/dist` 或旧版静态资源。默认入口仍为 Python。切换前还需完成音色设计与 DSP、设备写入（上传、Pad、项目和 Pack）、完整 MCP 目录、真机播放时序和备份验收。
 
 ```bash
 # Python 的既有回归与公开入口契约
@@ -63,14 +67,19 @@ cargo build --locked -p koii-studio --example library-probe
 KOII_LIBRARY_PROBE="$PWD/target/debug/examples/library-probe" \
   .venv/bin/python -m pytest -q tests/test_rust_library.py
 
+# Python 与 Rust 的整数 PCM WAV 转换逐字节对照
+cargo build --locked -p koii-device --example wav-oracle
+KOII_WAV_ORACLE="$PWD/target/debug/examples/wav-oracle" \
+  .venv/bin/python -m pytest -q tests/test_rust_wav.py
+
 # 候选服务的 HTTP、SSE、MCP stdio 与 Python 数据回退
 cargo build --locked -p koii-studio-server
 KOII_MIGRATION_SERVER="$PWD/target/debug/koii-studio-server" \
   .venv/bin/python -m pytest -q tests/test_backend_contract.py \
-  -k 'http_notation_and_exports or library_is_readable_by_python or shared_library_across_interfaces'
+  -k 'not catalog_and_notation'
 
 # 用临时数据目录单独启动候选工作台，Ctrl+C 退出
-KOII_STUDIO_HOME="$(mktemp -d)" target/debug/koii-studio-server --web --port 0 --no-browser
+KOII_STUDIO_HOME="$(mktemp -d)" target/debug/koii-studio-server --web --port 0 --no-browser --no-connect
 
 # 现有 Web 客户端回归与构建
 pnpm --dir web test:run
@@ -81,4 +90,4 @@ pnpm --dir web build
 
 纯计算模块可以直接读取 [notation_contract.json](../tests/fixtures/notation_contract.json)。每条 `events` 记录依次是约分后的拍数、事件类型、MIDI 音符、力度、目标通道。拍数用分数字符串表示。显式通道从 1 开始，`null` 代表使用连接的默认通道。错误位置按 Unicode 字符计数并从 1 开始。
 
-当前契约覆盖 MCP 目录、选定的 schema 和调用，HTTP 记谱、编曲、MIDI / MusicXML、SSE 播放事件，以及 v1 作品库的跨进程读写。全量命令及事件、模拟故障的 SysEx 回放、DSP 差分、性能对照和真机验收随对应阶段补齐。 [test_backend_contract.py](../tests/test_backend_contract.py)
+兼容性门槛使用完整的 MCP 工具和提示词目录。上面的候选命令暂时排除全目录用例，测试文件保留 Python 的完整目录作为切换门槛。全量命令及事件、DSP 差分、性能对照和真机验收随对应阶段补齐。 [test_backend_contract.py](../tests/test_backend_contract.py)

@@ -83,6 +83,7 @@ async fn handle(State(studio): State<SharedStudio>, request: Request) -> Respons
                 "/api/events" => event_stream(&studio).await,
                 "/api/midi" => download(&studio, uri, Download::Midi).await,
                 "/api/musicxml" => download(&studio, uri, Download::MusicXml).await,
+                "/api/sample.wav" => sample_download(&studio, uri).await,
                 path => static_file(path).await,
             }
         }
@@ -138,9 +139,23 @@ async fn post(studio: &SharedStudio, request: Request) -> Response {
             }
         }
     };
-    let mut studio = studio.lock().await;
-    let result = command.run(&mut studio, &body);
-    if !matches!(command, Command::Check | Command::Arrangement) {
+    let (mut studio, result) = if let Command::Device(operation) = command {
+        let samples = studio.lock().await.samples();
+        let result = operation.run(samples, &body).await;
+        (studio.lock().await, result)
+    } else {
+        let mut studio = studio.lock().await;
+        let result = command.run(&mut studio, &body);
+        (studio, result)
+    };
+    if !matches!(
+        command,
+        Command::Check
+            | Command::Arrangement
+            | Command::Device(
+                DeviceCommand::Listing | DeviceCommand::SuggestSlot | DeviceCommand::BackupStatus
+            )
+    ) {
         let scalar = body
             .into_iter()
             .filter(|(key, value)| {
@@ -166,6 +181,12 @@ enum Command {
     Arrangement,
     SavePattern,
     SaveSong,
+    Connect,
+    Disconnect,
+    Play,
+    Stop,
+    Audition,
+    Device(DeviceCommand),
     Delete,
     SetAlias,
     RemoveAlias,
@@ -178,6 +199,17 @@ impl Command {
             "arrangement" => Self::Arrangement,
             "save_pattern" => Self::SavePattern,
             "save_song" => Self::SaveSong,
+            "connect" => Self::Connect,
+            "disconnect" => Self::Disconnect,
+            "play" => Self::Play,
+            "stop" => Self::Stop,
+            "audition" => Self::Audition,
+            "samples" => Self::Device(DeviceCommand::Listing),
+            "suggest_slot" => Self::Device(DeviceCommand::SuggestSlot),
+            "backup" => Self::Device(DeviceCommand::Backup),
+            "backup_status" => Self::Device(DeviceCommand::BackupStatus),
+            "cancel_backup" => Self::Device(DeviceCommand::CancelBackup),
+            "play_sample" => Self::Device(DeviceCommand::PlaySample),
             "delete" => Self::Delete,
             "set_alias" => Self::SetAlias,
             "remove_alias" => Self::RemoveAlias,
@@ -203,10 +235,103 @@ impl Command {
                 required("arrangement")?,
                 body.get("bpm").cloned()
             )?),
+            Self::Connect => json!(studio.connect(
+                body.get("port").and_then(Value::as_str),
+                integer(body, "channel", studio.channel(), "channel must be 1-16")?,
+            )?),
+            Self::Disconnect => json!(studio.disconnect()),
+            Self::Play => json!(studio.play(
+                required("what")?,
+                integer(body, "repeat", 1, "repeat must be 1-999")?,
+                body.get("loop").is_some_and(truthy),
+                body.get("bpm"),
+                body.get("now").is_some_and(truthy),
+            )?),
+            Self::Stop => json!(studio.stop()),
+            Self::Audition => json!(studio.audition(
+                required("sound")?,
+                integer(body, "velocity", 100, "velocity must be 1-127")?,
+                body.get("note").and_then(Value::as_str),
+            )?),
+            Self::Device(_) => unreachable!("device commands run outside the studio lock"),
             Self::Delete => json!(studio.delete(required("name")?)?),
             Self::SetAlias => json!(studio.set_alias(required("name")?, required("target")?)?),
             Self::RemoveAlias => json!(studio.remove_alias(required("name")?)?),
         })
+    }
+}
+
+#[derive(Clone, Copy)]
+enum DeviceCommand {
+    Listing,
+    SuggestSlot,
+    PlaySample,
+    Backup,
+    BackupStatus,
+    CancelBackup,
+}
+
+impl DeviceCommand {
+    async fn run(
+        self,
+        samples: crate::samples::Samples,
+        body: &Map<String, Value>,
+    ) -> Result<Value, LibraryError> {
+        match self {
+            Self::Listing => {
+                samples
+                    .listing(body.get("refresh").is_some_and(truthy))
+                    .await
+            }
+            Self::SuggestSlot => Ok(json!(samples.suggest_slot().await?)),
+            Self::Backup => Ok(json!(samples.start_backup()?)),
+            Self::BackupStatus => Ok(samples.backup_status()),
+            Self::CancelBackup => Ok(json!(samples.cancel_backup())),
+            Self::PlaySample => {
+                if matches!(body.get("slot"), None | Some(Value::Null))
+                    || body["slot"].as_str() == Some("")
+                {
+                    return Err(LibraryError::Input("'slot' is required".to_owned()));
+                }
+                let slot = integer(body, "slot", 0, "sample slots are 1–999")?;
+                Ok(json!(samples.audition(slot).await?))
+            }
+        }
+    }
+}
+
+fn integer<T: TryFrom<u64>>(
+    body: &Map<String, Value>,
+    key: &str,
+    default: T,
+    error: &str,
+) -> Result<T, LibraryError> {
+    let Some(value) = body.get(key) else {
+        return Ok(default);
+    };
+    let number = match value {
+        Value::Bool(on) => Some(u64::from(*on)),
+        Value::String(text) => text.trim().trim_start_matches('+').parse().ok(),
+        value => value.as_u64().or_else(|| {
+            value
+                .as_f64()
+                .filter(|number| *number >= 0.0)
+                .map(|number| number as u64)
+        }),
+    };
+    number
+        .and_then(|number| T::try_from(number).ok())
+        .ok_or_else(|| LibraryError::Input(error.to_owned()))
+}
+
+fn truthy(value: &Value) -> bool {
+    match value {
+        Value::Null => false,
+        Value::Bool(on) => *on,
+        Value::Number(number) => number.as_f64() != Some(0.0),
+        Value::String(text) => !text.is_empty(),
+        Value::Array(array) => !array.is_empty(),
+        Value::Object(object) => !object.is_empty(),
     }
 }
 
@@ -237,30 +362,47 @@ async fn download(studio: &SharedStudio, uri: &Uri, kind: Download) -> Response 
         }),
     };
     match result {
-        Ok((bytes, label, mime, suffix)) => {
-            let stem: String = label
-                .chars()
-                .take(60)
-                .map(|ch| {
-                    if ch.is_alphanumeric() || matches!(ch, '-' | '_') {
-                        ch
-                    } else {
-                        '_'
-                    }
-                })
-                .collect();
-            let stem = if stem.is_empty() { "pattern" } else { &stem };
-            let filename = format!("attachment; filename=\"{stem}.{suffix}\"");
-            let mut response = bytes_response(bytes, mime);
-            if let Ok(filename) = HeaderValue::from_str(&filename) {
-                response
-                    .headers_mut()
-                    .insert(header::CONTENT_DISPOSITION, filename);
-            }
-            response
-        }
+        Ok((bytes, label, mime, suffix)) => attachment(bytes, &label, mime, suffix),
         Err(error) => library_error(error, false),
     }
+}
+
+async fn sample_download(studio: &SharedStudio, uri: &Uri) -> Response {
+    let slot = form_urlencoded::parse(uri.query().unwrap_or_default().as_bytes())
+        .find(|(name, value)| name == "slot" && !value.is_empty())
+        .map(|(_, value)| value);
+    let slot = match slot.as_deref().unwrap_or("0").trim().parse::<u16>() {
+        Ok(slot) => slot,
+        Err(_) => return error_response(StatusCode::BAD_REQUEST, "sample slots are 1–999"),
+    };
+    let samples = studio.lock().await.samples();
+    match samples.wav(slot).await {
+        Ok((bytes, name)) => attachment(bytes, &format!("{slot:03} {name}"), "audio/wav", "wav"),
+        Err(error) => library_error(error, false),
+    }
+}
+
+fn attachment(bytes: Vec<u8>, label: &str, mime: &'static str, suffix: &str) -> Response {
+    let stem: String = label
+        .chars()
+        .take(60)
+        .map(|ch| {
+            if ch.is_alphanumeric() || matches!(ch, '-' | '_') {
+                ch
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let stem = if stem.is_empty() { "pattern" } else { &stem };
+    let filename = format!("attachment; filename=\"{stem}.{suffix}\"");
+    let mut response = bytes_response(bytes, mime);
+    if let Ok(filename) = HeaderValue::from_str(&filename) {
+        response
+            .headers_mut()
+            .insert(header::CONTENT_DISPOSITION, filename);
+    }
+    response
 }
 
 async fn event_stream(studio: &SharedStudio) -> Response {

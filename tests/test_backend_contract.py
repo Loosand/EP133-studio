@@ -328,3 +328,76 @@ def test_shared_library_across_interfaces_and_sse(tmp_path):
                 assert (tmp_path / "exports" / f"example.{suffix}").read_bytes() == downloaded.content
 
     asyncio.run(scenario())
+
+
+def test_read_only_device_controls_and_beat_prompt(tmp_path):
+    async def scenario():
+        folder = tmp_path / "backups" / "2026-11-28-120000"
+        folder.mkdir(parents=True)
+        (folder / "manifest.json").write_text('{"format": 1, "complete": true}')
+        incomplete = folder.with_name("2026-11-29-120000")
+        incomplete.mkdir()
+        (incomplete / "manifest.json").write_text('{"format": 1, "complete": false}')
+
+        async with backend(tmp_path) as (mcp, http):
+            assert await command(http, "backup_status") == {
+                "running": False, "stage": None, "done": 0, "total": 0, "message": "", "latest": str(folder),
+            }
+            assert f"backups: latest complete backup: {folder}" in await tool_text(mcp, "status")
+            assert await tool_text(mcp, "cancel_backup") == "no backup is running"
+            prompt = await mcp.get_prompt("make_a_beat", {"style": "swing", "bpm": "96"})
+            assert "a swing beat at around 96 BPM" in prompt.messages[0].content.text
+            kit = await tool_text(mcp, "show_kit")
+            assert "MICRO KICK" in kit
+
+    asyncio.run(scenario())
+
+
+def test_loop_switch_and_immediate_stop_release_notes(tmp_path):
+    async def scenario():
+        async with backend(tmp_path) as (mcp, http):
+            await tool_text(mcp, "connect", {"port": "simulator"})
+            for name, sound in (("Verse", "kick"), ("Fill", "snare"), ("Bridge", "hat")):
+                await command(http, "save_pattern", name=name, text=f"@bpm 120\n@grid 1/4\n{sound}: x---")
+
+            async with http.stream("GET", "/api/events") as stream:
+                lines = stream.aiter_lines()
+                assert await lines.__anext__() == "retry: 1000"
+                assert await lines.__anext__() == ""
+
+                async def until(matches):
+                    events = []
+                    async for line in lines:
+                        if line.startswith("data:"):
+                            event = json.loads(line[5:])
+                            events.append(event)
+                            if matches(event):
+                                return events
+                    pytest.fail("the playback event stream ended early")
+
+                def is_note(event, note, on=True):
+                    return event["type"] == "note" and event["note"] == note and event["on"] is on
+
+                await tool_text(mcp, "play", {"what": "Verse", "loop": True})
+                await until(lambda event: is_note(event, 36))
+                assert (await tool_text(mcp, "play", {"what": "Fill"})).startswith("queued 'Fill'")
+                switched = await until(lambda event: is_note(event, 39))
+                assert any(event["type"] == "queued" for event in switched)
+                release = next(i for i, event in enumerate(switched) if is_note(event, 36, False))
+                next_pass = next(i for i, event in enumerate(switched) if event["type"] == "pass")
+                assert release < next_pass
+                assert switched[next_pass]["label"] == "Fill" and switched[next_pass]["loop"] is True
+                assert http_result(await http.get("/api/state"))["pass"]["label"] == "Fill"
+
+                assert (await command(http, "play", what="Bridge", loop=True, now=True)).startswith("playing 'Bridge'")
+                replaced = await until(lambda event: is_note(event, 43))
+                assert any(is_note(event, 39, False) for event in replaced)
+                assert await tool_text(mcp, "stop") == "stopped"
+                stopped = await until(lambda event: event["type"] == "stopped")
+                assert any(is_note(event, 43, False) for event in stopped)
+                assert await tool_text(mcp, "stop") == "nothing was playing"
+
+            assert http_result(await http.get("/api/state"))["pass"] is None
+            assert await tool_text(mcp, "disconnect") == "disconnected from 'Browser simulator'"
+
+    asyncio.run(scenario())

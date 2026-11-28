@@ -1,10 +1,18 @@
+use crate::midi;
 use crate::studio::{SharedStudio, Studio};
 use crate::web::Web;
 use koii_studio::LibraryError;
 use rmcp::{
-    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
-    model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig},
-    schemars, tool, tool_handler, tool_router, ServerHandler,
+    handler::server::{
+        router::{prompt::PromptRouter, tool::ToolRouter},
+        wrapper::Parameters,
+    },
+    model::{
+        CallToolResult, ContentBlock, Implementation, PromptMessage, Role, ServerCapabilities,
+        ServerConfig,
+    },
+    prompt, prompt_handler, prompt_router, schemars, tool, tool_handler, tool_router, ErrorData,
+    ServerHandler,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -57,6 +65,57 @@ struct Open {
     open_browser: bool,
 }
 
+#[derive(Deserialize, schemars::JsonSchema)]
+struct Connect {
+    port: Option<String>,
+    #[serde(default = "one")]
+    channel: u8,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct Play {
+    what: String,
+    #[serde(default = "one_repeat")]
+    repeat: u16,
+    #[serde(default, rename = "loop")]
+    looping: bool,
+    bpm: Option<u16>,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct Audition {
+    sound: String,
+    #[serde(default = "default_velocity")]
+    velocity: u8,
+    note: Option<String>,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct SoundSearch {
+    search: Option<String>,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct Slot {
+    slot: u16,
+}
+
+#[derive(Deserialize, schemars::JsonSchema)]
+struct BeatPrompt {
+    style: Option<String>,
+    bpm: Option<String>,
+}
+
+fn one() -> u8 {
+    1
+}
+fn one_repeat() -> u16 {
+    1
+}
+fn default_velocity() -> u8 {
+    100
+}
+
 fn open_by_default() -> bool {
     true
 }
@@ -66,6 +125,7 @@ pub struct Mcp {
     studio: SharedStudio,
     web: Web,
     tool_router: ToolRouter<Self>,
+    prompt_router: PromptRouter<Self>,
 }
 
 impl Mcp {
@@ -74,6 +134,7 @@ impl Mcp {
             studio,
             web,
             tool_router: Self::tool_router(),
+            prompt_router: Self::prompt_router(),
         }
     }
 
@@ -101,9 +162,10 @@ impl Mcp {
 }
 
 #[tool_handler(router = self.tool_router)]
+#[prompt_handler(router = self.prompt_router)]
 impl ServerHandler for Mcp {
     fn get_info(&self) -> ServerConfig {
-        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().enable_prompts().build())
             .with_server_info(Implementation::new("koii-studio", env!("CARGO_PKG_VERSION")))
             .with_instructions("This Koii Studio backend provides pattern notation, saved arrangements and MIDI or MusicXML export.")
     }
@@ -111,6 +173,114 @@ impl ServerHandler for Mcp {
 
 #[tool_router]
 impl Mcp {
+    #[tool(description = "Every pad with its MIDI note, factory Project 1 sound, and aliases.")]
+    async fn show_kit(&self) -> CallToolResult {
+        self.invoke("show_kit", json!({}), |studio| Ok(studio.show_kit()))
+            .await
+    }
+    #[tool(description = "List sounds on the EP-133, optionally filtered by name.")]
+    async fn list_device_sounds(
+        &self,
+        Parameters(args): Parameters<SoundSearch>,
+    ) -> CallToolResult {
+        let samples = self.studio.lock().await.samples();
+        let arguments = json!({"search": args.search});
+        let result = samples.summary(args.search).await;
+        self.invoke("list_device_sounds", arguments, |_| result)
+            .await
+    }
+
+    #[tool(description = "Audition a sample slot on the EP-133.")]
+    async fn play_sample(&self, Parameters(args): Parameters<Slot>) -> CallToolResult {
+        let samples = self.studio.lock().await.samples();
+        let result = samples.audition(args.slot).await;
+        self.invoke("play_sample", json!({"slot": args.slot}), |_| result)
+            .await
+    }
+
+    #[tool(
+        description = "Copy samples and projects from the EP-133 to a local backup in the background."
+    )]
+    async fn backup_device(&self) -> CallToolResult {
+        self.invoke("backup_device", json!({}), |studio| {
+            studio.samples().start_backup()
+        })
+        .await
+    }
+
+    #[tool(description = "Cancel the active EP-133 backup after the current sample.")]
+    async fn cancel_backup(&self) -> CallToolResult {
+        self.invoke("cancel_backup", json!({}), |studio| {
+            Ok(studio.samples().cancel_backup().to_owned())
+        })
+        .await
+    }
+
+    #[tool(description = "List MIDI output ports on this computer.")]
+    async fn list_midi_ports(&self) -> CallToolResult {
+        let ports = midi::list_ports();
+        let mut studio = self.studio.lock().await;
+        studio.activity(
+            "claude",
+            "list_midi_ports",
+            json!({}),
+            ports.as_ref().map(|_| None),
+        );
+        match ports {
+            Ok(ports) => {
+                let mut result = CallToolResult::success(
+                    ports.iter().cloned().map(ContentBlock::text).collect(),
+                );
+                result.structured_content = Some(json!({"result": ports}));
+                result
+            }
+            Err(error) => CallToolResult::error(vec![ContentBlock::text(format!(
+                "Error executing tool list_midi_ports: {error}"
+            ))]),
+        }
+    }
+
+    #[tool(description = "Connect to an EP-133 MIDI port or the browser simulator.")]
+    async fn connect(&self, Parameters(args): Parameters<Connect>) -> CallToolResult {
+        self.invoke(
+            "connect",
+            json!({"port": args.port, "channel": args.channel}),
+            |studio| studio.connect(args.port.as_deref(), args.channel),
+        )
+        .await
+    }
+
+    #[tool(description = "Stop playback and close the MIDI connection.")]
+    async fn disconnect(&self) -> CallToolResult {
+        self.invoke("disconnect", json!({}), |studio| Ok(studio.disconnect()))
+            .await
+    }
+
+    #[tool(
+        description = "Play notation, a saved pattern, or an arrangement. Loop edits switch at the end of the current pass."
+    )]
+    async fn play(&self, Parameters(args): Parameters<Play>) -> CallToolResult {
+        self.invoke("play", json!({"what": args.what, "repeat": args.repeat, "loop": args.looping, "bpm": args.bpm}), |studio| {
+            studio.play(&args.what, args.repeat, args.looping, args.bpm.map(Value::from).as_ref(), false)
+        }).await
+    }
+
+    #[tool(description = "Stop playback and release held notes.")]
+    async fn stop(&self) -> CallToolResult {
+        self.invoke("stop", json!({}), |studio| Ok(studio.stop().to_owned()))
+            .await
+    }
+
+    #[tool(description = "Audition one sound while the current pattern keeps playing.")]
+    async fn audition(&self, Parameters(args): Parameters<Audition>) -> CallToolResult {
+        self.invoke(
+            "audition",
+            json!({"sound": args.sound, "velocity": args.velocity, "note": args.note}),
+            |studio| studio.audition(&args.sound, args.velocity, args.note.as_deref()),
+        )
+        .await
+    }
+
     #[tool(description = "Connection, what's playing, and what's saved.")]
     async fn status(&self) -> CallToolResult {
         let url = self.web.url().await;
@@ -238,5 +408,45 @@ impl Mcp {
             |studio| studio.export_musicxml(&args.what, args.filename.as_deref()),
         )
         .await
+    }
+}
+
+#[prompt_router]
+impl Mcp {
+    #[prompt(description = "The full koii studio pattern notation spec.")]
+    fn notation_guide(&self) -> Vec<PromptMessage> {
+        vec![PromptMessage::new_text(
+            Role::User,
+            include_str!("../../../NOTATION.md"),
+        )]
+    }
+
+    #[prompt(description = "EP-133 MIDI facts, setup for pitched tracks, and troubleshooting.")]
+    fn device_guide(&self) -> Vec<PromptMessage> {
+        vec![PromptMessage::new_text(
+            Role::User,
+            include_str!("../../../DEVICE.md"),
+        )]
+    }
+
+    #[prompt(description = "Start a collaborative beat-making session.")]
+    fn make_a_beat(
+        &self,
+        Parameters(args): Parameters<BeatPrompt>,
+    ) -> Result<Vec<PromptMessage>, ErrorData> {
+        let style = args.style.as_deref().unwrap_or("boom bap");
+        let bpm = args
+            .bpm
+            .as_deref()
+            .unwrap_or("90")
+            .trim()
+            .parse::<i64>()
+            .map_err(|_| ErrorData::invalid_params("bpm must be a whole number", None))?;
+        Ok(vec![PromptMessage::new_text(Role::User, format!(
+            "Let's make a {style} beat at around {bpm} BPM on my EP-133. Connect to it, check the kit, then write \
+             a one-bar drum pattern, check it, and play it on loop. Keep the loop running while we iterate: \
+             propose one change at a time, play it (it'll switch at the end of the loop), and save versions we like. \
+             When we have a few parts, arrange them into a song."
+        ))])
     }
 }

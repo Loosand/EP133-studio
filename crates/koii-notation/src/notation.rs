@@ -203,14 +203,14 @@ impl Target {
         }
     }
 
-    pub(crate) fn note(&self) -> Option<u8> {
+    pub fn note(&self) -> Option<u8> {
         match self {
             Self::Pad { note, .. } | Self::Note { note, .. } => Some(*note),
             Self::Channel { .. } => None,
         }
     }
 
-    pub(crate) fn channel(&self) -> Option<u8> {
+    pub fn channel(&self) -> Option<u8> {
         match self {
             Self::Channel { channel, .. } => Some(*channel),
             _ => None,
@@ -227,7 +227,7 @@ impl Target {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct Track {
+pub struct Track {
     pub(crate) name: String,
     pub(crate) target: Target,
     pub(crate) steps: Vec<Step>,
@@ -237,6 +237,14 @@ pub(crate) struct Track {
 }
 
 impl Track {
+    pub fn target(&self) -> &Target {
+        &self.target
+    }
+
+    pub fn chords(&self) -> &[Vec<u8>] {
+        &self.notes
+    }
+
     pub(crate) fn step(&self, index: usize) -> Step {
         self.steps[index % self.steps.len()]
     }
@@ -258,6 +266,20 @@ pub struct Pattern {
 impl Pattern {
     pub fn bpm(&self) -> u16 {
         self.bpm
+    }
+
+    pub fn set_bpm(&mut self, bpm: u16) -> Result<(), NotationError> {
+        if !(20..=300).contains(&bpm) {
+            return Err(NotationError::global(format!(
+                "bpm needs a whole number from 20 to 300, not {bpm}"
+            )));
+        }
+        self.bpm = bpm;
+        Ok(())
+    }
+
+    pub fn tracks(&self) -> &[Track] {
+        &self.tracks
     }
 
     pub fn step_count(&self) -> usize {
@@ -452,7 +474,7 @@ pub(crate) fn note_parts(note: u8) -> (char, Option<char>, i8) {
     )
 }
 
-fn note_name(note: u8) -> String {
+pub fn note_name(note: u8) -> String {
     format!(
         "{}{}",
         NOTE_NAMES[(note % 12) as usize],
