@@ -6,6 +6,7 @@ import {
   CheckIcon,
   ChevronDownIcon,
   DownloadIcon,
+  ExternalLinkIcon,
   FileAudioIcon,
   FileCode2Icon,
   GlobeIcon,
@@ -18,7 +19,7 @@ import { useEffect, useRef, useState } from "react";
 import type { WorkbenchTabId } from "@/components/InteractiveWorkbench";
 import { exportPatternToMidiBlob, downloadBlob, renderPatternToWavBlob } from "@/lib/audio-export";
 import { getDemoSynth } from "@/lib/browser-synth";
-import type { Locale } from "@/lib/content";
+import { type Locale, OFFICIAL_EP133_URL } from "@/lib/content";
 import type { DemoTrack } from "@/lib/demo-studio";
 import { type MidiConnectionState, webMidiManager } from "@/lib/web-midi";
 
@@ -136,11 +137,11 @@ export function StudioTopbar({
   const progressPct = playing ? Math.round(((currentStep + 1) / Math.max(1, totalSteps)) * 100) : 0;
 
   return (
-    <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2 border-b-[2px] border-te-ink bg-te-chassis px-3 py-1.5 shadow-[0_2px_0_rgba(35,31,32,0.12)]">
+    <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2 border-b border-te-ink/15 bg-paper/92 px-3.5 py-2 backdrop-blur-md shadow-[0_1px_2px_rgba(24,22,20,0.04)]">
       {/* Left: Brand Link Back Home + View Tabs */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Link href="/" className="flex items-center gap-1.5 no-underline" title="Back to Landing Page">
-          <span className="te-key inline-flex size-6 items-center justify-center bg-te-orange font-mono text-[10px] font-black text-te-ink">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <Link href="/" className="flex items-center gap-2 no-underline" title="Back to Landing Page">
+          <span className="te-key inline-flex size-6 items-center justify-center rounded-[5px] bg-te-orange font-mono text-[10px] font-black text-te-ink">
             EP
           </span>
           <div className="hidden xl:block leading-none">
@@ -153,13 +154,13 @@ export function StudioTopbar({
           </div>
         </Link>
 
-        <div className="flex items-center gap-0.5 rounded-[3px] border border-te-ink bg-paper-2 p-0.5">
+        <div className="flex items-center gap-0.5 rounded-[6px] border border-te-ink/15 bg-paper-2 p-0.5">
           {tabs.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => onChangeTab(t.id)}
-              className={`rounded-[2px] px-2.5 py-1 font-mono text-[11px] font-bold transition-colors cursor-pointer ${
+              className={`rounded-[4px] px-2.5 py-1 font-mono text-[11px] font-bold transition-colors cursor-pointer ${
                 activeTab === t.id ? "bg-te-ink text-paper" : "text-te-ink-2 hover:text-te-ink"
               }`}
             >
@@ -194,13 +195,13 @@ export function StudioTopbar({
           <span className="hidden sm:inline">{locale === "zh-CN" ? "循环" : "Loop"}</span>
         </button>
 
-        <div className="flex items-center rounded-[3px] border border-te-ink bg-paper-2 p-0.5 font-mono text-[10px] font-bold">
+        <div className="flex items-center rounded-[6px] border border-te-ink/15 bg-paper-2 p-0.5 font-mono text-[10px] font-bold">
           {([1, 2, 4] as const).map((b) => (
             <button
               key={b}
               type="button"
               onClick={() => onChangeBars(b)}
-              className={`rounded-[2px] px-1.5 py-0.5 cursor-pointer ${
+              className={`rounded-[4px] px-1.5 py-0.5 cursor-pointer ${
                 bars === b ? "bg-te-orange text-te-ink" : "text-te-ink-2 hover:text-te-ink"
               }`}
               title={`${b} bar${b > 1 ? "s" : ""}`}
@@ -210,8 +211,8 @@ export function StudioTopbar({
           ))}
         </div>
 
-        <div className="hidden md:flex items-center gap-2 rounded-[3px] border border-te-ink bg-paper px-2 py-1 min-w-[155px]">
-          <div className="h-2 w-14 overflow-hidden rounded-[2px] border border-te-ink/40 bg-paper-2">
+        <div className="hidden md:flex items-center gap-2 rounded-[6px] border border-te-ink/15 bg-paper px-2.5 py-1 min-w-[155px]">
+          <div className="h-2 w-14 overflow-hidden rounded-[2px] border border-te-ink/20 bg-paper-2">
             <div
               className={playing ? "h-full np-fill-active transition-[width] duration-75" : "h-full bg-paper-3"}
               style={{ width: `${playing ? progressPct : 0}%` }}
@@ -244,8 +245,8 @@ export function StudioTopbar({
           </button>
 
           {midiOpen ? (
-            <div className="absolute right-0 top-full z-40 mt-1.5 w-72 rounded-[4px] border-[1.5px] border-te-ink bg-paper p-3 shadow-te space-y-2.5 text-xs">
-              <div className="flex items-center justify-between border-b border-paper-3 pb-1.5">
+            <div className="te-card absolute right-0 top-full z-40 mt-2 w-72 p-3 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between border-b border-te-ink/10 pb-1.5">
                 <strong className="font-mono text-[11px] uppercase text-te-ink">
                   {locale === "zh-CN" ? "浏览器 Web MIDI 直连" : "Chrome Web MIDI Hardware"}
                 </strong>
@@ -317,6 +318,22 @@ export function StudioTopbar({
                   </label>
                 </>
               )}
+
+              <div className="border-t border-te-ink/10 pt-2">
+                <a
+                  href={OFFICIAL_EP133_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-te-ink-2 transition-colors hover:text-te-orange"
+                >
+                  <span>
+                    {locale === "zh-CN"
+                      ? "还没有实体 EP-133？前往 Teenage Engineering 官方了解"
+                      : "Need the hardware? View EP-133 at Teenage Engineering"}
+                  </span>
+                  <ExternalLinkIcon className="size-3 shrink-0" />
+                </a>
+              </div>
             </div>
           ) : null}
         </div>
@@ -334,7 +351,7 @@ export function StudioTopbar({
           </button>
 
           {exportOpen ? (
-            <div className="absolute right-0 top-full z-40 mt-1.5 w-56 rounded-[4px] border-[1.5px] border-te-ink bg-paper p-1.5 shadow-te space-y-1 text-xs">
+            <div className="te-card absolute right-0 top-full z-40 mt-2 w-56 p-1.5 space-y-1 text-xs">
               <button
                 type="button"
                 disabled={renderingWav}

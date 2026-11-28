@@ -1,5 +1,7 @@
 export type Locale = "zh-CN" | "en";
 
+export const OFFICIAL_EP133_URL = "https://teenage.engineering/products/ep-133";
+
 export interface SiteCopy {
   nav: {
     sync: string;
@@ -15,6 +17,7 @@ export interface SiteCopy {
     subtitle: string;
     ctaPrimary: string;
     ctaSecondary: string;
+    heroHardwareLink: string;
     agentSupport: string;
     stats: ReadonlyArray<{ k: string; v: string }>;
   };
@@ -63,10 +66,18 @@ export interface SiteCopy {
     copy: string;
     clients: ReadonlyArray<{ id: string; label: string; note: string; code: string }>;
   };
+  hardware: {
+    eyebrow: string;
+    title: string;
+    body: string;
+    cta: string;
+    note: string;
+  };
   footer: {
     tagline: string;
     credits: string;
     trademark: string;
+    officialLink: string;
   };
 }
 
@@ -80,13 +91,14 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       github: "GitHub",
     },
     hero: {
-      badge: "100% FREE OPEN SOURCE · PURE-WEB SAMPLER & AI MIDI STUDIO",
+      badge: "100% 免费开源 · 纯网页采样器 & AI MIDI 工作站",
       titleTop: "零下载浏览器里的 EP-133 工作站",
       titleAccent: "做音乐、写游戏、接 AI Agent 一站搞定",
       subtitle:
         "无需实体琴也能体验原汁原味的 1:1 节奏编排；为 Vibe Coding 与游戏开发者提供结构化 MIDI / 无缝循环 WAV / WebAudio SFX 生成导出；有实体 EP-133 时通过浏览器 Web MIDI 一插即连，零环境部署。",
       ctaPrimary: "进入免费 Web Studio",
       ctaSecondary: "本地 MCP 接入教程",
+      heroHardwareLink: "体验完想入一台真机？前往 Teenage Engineering 官方产品页",
       agentSupport: "纯网页零下载 · 导出 .WAV / .MID / 游戏 JS 代码 · Chrome Web MIDI 直连真机",
       stats: [
         { k: "纯网页 /studio", v: "零安装全屏工作站 + 本地存档" },
@@ -111,7 +123,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       sentTag: "已通过 WebAudio 触发（连真机时走 USB-C MIDI）",
     },
     sync: {
-      eyebrow: "BIDIRECTIONAL HARDWARE SYNC",
+      eyebrow: "双向硬件同步 · BIDIRECTIONAL SYNC",
       title: "Agent × 浏览器工作台 × EP-133 三端无缝互通",
       desc: "不依赖特定厂商云端：任意本地或远程 MCP Agent 写好节奏，网页瞬间可视化并驱动硬件，你在物理 EP-133 上拍出的每一次鼓击也会毫秒级回传到电脑监视器。",
       nodes: [
@@ -148,7 +160,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       ],
     },
     showcase: {
-      eyebrow: "INTERACTIVE STUDIO WORKBENCH",
+      eyebrow: "交互工作台 · STUDIO WORKBENCH",
       title: "不用安装软件，直接在首页把玩完整 4 视图前端工作台",
       desc: "按 1:1 真机质感复刻步进音序器、Song 多轨时间线、46.875 kHz 实时合成实验室与官方 Super Segment 屏幕图鉴——并与上方 EP-133 面板毫秒级同步。",
       tabs: [
@@ -187,7 +199,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       ],
     },
     modes: {
-      eyebrow: "BUILT FOR BOTH BEGINNERS & PRODUCERS",
+      eyebrow: "新手 & 专业模式 · DUAL MODES",
       title: "一套硬件底座，照顾零基础小白也尊重资深制作人",
       desc: "基于 Teenage Engineering 官方手册深度打磨的交互细节：",
       cards: [
@@ -214,22 +226,22 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       ],
     },
     setup: {
-      eyebrow: "QUICK START · OPEN SOURCE (MIT)",
-      title: "1 分钟克隆启动，接入你手边的任何 AI Agent",
-      desc: "需要 Python 3.9–3.12（Node.js 仅用于构建前端开发）；无硬件也可直接使用内置合成器。",
+      eyebrow: "SETUP",
+      title: "接入你的 AI Agent",
+      desc: "把下面这段话直接发给你的 Agent，或切换标签查看手动配置。需要 Python 3.9–3.12。",
       copied: "已复制",
-      copy: "复制配置",
+      copy: "复制",
       clients: [
         {
           id: "agent-prompt",
-          label: "把这段提示词交给你的 Agent（推荐）",
-          note: "直接复制发给 Claude Code / Cursor / Antigravity / Windsurf / Codex，让它自动帮你拉库装环境并接好硬件：",
+          label: "发给 Agent",
+          note: "发给 Claude Code、Cursor、Antigravity、Windsurf 或 Codex，自动完成克隆、装依赖与 MCP 注册。",
           code: `帮我克隆 https://github.com/Loosand/EP133-studio，用 Python 3.9–3.12 创建虚拟环境并安装 requirements.txt，把 koii_studio_server.py 注册为名为 "ep133-studio" 的 MCP 服务，然后连接我的 EP-133 并打开本地工作台。`,
         },
         {
           id: "install",
           label: "手动安装",
-          note: "在本地拉取独立开源仓库并安装 Python MCP 后端（新版 React 前端已编译随库发布）：",
+          note: "本地克隆仓库并创建 Python 虚拟环境：",
           code: `git clone https://github.com/Loosand/EP133-studio.git
 cd EP133-studio
 uv venv --python 3.12 .venv
@@ -237,8 +249,8 @@ uv pip install -r requirements.txt`,
         },
         {
           id: "mcp-json",
-          label: "2. 接入任意 MCP Agent (JSON)",
-          note: "适用于 Antigravity / Cursor / Windsurf / Claude Desktop / 任意 MCP 客户端配置：",
+          label: "MCP JSON",
+          note: "添加到 Cursor / Antigravity / Windsurf / Claude Desktop 的 MCP 配置文件：",
           code: `{
   "mcpServers": {
     "ep133-studio": {
@@ -250,22 +262,30 @@ uv pip install -r requirements.txt`,
         },
         {
           id: "claude-code",
-          label: "3. Claude Code / CLI 一行命令",
-          note: "或者在终端通过一条命令直接注册 MCP Server：",
+          label: "Claude CLI",
+          note: "在终端通过一行命令直接注册：",
           code: `claude mcp add ep133-studio -- /ABSOLUTE/PATH/TO/EP133-studio/.venv/bin/python /ABSOLUTE/PATH/TO/EP133-studio/koii_studio_server.py`,
         },
         {
           id: "standalone",
-          label: "4. 不开 Agent 独立使用网页",
-          note: "直接启动本地 Visualiser，浏览器自动打开交互真机工作台：",
+          label: "仅本地网页",
+          note: "不接 Agent，直接启动本地工作台：",
           code: `.venv/bin/python -m koii_studio.visualiser`,
         },
       ],
+    },
+    hardware: {
+      eyebrow: "ORIGINAL HARDWARE · 支持原厂硬件",
+      title: "喜欢这种节奏手感？支持 Teenage Engineering 原厂实体机",
+      body: "网页模拟器适合零门槛尝鲜与快速出灵感，但实体 EP-133 K.O. II 的压感机械按键、金属推子、内置麦克风与 128 MB 便携采样体验无可替代。买回真机后，插上 USB-C 即可直接接入本工具的完整 MCP 编曲与 46.875 kHz 音色设计工作流。",
+      cta: "前往 Teenage Engineering 官方购买页",
+      note: "独立开源伴侣项目 · 直达原厂官网，无加价 / 非官方代理",
     },
     footer: {
       tagline: "100% 免费开源的浏览器节奏工作站、游戏音效实验室与 AI MIDI 伴侣工具。",
       credits: "MIT 开源协议 · 上游致谢 benjaminr/mcp-koii 与 kmorrill/ep-series-sysex",
       trademark: "EP-133 Studio 为免费、非商业化学习与创意实验开源项目，与 Teenage Engineering AB 无隶属、合作或官方背书关系。",
+      officialLink: "Teenage Engineering 官方 EP-133",
     },
   },
   en: {
@@ -284,6 +304,7 @@ uv pip install -r requirements.txt`,
         "No hardware required: play a responsive 1:1 WebAudio beat & synth studio right in your browser, export seamless .WAV loops, standard .MID & WebAudio SFX snippets for Vibe Coding games—or plug in a real EP-133 over Chrome Web MIDI.",
       ctaPrimary: "Launch Free Web Studio",
       ctaSecondary: "Local MCP Setup",
+      heroHardwareLink: "Want the real hardware? View EP-133 at Teenage Engineering",
       agentSupport: "Pure Browser · Seamless .WAV / .MID / Game JS Export · Chrome Web MIDI Sync",
       stats: [
         { k: "Full /studio", v: "Zero-install 100dvh Web DAW" },
@@ -415,22 +436,22 @@ uv pip install -r requirements.txt`,
       ],
     },
     setup: {
-      eyebrow: "QUICK START · OPEN SOURCE (MIT)",
-      title: "Clone & Connect to Any MCP Agent in 60 Seconds",
-      desc: "Requires Python 3.9–3.12 (compiled React frontend is bundled out of the box; EP-133 hardware optional).",
+      eyebrow: "SETUP",
+      title: "Connect Your AI Agent",
+      desc: "Send the prompt below to your agent, or switch tabs for manual setup. Requires Python 3.9–3.12.",
       copied: "Copied",
       copy: "Copy",
       clients: [
         {
           id: "agent-prompt",
-          label: "Give this prompt to your Agent (Recommended)",
-          note: "Paste this once into Claude Code, Cursor, Antigravity, Windsurf, or Codex—let your Agent clone, configure MCP, and connect your hardware automatically:",
+          label: "Agent Prompt",
+          note: "Paste into Claude Code, Cursor, Antigravity, Windsurf, or Codex to clone, install dependencies, and register MCP automatically.",
           code: `Clone https://github.com/Loosand/EP133-studio, set up a Python 3.9–3.12 virtualenv with requirements.txt, register koii_studio_server.py as the "ep133-studio" MCP server, connect to my EP-133 over USB MIDI, and open the visualiser.`,
         },
         {
           id: "install",
-          label: "Manual Install",
-          note: "Set up a Python virtualenv with all MIDI & synthesis dependencies:",
+          label: "Manual",
+          note: "Clone the repository and create a Python virtualenv:",
           code: `git clone https://github.com/Loosand/EP133-studio.git
 cd EP133-studio
 uv venv --python 3.12 .venv
@@ -438,7 +459,7 @@ uv pip install -r requirements.txt`,
         },
         {
           id: "mcp-json",
-          label: "2. Any MCP Agent (JSON)",
+          label: "MCP JSON",
           note: "Add to Cursor, Antigravity, Windsurf, or Claude Desktop MCP config:",
           code: `{
   "mcpServers": {
@@ -451,23 +472,31 @@ uv pip install -r requirements.txt`,
         },
         {
           id: "claude-code",
-          label: "3. Claude Code CLI",
+          label: "Claude CLI",
           note: "Register in one terminal command:",
           code: `claude mcp add ep133-studio -- /ABSOLUTE/PATH/TO/EP133-studio/.venv/bin/python /ABSOLUTE/PATH/TO/EP133-studio/koii_studio_server.py`,
         },
         {
           id: "standalone",
-          label: "4. Standalone Browser Studio",
+          label: "Web Only",
           note: "Launch the local workbench directly without an AI client:",
           code: `.venv/bin/python -m koii_studio.visualiser`,
         },
       ],
+    },
+    hardware: {
+      eyebrow: "ORIGINAL HARDWARE",
+      title: "Enjoying the workflow? Support the real EP-133 K.O. II",
+      body: "The browser studio is built for instant exploration and rapid sketching, while the physical EP-133 K.O. II delivers tactile pressure-sensitive keys, a milled fader, built-in mic, and portable sampling. Plug it in via USB-C anytime to unlock the full MCP hardware workflow.",
+      cta: "Official EP-133 Page at Teenage Engineering",
+      note: "Independent open-source companion · Direct link to Teenage Engineering's official store",
     },
     footer: {
       tagline: "100% free, open-source browser beat workstation, game SFX lab & AI MIDI companion.",
       credits: "MIT License · Based on benjaminr/mcp-koii & kmorrill/ep-series-sysex",
       trademark:
         "EP-133 Studio is an independent, free, educational open-source project and is not affiliated with or endorsed by Teenage Engineering AB.",
+      officialLink: "Official EP-133 Hardware",
     },
   },
 };

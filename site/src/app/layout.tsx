@@ -1,9 +1,36 @@
 import type { Metadata } from "next";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import { SITE_URL } from "./robots";
 import "./globals.css";
 
+const inter = Inter({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-inter",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-jetbrains-mono",
+});
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  alternates: {
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   title: {
     default: "EP-133 Studio — EP-133 K.O. II × Any AI Agent (MCP Studio & 1:1 Simulator)",
     template: "%s · EP-133 Studio",
@@ -25,6 +52,7 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     type: "website",
+    siteName: "EP-133 Studio",
     url: SITE_URL,
     title: "EP-133 Studio — Make Beats & Sounds on EP-133 K.O. II with Any AI Agent",
     description:
@@ -62,7 +90,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   };
 
   return (
-    <html lang="zh-CN">
+    <html lang="zh-CN" className={`${inter.variable} ${jetbrainsMono.variable}`}>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         {children}

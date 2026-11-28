@@ -72,9 +72,15 @@ export function FullWebStudio() {
         getNotationText={seq.getNotationText}
       />
 
-      <main className="mx-auto grid w-full max-w-[1600px] flex-1 gap-3 p-3 lg:min-h-0 lg:grid-cols-12">
+      <main
+        className={`mx-auto grid w-full max-w-[1600px] flex-1 gap-3.5 p-3.5 lg:min-h-0 ${
+          aiOpen
+            ? "lg:grid-cols-[364px_minmax(0,1fr)_272px] xl:grid-cols-[408px_minmax(0,1fr)_296px]"
+            : "lg:grid-cols-[380px_minmax(0,1fr)] xl:grid-cols-[420px_minmax(0,1fr)]"
+        }`}
+      >
         {/* Left: 1:1 Tactile EP-133 Hardware Deck */}
-        <section className="thin-scroll lg:col-span-4 lg:overflow-y-auto pr-0.5">
+        <section className="thin-scroll lg:overflow-y-auto pr-0.5">
           <HeroEp133Unit
             locale={locale}
             playing={seq.playing}
@@ -97,7 +103,7 @@ export function FullWebStudio() {
         </section>
 
         {/* Center: Multi-Bar Step Sequencer / Song / Custom Sounds / Atlas */}
-        <section className={`thin-scroll lg:overflow-y-auto pr-0.5 ${aiOpen ? "lg:col-span-5" : "lg:col-span-8"}`}>
+        <section className="thin-scroll min-w-0 lg:overflow-y-auto pr-0.5">
           {activeTab === "beat" ? (
             <StudioBeatPanel
               locale={locale}
@@ -136,7 +142,7 @@ export function FullWebStudio() {
 
         {/* Right: Collapsible AI Composer Sidebar */}
         {aiOpen ? (
-          <section className="lg:col-span-3 lg:min-h-0">
+          <section className="min-w-0 lg:min-h-0">
             <AiComposerSidebar
               locale={locale}
               presetId={seq.presetId}

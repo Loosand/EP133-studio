@@ -159,23 +159,23 @@ export function StudioBeatPanel({
   return (
     <div className="space-y-3">
       {isGuide ? (
-        <div className="rounded-[3px] border-[1.5px] border-te-ink bg-te-orange-soft/75 px-3 py-1.5 text-xs text-te-ink">
+        <div className="rounded-[6px] border border-te-orange/30 bg-te-orange-soft/55 px-3 py-2 text-xs text-te-ink">
           {locale === "zh-CN"
             ? "纯网页 Studio：支持 1/2/4 小节、多轨 M/S 独奏静音、双向记号编辑与浏览本地保存；随时可用顶栏导出 .WAV / .MID 或连接真机。"
             : "Full Web Studio: Toggle 1/2/4 bars, Mute/Solo tracks, edit Grid or Notation two-way, save locally, and export real .WAV / .MID anytime."}
         </div>
       ) : null}
 
-      <div className="rounded-[4px] border-[1.5px] border-te-ink bg-paper p-3 shadow-te-sm space-y-2.5">
+      <div className="te-panel p-3.5 space-y-3">
         {/* Pattern Header Row */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-paper-3 pb-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-te-ink/10 pb-2.5">
           <div className="flex flex-wrap items-center gap-1.5">
             <input
               type="text"
               value={patternName}
               onChange={(e) => onChangePatternName(e.currentTarget.value)}
               aria-label="Pattern Name"
-              className="w-40 rounded-[3px] border border-te-ink bg-white px-2.5 py-1 font-mono text-xs font-bold text-te-ink focus:outline-2 focus:outline-te-orange"
+              className="w-40 rounded-[5px] border border-te-ink/20 bg-white px-2.5 py-1 font-mono text-xs font-bold text-te-ink focus:outline-2 focus:outline-te-orange"
             />
             <button
               type="button"
@@ -191,11 +191,11 @@ export function StudioBeatPanel({
             </button>
           </div>
 
-          <div className="flex items-center gap-1 rounded-[3px] border border-te-ink bg-paper-2 p-0.5 font-mono text-[11px] font-bold">
+          <div className="flex items-center gap-1 rounded-[6px] border border-te-ink/15 bg-paper-2 p-0.5 font-mono text-[11px] font-bold">
             <button
               type="button"
               onClick={() => setSubTab("grid")}
-              className={`rounded-[2px] px-2.5 py-0.5 cursor-pointer ${
+              className={`rounded-[4px] px-2.5 py-0.5 cursor-pointer ${
                 subTab === "grid" ? "bg-te-ink text-paper" : "text-te-ink-2 hover:text-te-ink"
               }`}
             >
@@ -204,7 +204,7 @@ export function StudioBeatPanel({
             <button
               type="button"
               onClick={() => setSubTab("text")}
-              className={`rounded-[2px] px-2.5 py-0.5 cursor-pointer ${
+              className={`rounded-[4px] px-2.5 py-0.5 cursor-pointer ${
                 subTab === "text" ? "bg-te-ink text-paper" : "text-te-ink-2 hover:text-te-ink"
               }`}
             >
@@ -214,7 +214,7 @@ export function StudioBeatPanel({
         </div>
 
         {/* Controls Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[3px] border border-paper-3 bg-paper-2 px-2.5 py-1.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-te-ink/10 bg-paper-2 px-2.5 py-1.5 text-xs">
           <div className="flex flex-wrap items-center gap-3">
             <label className="inline-flex items-center gap-1.5">
               <span className="font-num text-[10px] font-bold uppercase text-te-muted">BPM</span>
@@ -227,7 +227,7 @@ export function StudioBeatPanel({
                   const n = Number(e.currentTarget.value);
                   if (Number.isFinite(n)) onChangeBpm(Math.max(40, Math.min(240, Math.round(n))));
                 }}
-                className="w-14 rounded-[2px] border border-te-ink bg-white px-1.5 py-0.5 font-num text-xs font-bold text-te-ink"
+                className="w-14 rounded-[4px] border border-te-ink/20 bg-white px-1.5 py-0.5 font-num text-xs font-bold text-te-ink"
               />
             </label>
 
@@ -251,8 +251,8 @@ export function StudioBeatPanel({
                   key={b}
                   type="button"
                   onClick={() => onChangeBars(b)}
-                  className={`rounded-[2px] border border-te-ink px-1.5 py-0.5 cursor-pointer ${
-                    bars === b ? "bg-te-ink text-paper" : "bg-paper text-te-ink"
+                  className={`rounded-[4px] border px-1.5 py-0.5 cursor-pointer ${
+                    bars === b ? "border-te-ink/25 bg-te-ink text-paper" : "border-te-ink/15 bg-paper text-te-ink"
                   }`}
                 >
                   {b}
@@ -269,8 +269,10 @@ export function StudioBeatPanel({
                   type="button"
                   title={locale === "zh-CN" ? b.titleZh : b.titleEn}
                   onClick={() => setBrush(b.symbol)}
-                  className={`min-w-6 rounded-[2px] border border-te-ink px-1.5 py-0.5 font-mono text-[11px] font-bold cursor-pointer ${
-                    brush === b.symbol ? "bg-te-ink text-paper" : "bg-paper text-te-ink hover:bg-white"
+                  className={`min-w-6 rounded-[4px] border px-1.5 py-0.5 font-mono text-[11px] font-bold cursor-pointer ${
+                    brush === b.symbol
+                      ? "border-te-ink/25 bg-te-ink text-paper"
+                      : "border-te-ink/15 bg-paper text-te-ink hover:bg-white"
                   }`}
                 >
                   {b.label}
@@ -284,7 +286,7 @@ export function StudioBeatPanel({
         {subTab === "grid" ? (
           <>
             <div ref={scrollerRef} className="step-grid-wrap thin-scroll">
-              <div className="step-grid" style={{ "--steps": totalSteps } as React.CSSProperties}>
+              <div className="step-grid" data-bars={bars} style={{ "--steps": totalSteps } as React.CSSProperties}>
                 <div className="step-grid-row step-grid-header">
                   <div className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-te-muted">
                     {locale === "zh-CN" ? "声部 / M / S" : "TRACK / M / S"}
@@ -409,14 +411,14 @@ export function StudioBeatPanel({
             </div>
 
             {/* Add Track Bar */}
-            <div className="flex flex-wrap items-center gap-2 border-t border-paper-3 pt-2">
+            <div className="flex flex-wrap items-center gap-2 border-t border-te-ink/10 pt-2.5">
               <span className="font-mono text-[10px] font-bold uppercase text-te-muted">
                 {locale === "zh-CN" ? "添加轨道" : "ADD TRACK"}
               </span>
               <select
                 value={addChoice}
                 onChange={(e) => setAddChoice(e.currentTarget.value)}
-                className="rounded-[2px] border border-te-ink bg-white px-2 py-1 font-mono text-xs"
+                className="rounded-[5px] border border-te-ink/20 bg-white px-2 py-1 font-mono text-xs"
               >
                 {TRACK_TEMPLATES.map((t) => (
                   <option key={t.name} value={t.name}>
@@ -472,7 +474,7 @@ export function StudioBeatPanel({
 
       {/* Browser Local Saved Library */}
       {library.length > 0 ? (
-        <div className="rounded-[4px] border-[1.5px] border-te-ink bg-paper p-3 shadow-te-sm">
+        <div className="te-panel p-3.5">
           <div className="flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-[0.06em] text-te-ink">
             <FolderOpenIcon className="size-3.5 text-te-orange" />
             {locale === "zh-CN" ? "浏览器本地工程库 (Indexed / Local)" : "Saved Local Library"}
@@ -481,7 +483,7 @@ export function StudioBeatPanel({
             {library.map((item) => (
               <div
                 key={item.id}
-                className="inline-flex items-center gap-1.5 rounded-[3px] border border-te-ink/50 bg-paper-2 px-2 py-1 font-mono text-[11px]"
+                className="inline-flex items-center gap-1.5 rounded-[5px] border border-te-ink/15 bg-paper-2 px-2.5 py-1 font-mono text-[11px]"
               >
                 <button
                   type="button"

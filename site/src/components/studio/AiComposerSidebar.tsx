@@ -130,8 +130,8 @@ export function AiComposerSidebar({
   const beatPresets = DEMO_PRESETS.filter((p) => p.category === "beat");
 
   return (
-    <aside className="flex h-full flex-col rounded-[4px] border-[1.5px] border-te-ink bg-paper shadow-te-sm overflow-hidden">
-      <div className="flex items-center justify-between border-b-[1.5px] border-te-ink bg-paper-2 px-3 py-2">
+    <aside className="te-panel flex h-full flex-col overflow-hidden">
+      <div className="flex items-center justify-between border-b border-te-ink/12 bg-paper-2/80 px-3 py-2.5">
         <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase text-te-ink">
           <BotIcon className="size-3.5 text-te-orange" />
           <span>{locale === "zh-CN" ? "AI 编曲副驾" : "AI Composer"}</span>
@@ -140,8 +140,10 @@ export function AiComposerSidebar({
           <button
             type="button"
             onClick={() => setMode("presets")}
-            className={`rounded-[2px] border border-te-ink px-2 py-0.5 cursor-pointer ${
-              mode === "presets" ? "bg-te-ink text-paper" : "bg-paper text-te-ink-2"
+            className={`rounded-[4px] border px-2 py-0.5 cursor-pointer ${
+              mode === "presets"
+                ? "border-te-ink/25 bg-te-ink text-paper"
+                : "border-te-ink/15 bg-paper text-te-ink-2 hover:bg-white"
             }`}
           >
             {locale === "zh-CN" ? "场景模板" : "Templates"}
@@ -149,8 +151,10 @@ export function AiComposerSidebar({
           <button
             type="button"
             onClick={() => setMode("byok")}
-            className={`rounded-[2px] border border-te-ink px-2 py-0.5 cursor-pointer ${
-              mode === "byok" ? "bg-te-orange text-te-ink" : "bg-paper text-te-ink-2"
+            className={`rounded-[4px] border px-2 py-0.5 cursor-pointer ${
+              mode === "byok"
+                ? "border-te-ink/25 bg-te-orange text-te-ink"
+                : "border-te-ink/15 bg-paper text-te-ink-2 hover:bg-white"
             }`}
           >
             {locale === "zh-CN" ? "AI 对话" : "Live AI"}
@@ -172,10 +176,10 @@ export function AiComposerSidebar({
                     key={p.id}
                     type="button"
                     onClick={() => onSelectPreset(p.id, true)}
-                    className={`w-full rounded-[3px] border px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
+                    className={`w-full rounded-[6px] border px-2.5 py-2 text-left transition-all cursor-pointer ${
                       presetId === p.id
-                        ? "border-te-ink bg-te-orange-soft/75 font-semibold"
-                        : "border-te-ink/35 bg-paper-2/60 hover:border-te-ink hover:bg-white"
+                        ? "border-te-orange/50 bg-te-orange-soft/60 font-semibold shadow-[0_1px_2px_rgba(241,90,34,0.1)]"
+                        : "border-te-ink/12 bg-paper-2/60 hover:border-te-ink/25 hover:bg-white"
                     }`}
                   >
                     <div className="flex justify-between font-mono text-[10px] font-bold text-te-ink">
@@ -201,10 +205,10 @@ export function AiComposerSidebar({
                     key={p.id}
                     type="button"
                     onClick={() => onSelectPreset(p.id, true)}
-                    className={`w-full rounded-[3px] border px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
+                    className={`w-full rounded-[6px] border px-2.5 py-2 text-left transition-all cursor-pointer ${
                       presetId === p.id
-                        ? "border-te-ink bg-te-orange-soft/75 font-semibold"
-                        : "border-te-ink/35 bg-paper-2/60 hover:border-te-ink hover:bg-white"
+                        ? "border-te-orange/50 bg-te-orange-soft/60 font-semibold shadow-[0_1px_2px_rgba(241,90,34,0.1)]"
+                        : "border-te-ink/12 bg-paper-2/60 hover:border-te-ink/25 hover:bg-white"
                     }`}
                   >
                     <div className="flex justify-between font-mono text-[10px] font-bold text-te-ink">
@@ -222,7 +226,7 @@ export function AiComposerSidebar({
         ) : (
           <div className="space-y-3">
             {/* BYOK Live Chat */}
-            <div className="space-y-2 rounded-[3px] border border-te-ink/40 bg-paper-2/60 p-2.5">
+            <div className="space-y-2 rounded-[6px] border border-te-ink/12 bg-paper-2/60 p-2.5">
               <div className="flex items-center justify-between">
                 <span className="font-mono text-[10px] font-bold uppercase text-te-ink">
                   {locale === "zh-CN" ? "自带 Key 直连大模型 (纯浏览器)" : "BYOK Browser AI"}
@@ -294,7 +298,7 @@ export function AiComposerSidebar({
             </div>
 
             {/* Zero-Key Free Clipboard Workflow */}
-            <div className="space-y-2 rounded-[3px] border border-te-ink/40 bg-paper p-2.5">
+            <div className="space-y-2 rounded-[6px] border border-te-ink/12 bg-paper p-2.5">
               <div className="font-mono text-[10px] font-bold uppercase text-te-ink">
                 {locale === "zh-CN" ? "零 Key 免费玩法：粘贴外部 AI 输出" : "Free No-Key Paste Import"}
               </div>

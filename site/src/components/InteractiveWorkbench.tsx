@@ -69,12 +69,12 @@ export function InteractiveWorkbench({
 
   return (
     <div className="te-card overflow-hidden bg-ground">
-      {/* Authentic 45px Single-Row KOII Studio Topbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b-[2px] border-te-ink bg-te-chassis px-3 py-2">
+      {/* Authentic Single-Row KOII Studio Topbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-te-ink/15 bg-te-chassis/90 px-3 py-2">
         {/* Left: EP Keycap + Workspace View Tabs */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1.5 select-none">
-            <span className="inline-flex size-6 items-center justify-center rounded-[3px] border-[1.5px] border-te-ink bg-te-orange font-mono text-[10px] font-black text-te-ink shadow-te-key">
+            <span className="inline-flex size-6 items-center justify-center rounded-[5px] border border-te-ink/25 bg-te-orange font-mono text-[10px] font-black text-te-ink shadow-te-key">
               EP
             </span>
             <div className="hidden sm:block leading-none">
@@ -87,13 +87,13 @@ export function InteractiveWorkbench({
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-1 rounded-[3px] border border-te-ink bg-paper-2 p-0.5">
+          <div className="flex flex-wrap gap-1 rounded-[6px] border border-te-ink/12 bg-paper-2 p-0.5">
             {tabs.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => onChangeTab(t.id)}
-                className={`rounded-[2px] px-2.5 py-1 font-mono text-[11px] font-bold transition-colors cursor-pointer ${
+                className={`rounded-[4px] px-2.5 py-1 font-mono text-[11px] font-bold transition-colors cursor-pointer ${
                   activeTab === t.id ? "bg-te-ink text-paper" : "text-te-ink-2 hover:text-te-ink"
                 }`}
               >
@@ -129,8 +129,8 @@ export function InteractiveWorkbench({
           </button>
 
           {/* Now Playing Stripe Bar */}
-          <div className="hidden md:flex items-center gap-2 rounded-[3px] border border-te-ink bg-paper px-2 py-1 min-w-[165px]">
-            <div className="h-2 w-16 overflow-hidden rounded-[2px] border border-te-ink/40 bg-paper-2">
+          <div className="hidden md:flex items-center gap-2 rounded-[5px] border border-te-ink/15 bg-paper px-2.5 py-1 min-w-[165px]">
+            <div className="h-2 w-16 overflow-hidden rounded-[2px] border border-te-ink/20 bg-paper-2">
               <div
                 className={playing ? "h-full np-fill-active transition-[width] duration-75" : "h-full bg-paper-3"}
                 style={{ width: `${playing ? progressPct : 0}%` }}
@@ -144,7 +144,7 @@ export function InteractiveWorkbench({
 
         {/* Right: Guide / Pro Toggle */}
         <div className="flex items-center gap-1.5">
-          <span className="hidden xl:inline-block rounded-[2px] border border-te-ink/40 bg-paper px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-te-ink-2">
+          <span className="hidden xl:inline-block rounded-[4px] border border-te-ink/15 bg-paper px-2 py-0.5 font-mono text-[9.5px] font-bold text-te-ink-2">
             SIM · WEBAUDIO
           </span>
           <button

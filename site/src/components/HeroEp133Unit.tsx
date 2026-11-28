@@ -1008,17 +1008,17 @@ export function HeroEp133Unit({
 
       {/* Compact Industrial Bar beneath Hero Unit */}
       <div className="mx-auto max-w-[440px] space-y-2">
-        <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-te-ink-2">
+        <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] text-te-ink-2">
           <span className="inline-flex items-center gap-1">
-            <span className="inline-block size-2.5 rounded-[2px] border border-te-ink bg-te-orange" />
+            <span className="inline-block size-2.5 rounded-[3px] border border-te-ink/25 bg-te-orange" />
             {locale === "zh-CN" ? "Agent / 网页触发" : "Agent / Web"}
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="inline-block size-2.5 rounded-[2px] border border-te-ink bg-te-blue" />
+            <span className="inline-block size-2.5 rounded-[3px] border border-te-ink/25 bg-te-blue" />
             {locale === "zh-CN" ? "真机打击垫" : "HW Pad"}
           </span>
           {faderTargetIndex !== 0 || draggingCtrl === "fader" ? (
-            <span className="rounded-[2px] border border-te-ink/35 bg-paper px-1 py-0.5 text-[9px] font-bold text-te-ink">
+            <span className="rounded-[4px] border border-te-ink/15 bg-paper px-1.5 py-0.5 text-[9px] font-bold text-te-ink">
               {activeFaderTarget.legend} {fader}%
             </span>
           ) : null}
@@ -1027,10 +1027,10 @@ export function HeroEp133Unit({
             type="button"
             aria-pressed={keyboardPads}
             onClick={() => setKeyboardPads((v) => !v)}
-            className={`ml-auto inline-flex items-center gap-1 rounded-[2px] border px-2 py-0.5 text-[10px] font-bold transition-colors cursor-pointer ${
+            className={`ml-auto inline-flex items-center gap-1 rounded-[5px] border px-2 py-0.5 text-[10px] font-bold transition-colors cursor-pointer ${
               keyboardPads
-                ? "border-te-ink bg-te-orange text-te-ink"
-                : "border-te-ink/50 bg-paper text-te-ink-2 hover:border-te-ink hover:text-te-ink"
+                ? "border-te-ink/25 bg-te-orange text-te-ink"
+                : "border-te-ink/15 bg-paper text-te-ink-2 hover:border-te-ink/30 hover:text-te-ink"
             }`}
           >
             <KeyboardIcon className="size-3" />
@@ -1039,7 +1039,7 @@ export function HeroEp133Unit({
         </div>
 
         {/* Preset Switcher Pills */}
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1.5">
           {DEMO_PRESETS.slice(0, 3).map((p) => (
             <button
               key={p.id}
@@ -1048,8 +1048,10 @@ export function HeroEp133Unit({
                 onSelectPreset(p.id);
                 flashScreen(String(p.bpm), `${p.label} loaded`);
               }}
-              className={`rounded-[2px] border border-te-ink px-2 py-1 font-mono text-[10px] font-bold cursor-pointer transition-colors ${
-                presetId === p.id ? "bg-te-ink text-paper" : "bg-paper text-te-ink-2 hover:bg-white"
+              className={`rounded-[5px] border px-2.5 py-1 font-mono text-[10px] font-bold cursor-pointer transition-colors ${
+                presetId === p.id
+                  ? "border-te-ink/25 bg-te-ink text-paper"
+                  : "border-te-ink/15 bg-paper text-te-ink-2 hover:bg-white hover:text-te-ink"
               }`}
             >
               {p.label}
@@ -1059,7 +1061,7 @@ export function HeroEp133Unit({
 
         {/* On-demand Hardware Control Inspector (zero noise at rest, rich on hover) */}
         {inspectedDoc ? (
-          <div className="rounded-[3px] border-[1.5px] border-te-ink/60 bg-paper px-2.5 py-2 text-[11px] leading-snug shadow-te-sm">
+          <div className="rounded-[6px] border border-te-ink/15 bg-paper px-3 py-2 text-[11px] leading-snug shadow-te-sm">
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[9px] font-bold uppercase tracking-[0.08em] text-te-orange">
                 {locale === "zh-CN" ? "真机按键百科" : "HARDWARE GUIDE"}

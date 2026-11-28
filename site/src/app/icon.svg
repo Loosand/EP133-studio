@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect x="1.5" y="1.5" width="29" height="29" rx="6" fill="#f15a22" stroke="#231f20" stroke-width="2" />
+  <text
+    x="16"
+    y="21"
+    text-anchor="middle"
+    font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+    font-size="14"
+    font-weight="900"
+    letter-spacing="-0.5"
+    fill="#231f20"
+  >
+    EP
+  </text>
+</svg>

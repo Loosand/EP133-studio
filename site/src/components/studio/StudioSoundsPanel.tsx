@@ -107,7 +107,7 @@ export function StudioSoundsPanel({ locale, isGuide }: { locale: Locale; isGuide
   return (
     <div className="space-y-3">
       {isGuide ? (
-        <div className="rounded-[3px] border-[1.5px] border-te-ink bg-te-orange-soft/75 px-3 py-1.5 text-xs text-te-ink">
+        <div className="rounded-[6px] border border-te-orange/30 bg-te-orange-soft/55 px-3 py-2 text-xs text-te-ink">
           {locale === "zh-CN"
             ? "自定义采样 & 游戏 SFX 实验室：可直接把本地 WAV/MP3 拖进左侧打击垫替换声音（并会同步导出进 .WAV！）；右侧可快速捏出游戏金币/激光/爆炸音并一键复制零依赖 JS 代码。"
             : "Custom Samples & Game SFX Lab: Drop WAV/MP3 files onto any pad (baked right into .WAV exports!), or craft WebAudio SFX on the right and copy zero-dependency JS."}
@@ -116,15 +116,15 @@ export function StudioSoundsPanel({ locale, isGuide }: { locale: Locale; isGuide
 
       <div className="grid gap-3 lg:grid-cols-12">
         {/* Left: Custom WAV Drag-and-Drop Pad Bank */}
-        <div className="rounded-[4px] border-[1.5px] border-te-ink bg-paper p-3 shadow-te-sm lg:col-span-5 space-y-2.5">
-          <div className="flex items-center justify-between border-b border-paper-3 pb-2">
+        <div className="te-panel p-3.5 lg:col-span-5 space-y-2.5">
+          <div className="flex items-center justify-between border-b border-te-ink/10 pb-2">
             <span className="font-mono text-[10.5px] font-bold uppercase text-te-ink">
               {locale === "zh-CN" ? "Group A 打击垫（支持拖放 WAV）" : "Group A Pads (Drop WAV/MP3)"}
             </span>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1 rounded-[2px] border border-te-ink bg-paper-2 px-2 py-0.5 font-mono text-[10px] font-bold text-te-ink hover:bg-white cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-[5px] border border-te-ink/15 bg-paper-2 px-2 py-0.5 font-mono text-[10px] font-bold text-te-ink hover:bg-white cursor-pointer"
             >
               <UploadIcon className="size-3 text-te-orange" />
               {locale === "zh-CN" ? "上传样本" : "Load WAV"}
@@ -178,10 +178,10 @@ export function StudioSoundsPanel({ locale, isGuide }: { locale: Locale; isGuide
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") setSelectedPad(padId);
                   }}
-                  className={`relative rounded-[3px] border p-2 text-left transition-colors cursor-pointer ${
+                  className={`relative rounded-[5px] border p-2 text-left transition-colors cursor-pointer ${
                     isSel
-                      ? "border-te-ink bg-te-orange text-te-ink shadow-te-key"
-                      : "border-te-ink/35 bg-paper-2/70 text-te-ink hover:border-te-ink hover:bg-white"
+                      ? "border-te-ink/30 bg-te-orange text-te-ink shadow-te-key"
+                      : "border-te-ink/12 bg-paper-2/70 text-te-ink hover:border-te-ink/30 hover:bg-white"
                   }`}
                 >
                   <div className="flex items-center justify-between font-mono text-[9.5px]">
@@ -214,8 +214,8 @@ export function StudioSoundsPanel({ locale, isGuide }: { locale: Locale; isGuide
         </div>
 
         {/* Right: Game Dev SFX & 46.875 kHz Synth Lab */}
-        <div className="rounded-[4px] border-[1.5px] border-te-ink bg-paper p-3 shadow-te-sm lg:col-span-7 space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-paper-3 pb-2">
+        <div className="te-panel p-3.5 lg:col-span-7 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-te-ink/10 pb-2">
             <div>
               <div className="font-mono text-[10.5px] font-bold uppercase text-te-ink">
                 {locale === "zh-CN" ? "合成音色 & 游戏 SFX 生成器" : "Synth & Game SFX Lab"}
@@ -299,7 +299,7 @@ export function StudioSoundsPanel({ locale, isGuide }: { locale: Locale; isGuide
           </div>
 
           {/* Waveform SVG */}
-          <div className="overflow-hidden rounded-[3px] border border-te-ink bg-[#151516] p-2">
+          <div className="overflow-hidden rounded-[6px] border border-te-ink/20 bg-[#151516] p-2">
             <svg viewBox="0 0 420 100" className="h-24 w-full">
               <line x1="0" y1="50" x2="420" y2="50" stroke="#2f2e32" strokeDasharray="3 3" strokeWidth="1" />
               <path d={envPath} fill="none" stroke="#5394b5" strokeWidth="1.4" opacity="0.85" />
@@ -317,8 +317,10 @@ export function StudioSoundsPanel({ locale, isGuide }: { locale: Locale; isGuide
                   setEngine(eng);
                   auditionCustom({ engine: eng });
                 }}
-                className={`rounded-[2px] border border-te-ink px-2.5 py-0.5 font-mono text-[10.5px] font-bold cursor-pointer ${
-                  engine === eng ? "bg-te-ink text-paper" : "bg-paper-2 text-te-ink-2"
+                className={`rounded-[5px] border px-2.5 py-0.5 font-mono text-[10.5px] font-bold cursor-pointer ${
+                  engine === eng
+                    ? "border-te-ink/25 bg-te-ink text-paper"
+                    : "border-te-ink/15 bg-paper-2 text-te-ink-2 hover:bg-white"
                 }`}
               >
                 {eng}
