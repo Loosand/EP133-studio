@@ -1,0 +1,26 @@
+{
+  "name": "@ep133/hardware",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./screen": "./src/ep133-screen.tsx",
+    "./screen-data": "./src/ep133-screen-data.ts",
+    "./ep133.css": "./src/ep133.css"
+  },
+  "dependencies": {
+    "@ep133/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0"
+  }
+}

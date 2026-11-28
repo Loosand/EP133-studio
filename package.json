@@ -1,0 +1,14 @@
+{
+  "name": "ep133-studio-monorepo",
+  "private": true,
+  "packageManager": "pnpm@10.30.2",
+  "scripts": {
+    "dev:site": "pnpm --filter @ep133/site dev --port 3000",
+    "dev:studio": "pnpm --filter @ep133/studio dev",
+    "build:site": "pnpm --filter @ep133/site build",
+    "build:studio": "pnpm --filter @ep133/studio build",
+    "typecheck": "pnpm --filter @ep133/site typecheck && pnpm --filter @ep133/studio typecheck",
+    "lint:studio": "pnpm --filter @ep133/studio lint",
+    "test:studio": "pnpm --filter @ep133/studio test:run"
+  }
+}

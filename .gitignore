@@ -1,15 +1,14 @@
-# Build output
+# Build output & dependencies
 target/
-/web/dist/
-/web/node_modules/
-/site/node_modules/
-/site/.next/
-/site/.vercel/
-/site/*.tsbuildinfo
+node_modules/
+/apps/studio/dist/
+/apps/site/.next/
+/apps/site/.vercel/
+*.tsbuildinfo
 
 # Local configuration and logs
 .env
-/site/.env*
+/apps/site/.env*
 *.log
 .vscode/
 *.code-workspace
