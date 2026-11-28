@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Ep133Unit } from "@/components/beat/Ep133Unit";
 import { PatternEditor } from "@/components/beat/PatternEditor";
 import { PatternList } from "@/components/beat/PatternList";
+import { useDeviceStore } from "@/stores/device-store";
 import { useEditorStore } from "@/stores/editor-store";
 import { useI18nStore } from "@/stores/i18n-store";
 import { usePadsStore } from "@/stores/pads-store";
@@ -141,7 +142,15 @@ describe("M2 beat view components", () => {
       browserSound: false,
     });
 
-    usePadsStore.setState({ project: null, pads: {}, loaded: false, loading: false, statusError: false });
+    usePadsStore.setState({
+      project: null,
+      pads: {},
+      deviceSelection: null,
+      loaded: false,
+      loading: false,
+      statusError: false,
+    });
+    useDeviceStore.setState({ deviceTransport: null });
 
     const m = emptyModel();
     useEditorStore.setState({
@@ -367,5 +376,51 @@ describe("M2 beat view components", () => {
       useI18nStore.getState().setMode("pro");
     });
     expect(screen.queryByText("EP-133 Key Guide")).not.toBeInTheDocument();
+  });
+
+  it("syncs active group and selected pad from hardware deviceSelection while allowing manual group clicks", () => {
+    const { container } = render(<Ep133Unit />);
+
+    expect(screen.getByRole("button", { name: "Select group A" })).toHaveAttribute("aria-pressed", "true");
+
+    act(() => {
+      usePadsStore.setState({
+        project: 9,
+        deviceSelection: { project: 9, group: "B", pad: "B5" },
+      });
+    });
+
+    expect(screen.getByRole("button", { name: "Select group B" })).toHaveAttribute("aria-pressed", "true");
+    expect(container.querySelector('[data-layer="groupB"]')).toHaveClass("active");
+    expect(screen.getByRole("button", { name: /Pad B5/i })).toHaveClass("device-selected");
+
+    fireEvent.click(screen.getByRole("button", { name: "Select group C" }));
+    expect(screen.getByRole("button", { name: "Select group C" })).toHaveAttribute("aria-pressed", "true");
+    expect(container.querySelector('[data-layer="groupC"]')).toHaveClass("active");
+  });
+
+  it("shows honest hardware screen state when idle and syncs live MIDI clock BPM and play indicator", () => {
+    usePadsStore.setState({ project: 9 });
+    const { container } = render(<Ep133Unit />);
+
+    expect(container.querySelector('[data-layer="modeMain"]')).not.toHaveClass("active");
+    expect(container.querySelector('[data-layer="modeTempo"]')).not.toHaveClass("active");
+    expect(screen.getByText("Synced: project/group/pad · MIDI clk 102 for live BPM")).toBeInTheDocument();
+
+    act(() => {
+      useDeviceStore.setState({ deviceTransport: { playing: true, bpm: 93 } });
+    });
+
+    expect(container.querySelector('[data-layer="playIcon"]')).toHaveClass("active");
+    expect(container.querySelector('[data-layer="modeTempo"]')).toHaveClass("active");
+    expect(container.querySelector('[data-layer="bpmBadge"]')).toHaveClass("active");
+    expect(screen.getByText("EP-133 clock · 93 BPM")).toBeInTheDocument();
+
+    act(() => {
+      useDeviceStore.setState({ deviceTransport: { playing: false, bpm: null } });
+    });
+
+    expect(container.querySelector('[data-layer="playIcon"]')).not.toHaveClass("active");
+    expect(container.querySelector('[data-layer="modeTempo"]')).not.toHaveClass("active");
   });
 });

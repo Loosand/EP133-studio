@@ -440,6 +440,8 @@ export interface Messages {
     sentHit: string;
     devicePad: string;
     localControls: string;
+    hardwareSynced: string;
+    hardwareClock: string;
     kbdPads: string;
     kbdPadsOn: string;
     kbdPadsAria: string;
@@ -1081,6 +1083,8 @@ export const enMessages: Messages = {
     sentHit: "sent hit",
     devicePad: "device pad",
     localControls: "BPM, FX & fader · workbench",
+    hardwareSynced: "Synced: project/group/pad · MIDI clk 102 for live BPM",
+    hardwareClock: "EP-133 clock",
     kbdPads: "Keys",
     kbdPadsOn: "Keys ON",
     kbdPadsAria: "Toggle QWERTY keyboard pad triggers",

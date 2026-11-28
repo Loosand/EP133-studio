@@ -514,6 +514,13 @@ button.ko-dual.btn {
     0 0 8px rgba(241, 90, 34, 0.35);
 }
 
+.ko-key-pad.device-selected {
+  box-shadow:
+    inset 0 0 0 1.5px #5394b5,
+    0 2.5px 0 #0c0c0d,
+    0 0 8px rgba(83, 148, 181, 0.35);
+}
+
 .ko-key-group.group-linked {
   box-shadow:
     inset 0 0 0 1.5px #5394b5,

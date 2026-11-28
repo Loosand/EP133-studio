@@ -11,6 +11,7 @@ describe("device-store", () => {
       midiPaused: false,
       midiShowNoteOff: false,
       midiTotalHits: 0,
+      deviceTransport: null,
       listing: null,
       loadingSamples: false,
       samplesError: null,
@@ -166,5 +167,28 @@ describe("device-store", () => {
 
     unsub();
     vi.unstubAllGlobals();
+  });
+
+  it("tracks device_transport clock events and clears them on disconnect or simulator", () => {
+    const unsub = useDeviceStore.getState().subscribeEvents();
+    realtimeBus.emitServerEvent({
+      type: "device_transport",
+      time: 1,
+      playing: true,
+      bpm: 93,
+    });
+    expect(useDeviceStore.getState().deviceTransport).toEqual({ playing: true, bpm: 93 });
+
+    realtimeBus.emitServerEvent({
+      type: "connection",
+      time: 2,
+      connected: true,
+      port: "Browser simulator",
+      channel: 1,
+      simulated: true,
+      listening: false,
+    });
+    expect(useDeviceStore.getState().deviceTransport).toBeNull();
+    unsub();
   });
 });

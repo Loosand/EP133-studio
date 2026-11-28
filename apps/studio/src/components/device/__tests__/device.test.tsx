@@ -118,7 +118,14 @@ describe("M5 device view components", () => {
         pass: null,
       },
     });
-    usePadsStore.setState({ project: null, pads: {}, loaded: false, loading: false, statusError: false });
+    usePadsStore.setState({
+      project: null,
+      pads: {},
+      deviceSelection: null,
+      loaded: false,
+      loading: false,
+      statusError: false,
+    });
     useDeviceStore.setState({
       midiLog: [],
       midiPaused: false,

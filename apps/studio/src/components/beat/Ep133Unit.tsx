@@ -16,6 +16,7 @@ import { KeyboardIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Ep133ControlId } from "@/i18n";
 import { useDesignerStore } from "@/stores/designer-store";
+import { useDeviceStore } from "@/stores/device-store";
 import { useEditorStore } from "@/stores/editor-store";
 import { useI18n } from "@/stores/i18n-store";
 import { devicePadLabel, usePadsStore } from "@/stores/pads-store";
@@ -115,6 +116,8 @@ export function Ep133Unit() {
   const hardware = Boolean(connection?.connected && !connection.simulated);
   const livePads = usePadsStore((s) => s.pads);
   const project = usePadsStore((s) => s.project);
+  const deviceSelection = usePadsStore((s) => s.deviceSelection);
+  const deviceTransport = useDeviceStore((s) => s.deviceTransport);
   const loadingPads = usePadsStore((s) => s.loading);
   const padReadFailed = usePadsStore((s) => s.statusError);
   const loadMap = usePadsStore((s) => s.loadMap);
@@ -164,12 +167,27 @@ export function Ep133Unit() {
   groupRef.current = group;
   const padLabelsRef = useRef(padLabels);
   padLabelsRef.current = padLabels;
+  const lastDeviceSelectionRef = useRef<typeof deviceSelection>(null);
 
   useEffect(() => {
     void hardware;
     void livePads;
     screenRef.current?.setStatusText("");
   }, [hardware, livePads]);
+
+  useEffect(() => {
+    if (!hardware) {
+      lastDeviceSelectionRef.current = null;
+      return;
+    }
+    if (!deviceSelection || deviceSelection === lastDeviceSelectionRef.current) return;
+    lastDeviceSelectionRef.current = deviceSelection;
+    setGroup(deviceSelection.group);
+    if (deviceSelection.pad) {
+      const alias = padLabelsRef.current[deviceSelection.pad];
+      screenRef.current?.setStatusText(`${deviceSelection.pad}${alias ? ` ${alias}` : ""}`);
+    }
+  }, [hardware, deviceSelection]);
   const flashTimerRef = useRef<number | null>(null);
 
   const padRefs = useRef<Partial<Record<PadKey, HTMLButtonElement | null>>>({});
@@ -297,8 +315,20 @@ export function Ep133Unit() {
           );
           screenRef.current?.setDisplay(`${pos.bar}.${pos.beat}.${Math.max(1, stepInBeat)}`);
         } else {
-          const fallbackBpm = useEditorStore.getState().model?.bpm;
-          screenRef.current?.setDisplay(fallbackBpm ? String(Math.round(fallbackBpm)) : "1.1.1");
+          const conn = useStudioStore.getState().server?.connection;
+          const isHardware = Boolean(conn?.connected && !conn.simulated);
+          if (isHardware) {
+            const dt = useDeviceStore.getState().deviceTransport;
+            if (dt?.bpm != null) {
+              screenRef.current?.setDisplay(String(Math.round(dt.bpm)));
+            } else {
+              const proj = usePadsStore.getState().project;
+              screenRef.current?.setDisplay(proj !== null ? `P.${String(proj).padStart(2, "0")}` : "---");
+            }
+          } else {
+            const fallbackBpm = useEditorStore.getState().model?.bpm;
+            screenRef.current?.setDisplay(fallbackBpm ? String(Math.round(fallbackBpm)) : "1.1.1");
+          }
         }
       }
 
@@ -399,7 +429,10 @@ export function Ep133Unit() {
     onFocus: () => setInspectedControl(id),
   });
 
-  const playing = Boolean(pass);
+  const workbenchPlaying = Boolean(pass);
+  const devicePlaying = Boolean(hardware && deviceTransport?.playing);
+  const deviceBpm = hardware ? (deviceTransport?.bpm ?? null) : null;
+  const playing = workbenchPlaying;
   const connectedUsb = Boolean(connection?.connected && !connection.simulated);
   const volTurn = ((volume / 100) * 270 - 135).toFixed(1);
   const xTurn = (((bpm - 40) / 200) * 270 - 135).toFixed(1);
@@ -456,12 +489,25 @@ export function Ep133Unit() {
         <Ep133Screen
           ref={screenRef}
           activeGroup={group}
-          playing={playing}
-          loop={loop}
+          playing={workbenchPlaying || devicePlaying}
+          loop={hardware ? workbenchPlaying && loop : loop}
           connected={Boolean(connection?.connected)}
           browserSound={browserSound}
-          activeMode={draggingCtrl === "x" ? "tempo" : "main"}
-          swingActive={draggingCtrl === "y" || swing > 50}
+          activeMode={
+            draggingCtrl === "x"
+              ? "tempo"
+              : hardware
+                ? workbenchPlaying
+                  ? "main"
+                  : deviceBpm !== null
+                    ? "tempo"
+                    : null
+                : "main"
+          }
+          bpmActive={
+            draggingCtrl === "x" || (hardware ? deviceBpm !== null || workbenchPlaying : workbenchPlaying)
+          }
+          swingActive={hardware ? draggingCtrl === "y" : draggingCtrl === "y" || swing > 50}
           faderActive={draggingCtrl === "fader"}
           dialXActive={draggingCtrl === "x"}
           dialYActive={draggingCtrl === "y"}
@@ -693,6 +739,7 @@ export function Ep133Unit() {
                   const subLabel = keysMode ? `${musicalNote}${alias ? ` · ${alias}` : ""}` : alias;
                   const kbdKey = KBD_BY_PAD_KEY[key];
                   const isLinked = highlightedPad === fullLabel;
+                  const isDeviceSelected = Boolean(hardware && deviceSelection?.pad === fullLabel);
 
                   return (
                     <button
@@ -703,7 +750,7 @@ export function Ep133Unit() {
                       type="button"
                       aria-label={`Pad ${fullLabel}${alias ? ` (${alias})` : ""}, MIDI ${midi}`}
                       title={`${fullLabel} · note ${midi}${alias ? ` · ${alias}` : ""}`}
-                      className={`ko-key-pad${isLinked ? " linked" : ""}`}
+                      className={`ko-key-pad${isLinked ? " linked" : ""}${isDeviceSelected ? " device-selected" : ""}`}
                       style={{ gridColumn: 3 + colIdx, gridRow: keyRow }}
                       onMouseEnter={() => {
                         setInspectedControl("pad");
@@ -975,7 +1022,13 @@ export function Ep133Unit() {
       </section>
 
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-0.5 font-mono text-[10px] text-te-muted">
-        <span>{messages.ep133.localControls}</span>
+        <span>
+          {hardware
+            ? deviceBpm !== null
+              ? `${messages.ep133.hardwareClock} · ${Math.round(deviceBpm)} BPM`
+              : messages.ep133.hardwareSynced
+            : messages.ep133.localControls}
+        </span>
         {hardware ? (
           <span className="inline-flex items-center gap-1.5">
             <span role="status">

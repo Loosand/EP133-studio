@@ -1,7 +1,7 @@
 import { noteName, noteToPad } from "@ep133/core/device";
 import { create } from "zustand";
 import { command } from "@/api/client";
-import type { BackupStatus, DeviceSound, SampleDirectory, SamplesListing, SoundDesign } from "@/api/types";
+import type { BackupStatus, DeviceSound, DeviceTransport, SampleDirectory, SamplesListing, SoundDesign } from "@/api/types";
 import { studioToaster } from "@/components/ui/toast";
 import { realtimeBus } from "@/stores/realtime-bus";
 import { useStudioStore } from "@/stores/studio-store";
@@ -30,6 +30,7 @@ interface DeviceStore {
   midiPaused: boolean;
   midiShowNoteOff: boolean;
   midiTotalHits: number;
+  deviceTransport: DeviceTransport | null;
 
   listing: SamplesListing | null;
   directory: SampleDirectory | null;
@@ -94,6 +95,7 @@ export const useDeviceStore = create<DeviceStore>((set, get) => ({
   midiPaused: false,
   midiShowNoteOff: false,
   midiTotalHits: 0,
+  deviceTransport: null,
 
   listing: null,
   directory: null,
@@ -153,6 +155,16 @@ export const useDeviceStore = create<DeviceStore>((set, get) => ({
 
   subscribeEvents: () => {
     return realtimeBus.onServerEvent((event) => {
+      if (event.type === "device_transport") {
+        set({ deviceTransport: { playing: event.playing, bpm: event.bpm } });
+        return;
+      }
+      if (event.type === "connection") {
+        if (!event.connected || event.simulated) {
+          set({ deviceTransport: null });
+        }
+        return;
+      }
       if (event.type === "backup") {
         const stage = typeof event.stage === "string" ? event.stage : "";
         const running = !["done", "failed", "cancelled"].includes(stage);

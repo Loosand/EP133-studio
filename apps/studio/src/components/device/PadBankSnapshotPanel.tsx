@@ -1,6 +1,6 @@
 import { GROUPS, type GroupId, PAD_ROWS } from "@ep133/core/device";
 import { Button, PlainButton } from "@ep133/ui/button";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { KitPadRow } from "@/api/types";
 import { useEditorStore } from "@/stores/editor-store";
 import { useI18n } from "@/stores/i18n-store";
@@ -18,6 +18,7 @@ export function PadBankSnapshotPanel() {
 
   const project = usePadsStore((s) => s.project);
   const livePads = usePadsStore((s) => s.pads);
+  const deviceSelection = usePadsStore((s) => s.deviceSelection);
   const loading = usePadsStore((s) => s.loading);
   const statusError = usePadsStore((s) => s.statusError);
   const loadMap = usePadsStore((s) => s.loadMap);
@@ -25,6 +26,17 @@ export function PadBankSnapshotPanel() {
 
   const [group, setGroup] = useState<GroupId>("A");
   const hardware = connection?.connected && !connection.simulated;
+  const lastDeviceSelectionRef = useRef<typeof deviceSelection>(null);
+
+  useEffect(() => {
+    if (!hardware) {
+      lastDeviceSelectionRef.current = null;
+      return;
+    }
+    if (!deviceSelection || deviceSelection === lastDeviceSelectionRef.current) return;
+    lastDeviceSelectionRef.current = deviceSelection;
+    setGroup(deviceSelection.group);
+  }, [hardware, deviceSelection]);
 
   return (
     <div className="space-y-2.5 text-xs">

@@ -224,6 +224,11 @@ export interface DevicePadSelection {
   pad?: string;
 }
 
+export interface DeviceTransport {
+  playing: boolean;
+  bpm: number | null;
+}
+
 export interface PadsResponse {
   project: number;
   pads: PadSettings[];
@@ -655,4 +660,5 @@ export type StudioEvent =
       trim_start?: number;
       trim_end?: number;
     }
+  | { type: "device_transport"; time: number; playing: boolean; bpm: number | null }
   | ({ type: "pack"; time: number } & PackStatus);

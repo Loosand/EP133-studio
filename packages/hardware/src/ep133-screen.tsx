@@ -18,7 +18,8 @@ export interface Ep133ScreenProps {
   loop: boolean;
   connected: boolean;
   browserSound: boolean;
-  activeMode: "main" | "tempo" | "sound";
+  activeMode: "main" | "tempo" | "sound" | null;
+  bpmActive?: boolean;
   swingActive: boolean;
   faderActive: boolean;
   dialXActive: boolean;
@@ -149,6 +150,7 @@ export function Ep133Screen({
   connected,
   browserSound,
   activeMode,
+  bpmActive,
   swingActive,
   faderActive,
   dialXActive,
@@ -225,7 +227,7 @@ export function Ep133Screen({
         return activeMode === "main";
       case "bpmBadge":
       case "metronomeIcon":
-        return activeMode === "tempo" || playing;
+        return bpmActive ?? (activeMode === "tempo" || playing);
       case "playIcon":
         return playing;
       case "loopIcon":

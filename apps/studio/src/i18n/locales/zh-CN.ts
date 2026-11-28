@@ -646,6 +646,8 @@ export const zhCNMessages: Messages = {
     sentHit: "软件触发",
     devicePad: "真机按下",
     localControls: "BPM、FX 和推子 · 工作台状态",
+    hardwareSynced: "真机同步：工程/组/键 · 开 102 时钟同步播放 BPM",
+    hardwareClock: "真机时钟",
     kbdPads: "键盘打鼓",
     kbdPadsOn: "键盘已启用",
     kbdPadsAria: "开关电脑 QWERTY 键盘敲击打击垫",

@@ -1,5 +1,6 @@
 import { Button } from "@ep133/ui/button";
 import { useEffect, useState } from "react";
+import { useDeviceStore } from "@/stores/device-store";
 import { useI18n } from "@/stores/i18n-store";
 import { usePadsStore } from "@/stores/pads-store";
 import { useStudioStore } from "@/stores/studio-store";
@@ -15,6 +16,7 @@ export function DeviceIdentityPanel() {
   const refreshState = useStudioStore((s) => s.refreshState);
 
   const activeProject = usePadsStore((s) => s.project);
+  const deviceTransport = useDeviceStore((s) => s.deviceTransport);
 
   const conn = server?.connection;
   const currentPort = conn?.port ?? "";
@@ -55,6 +57,11 @@ export function DeviceIdentityPanel() {
             <span className="font-mono text-[10px] text-te-muted">
               IN: <strong className="text-te-ink">{conn?.listening ? "LIVE" : "IDLE"}</strong>
             </span>
+            {!conn?.simulated && deviceTransport?.bpm != null && (
+              <span className="rounded-[2px] bg-paper px-1 py-0.5 font-num text-[10px] font-bold text-te-ink">
+                CLK {Math.round(deviceTransport.bpm)} BPM
+              </span>
+            )}
           </div>
           <div
             className="truncate font-mono text-[11px] font-semibold text-te-ink"
