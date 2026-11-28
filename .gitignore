@@ -168,4 +168,8 @@ ehthumbs_vista.db
 # Project-specific
 *.log
 
-docs/
+docs/ep133-reference/
+web/node_modules/
+web/dist/
+!web/src/lib/
+!web/src/lib/*
