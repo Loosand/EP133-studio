@@ -23,11 +23,12 @@ export interface BrowserTransportOptions {
   onMidiMessage?: (bytes: Uint8Array) => void;
 }
 
-const EP133 = /^EP[\s–-]*133$/i;
+const EP133 = /ep[\s–-]*133|k\.o|ko[\s-]*ii/i;
 
 export class BrowserTransport {
   readonly mode = "browser";
   private attempt?: AbortController;
+  private closing?: Promise<void>;
   private session?: Session;
   private nextId = 0;
 
@@ -39,6 +40,9 @@ export class BrowserTransport {
   async connect(): Promise<void> {
     if (!window.isSecureContext || !navigator.requestMIDIAccess || !navigator.locks) {
       throw new CommandError("Open Studio in Chrome on localhost or HTTPS to connect over Web MIDI.");
+    }
+    if (this.attempt?.signal.aborted && this.closing) {
+      await this.closing.catch(() => {});
     }
     if (this.attempt) throw new CommandError("Wait for the previous MIDI session to finish closing.");
     const attempt = new AbortController();
@@ -63,7 +67,7 @@ export class BrowserTransport {
         throw new CommandError("No EP-133 MIDI port pair found. Check USB and power, then retry.");
 
       await new Promise<void>((resolve, reject) => {
-        void navigator.locks
+        const closing = navigator.locks
           .request("ep133-file-session", { ifAvailable: true }, async (lock) => {
             if (!lock) throw new CommandError("Another Studio tab is using the EP-133.");
             attempt.signal.throwIfAborted();
@@ -124,17 +128,28 @@ export class BrowserTransport {
           })
           .then(
             () => {
-              this.attempt = undefined;
+              if (this.attempt === attempt) this.attempt = undefined;
+              if (this.closing === closing) this.closing = undefined;
             },
             (error: unknown) => {
-              this.attempt = undefined;
+              if (this.attempt === attempt) this.attempt = undefined;
+              if (this.closing === closing) this.closing = undefined;
               reject(error);
             },
           );
+        this.closing = closing;
       });
     } catch (error) {
       if (this.attempt === attempt) this.attempt = undefined;
       throw error;
+    }
+  }
+
+  async close(reason = "Disconnected from the EP-133."): Promise<void> {
+    const closing = this.closing;
+    this.disconnect(reason);
+    if (closing) {
+      await closing.catch(() => {});
     }
   }
 

@@ -627,4 +627,91 @@ describe("BrowserStudioTransport", () => {
     const afterDelete = await transport.command("design_library", {});
     expect(afterDelete.sources.some((s) => s.id === added.id)).toBe(false);
   });
+
+  it("awaits hardware close on reconnect and serializes concurrent SysEx commands", async () => {
+    let connected = false;
+    let closePending = false;
+    let inFlight = 0;
+    let maxInFlight = 0;
+
+    const track = async <T>(fn: () => Promise<T> | T): Promise<T> => {
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      try {
+        await new Promise((r) => setTimeout(r, 5));
+        return await fn();
+      } finally {
+        inFlight -= 1;
+      }
+    };
+
+    const hw: HardwareDeviceTransport = {
+      connect: vi.fn(async () => {
+        if (closePending) throw new Error("Wait for the previous MIDI session to finish closing.");
+        connected = true;
+      }),
+      disconnect: vi.fn(() => {
+        connected = false;
+        closePending = true;
+      }),
+      close: vi.fn(async () => {
+        connected = false;
+        closePending = true;
+        await new Promise((r) => setTimeout(r, 10));
+        closePending = false;
+      }),
+      isConnected: () => connected,
+      portName: () => (connected ? "EP-133 MIDI" : null),
+      sendMidi: vi.fn(),
+      clearMidi: vi.fn(),
+      readSamples: vi.fn(() => track(() => ({ kind: "directory" as const, chunkBytes: 433, sounds: [] }))),
+      readSampleDirectory: vi.fn(() =>
+        track(() => ({ kind: "directory" as const, chunkBytes: 433, sounds: [] })),
+      ),
+      readPadGroup: vi.fn((group) =>
+        track(() => ({ kind: "pad-group" as const, project: 1, group, pads: [] })),
+      ),
+      assignPad: vi.fn(async (_p, before, slot) => ({
+        kind: "assign-pad" as const,
+        pad: { ...before, slot },
+      })),
+      captureBackup: vi.fn(async () => ({
+        kind: "capture-backup" as const,
+        token: "t",
+        filename: "b.zip",
+        archive: new Uint8Array([1]),
+        sounds: 0,
+        projects: 0,
+        reused: 0,
+      })),
+      protectSavedBackup: vi.fn(async () => ({ kind: "protect-backup" as const, sounds: 0, projects: 0 })),
+      uploadSample: vi.fn(async (slot, name) => ({
+        kind: "upload" as const,
+        occupied: 1,
+        sound: { slot, name, bytes: 100, crc: 1, metadata: {} },
+      })),
+    };
+
+    const transport = createBrowserStudioTransport({
+      loadWasm: async () => fakeWasmModule(),
+      storage: memoryStorage(),
+      createHardwareTransport: () => hw,
+    });
+
+    await transport.command("connect", { port: "EP-133 MIDI", channel: 1 });
+    await expect(transport.command("connect", { port: "EP-133 MIDI", channel: 1 })).resolves.toContain(
+      "connected to EP-133 MIDI",
+    );
+    expect(hw.close).toHaveBeenCalledTimes(1);
+
+    const [samples, pads, project] = await Promise.all([
+      transport.command("samples", { refresh: true }),
+      transport.command("pads", { group: "A" }),
+      transport.command("project", {}),
+    ]);
+    expect(samples.empty).toBe(999);
+    expect(pads.project).toBe(1);
+    expect(project.project).toBe(1);
+    expect(maxInFlight).toBe(1);
+  });
 });

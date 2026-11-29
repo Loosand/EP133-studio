@@ -110,4 +110,23 @@ describe("BrowserTransport", () => {
     expect(input.close).toHaveBeenCalledOnce();
     expect(output.close).toHaveBeenCalledOnce();
   });
+
+  it("allows immediate reconnect after disconnect() or close() and accepts EP-133 MIDI port names", async () => {
+    const { input, output } = browser();
+    Object.defineProperty(input, "name", { value: "EP-133 MIDI" });
+    Object.defineProperty(output, "name", { value: "EP-133 MIDI" });
+    const transport = new BrowserTransport(vi.fn());
+
+    await transport.connect();
+    transport.disconnect();
+    // Immediate reconnect before async port close / lock release finishes should wait cleanly.
+    await transport.connect();
+    expect(transport.isConnected()).toBe(true);
+
+    await transport.close();
+    expect(transport.isConnected()).toBe(false);
+    await transport.connect();
+    expect(transport.isConnected()).toBe(true);
+    await transport.close();
+  });
 });

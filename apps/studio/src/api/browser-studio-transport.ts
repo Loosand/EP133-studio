@@ -142,6 +142,7 @@ export interface WasmStudioModule {
 export interface HardwareDeviceTransport {
   connect(): Promise<void>;
   disconnect(reason?: string): void;
+  close?(reason?: string): Promise<void>;
   isConnected(): boolean;
   portName(): string | null;
   sendMidi(bytes: number[], timestampMs?: number): void;
@@ -397,6 +398,9 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
   let midiInput: MIDIInput | null = null;
   let midiOutput: (MIDIOutput & { clear?: () => void }) | null = null;
   let hardwareTransport: HardwareDeviceTransport | null = null;
+  let closingIntentionally = false;
+  let connectQueue: Promise<void> = Promise.resolve();
+  let hardwareQueue: Promise<void> = Promise.resolve();
   const clockTracker = new ClockTracker();
 
   let cachedListing: SamplesListing | null = null;
@@ -443,6 +447,7 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
     backupStatus = { running: false };
     backupCancelled = false;
     kitStatus = { running: false };
+    hardwareQueue = Promise.resolve();
   }
 
   function recordActivity(
@@ -657,26 +662,36 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
     return request.compiled.message ? `${prefix}\n${request.compiled.message}` : prefix;
   }
 
-  function closeHardwareMidi(): void {
-    if (hardwareTransport?.isConnected()) {
-      hardwareTransport.disconnect();
+  async function closeHardwareMidi(): Promise<void> {
+    closingIntentionally = true;
+    try {
+      if (hardwareTransport) {
+        if (hardwareTransport.close) {
+          await hardwareTransport.close();
+        } else if (hardwareTransport.isConnected()) {
+          hardwareTransport.disconnect();
+        }
+      }
+      if (midiInput) {
+        midiInput.onmidimessage = null;
+        await midiInput.close().catch(() => {});
+        midiInput = null;
+      }
+      if (midiOutput) {
+        await midiOutput.close().catch(() => {});
+        midiOutput = null;
+      }
+      clearDeviceCaches();
+    } finally {
+      closingIntentionally = false;
     }
-    if (midiInput) {
-      midiInput.onmidimessage = null;
-      void midiInput.close().catch(() => {});
-      midiInput = null;
-    }
-    if (midiOutput) {
-      void midiOutput.close().catch(() => {});
-      midiOutput = null;
-    }
-    clearDeviceCaches();
   }
 
   function ensureHardwareSession(): HardwareDeviceTransport {
     if (!hardwareTransport) {
       hardwareTransport = makeHardware(
         () => {
+          if (closingIntentionally) return;
           stopPlayback(true);
           clearDeviceCaches();
           connection = {
@@ -692,6 +707,37 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
       );
     }
     return hardwareTransport;
+  }
+
+  function serializeConnect<T>(task: () => Promise<T>): Promise<T> {
+    const run = connectQueue.then(task, task);
+    connectQueue = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  function enqueueHardware<T>(hw: HardwareDeviceTransport, task: () => Promise<T>): Promise<T> {
+    const run = hardwareQueue.then(
+      () => {
+        if (activeHardware() !== hw) {
+          throw new CommandError("Disconnected from the EP-133.");
+        }
+        return task();
+      },
+      () => {
+        if (activeHardware() !== hw) {
+          throw new CommandError("Disconnected from the EP-133.");
+        }
+        return task();
+      },
+    );
+    hardwareQueue = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
   }
 
   async function refreshMidiPorts(): Promise<string[]> {
@@ -717,7 +763,7 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
       throw new CommandError("channel must be 1-16");
     }
     stopPlayback();
-    closeHardwareMidi();
+    await closeHardwareMidi();
 
     if (portArg === "simulator") {
       connection = {
@@ -882,7 +928,9 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
           const item = items[i];
           if (!item) continue;
           const sampleName = (item.name || "sample").slice(0, 16);
-          const uploaded = await hw.uploadSample(item.slot, sampleName, item.wav, () => {});
+          const uploaded = await enqueueHardware(hw, () =>
+            hw.uploadSample(item.slot, sampleName, item.wav, () => {}),
+          );
           cachedListing = null;
           cachedDirectory = null;
           uploadedSlots.push({ slot: item.slot, pad: item.pad, name: uploaded.sound.name });
@@ -1115,21 +1163,23 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
         case "connect": {
           const ch = typeof req.channel === "number" ? req.channel : connection.channel;
           const port = typeof req.port === "string" ? req.port : null;
-          result = await connectMidi(port, ch);
+          result = await serializeConnect(() => connectMidi(port, ch));
           break;
         }
         case "disconnect": {
-          stopPlayback();
-          closeHardwareMidi();
-          connection = {
-            connected: false,
-            port: null,
-            channel: connection.channel,
-            simulated: false,
-            listening: false,
-          };
-          emit({ type: "connection", time: nowSeconds(), ...connection });
-          result = "disconnected";
+          result = await serializeConnect(async () => {
+            stopPlayback();
+            await closeHardwareMidi();
+            connection = {
+              connected: false,
+              port: null,
+              channel: connection.channel,
+              simulated: false,
+              listening: false,
+            };
+            emit({ type: "connection", time: nowSeconds(), ...connection });
+            return "disconnected";
+          });
           break;
         }
         case "play": {
@@ -1263,23 +1313,22 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
             result = { sounds: [], occupied: 0, empty: 999, bytes: 0 };
             break;
           }
-          if (!req.refresh && cachedListing) {
-            result = cachedListing;
-            break;
-          }
-          const dir = await hw.readSamples(() => {});
-          const sounds = dir.sounds.map(toDeviceSound);
-          cachedSoundsBySlot.clear();
-          for (const s of sounds) cachedSoundsBySlot.set(s.slot, s);
-          const bytes = sounds.reduce((sum, s) => sum + s.bytes, 0);
-          cachedListing = {
-            sounds,
-            occupied: sounds.length,
-            empty: Math.max(0, 999 - sounds.length),
-            bytes,
-          };
-          emit({ type: "samples", time: nowSeconds(), stage: "listed", count: sounds.length });
-          result = cachedListing;
+          result = await enqueueHardware(hw, async () => {
+            if (!req.refresh && cachedListing) return cachedListing;
+            const dir = await hw.readSamples(() => {});
+            const sounds = dir.sounds.map(toDeviceSound);
+            cachedSoundsBySlot.clear();
+            for (const s of sounds) cachedSoundsBySlot.set(s.slot, s);
+            const bytes = sounds.reduce((sum, s) => sum + s.bytes, 0);
+            cachedListing = {
+              sounds,
+              occupied: sounds.length,
+              empty: Math.max(0, 999 - sounds.length),
+              bytes,
+            };
+            emit({ type: "samples", time: nowSeconds(), stage: "listed", count: sounds.length });
+            return cachedListing;
+          });
           break;
         }
         case "sample_directory": {
@@ -1288,20 +1337,19 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
             result = { sounds: [], occupied: 0, empty: 999, bytes: 0 };
             break;
           }
-          if (!req.refresh && cachedDirectory) {
-            result = cachedDirectory;
-            break;
-          }
-          const dir = await hw.readSampleDirectory(() => {});
-          const sounds = dir.sounds.map(toDirectoryEntry);
-          const bytes = sounds.reduce((sum, s) => sum + s.bytes, 0);
-          cachedDirectory = {
-            sounds,
-            occupied: sounds.length,
-            empty: Math.max(0, 999 - sounds.length),
-            bytes,
-          };
-          result = cachedDirectory;
+          result = await enqueueHardware(hw, async () => {
+            if (!req.refresh && cachedDirectory) return cachedDirectory;
+            const dir = await hw.readSampleDirectory(() => {});
+            const sounds = dir.sounds.map(toDirectoryEntry);
+            const bytes = sounds.reduce((sum, s) => sum + s.bytes, 0);
+            cachedDirectory = {
+              sounds,
+              occupied: sounds.length,
+              empty: Math.max(0, 999 - sounds.length),
+              bytes,
+            };
+            return cachedDirectory;
+          });
           break;
         }
         case "suggest_slot": {
@@ -1309,7 +1357,7 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
           if (!hw) {
             throw new CommandError("Connect an EP-133 over USB to inspect available slots.");
           }
-          result = await suggestFreeSlot(hw);
+          result = await enqueueHardware(hw, () => suggestFreeSlot(hw));
           break;
         }
         case "pads": {
@@ -1327,11 +1375,13 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
                 ? (padArg[0] as GroupId)
                 : null;
           const groupsToRead: readonly GroupId[] = targetGroup ? [targetGroup] : GROUPS;
-          const pads: PadSettings[] = [];
-          for (const g of groupsToRead) {
-            pads.push(...(await readGroupPads(hw, g)));
-          }
-          result = { project: activeProject ?? 1, pads } satisfies PadsResponse;
+          result = await enqueueHardware(hw, async () => {
+            const pads: PadSettings[] = [];
+            for (const g of groupsToRead) {
+              pads.push(...(await readGroupPads(hw, g)));
+            }
+            return { project: activeProject ?? 1, pads } satisfies PadsResponse;
+          });
           break;
         }
         case "project": {
@@ -1340,10 +1390,12 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
             result = { project: 1 };
             break;
           }
-          if (activeProject === null) {
-            await readGroupPads(hw, "A");
-          }
-          result = { project: activeProject ?? 1 };
+          result = await enqueueHardware(hw, async () => {
+            if (activeProject === null) {
+              await readGroupPads(hw, "A");
+            }
+            return { project: activeProject ?? 1 };
+          });
           break;
         }
         case "pad_set": {
@@ -1358,34 +1410,37 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
               "Browser mode currently supports assigning sample slots to pads. Use the desktop server for MIDI channel/level edits.",
             );
           }
+          const soundSlot = settings.sound;
           const targetGroup = padLabel[0] as GroupId;
           if (!GROUPS.includes(targetGroup)) {
             throw new CommandError(`Invalid pad '${padLabel}'`);
           }
-          if (!cachedPads.has(padLabel) || activeProject === null) {
-            await readGroupPads(hw, targetGroup);
-          }
-          const before = cachedPads.get(padLabel);
-          if (!before || activeProject === null) {
-            throw new CommandError(`Pad '${padLabel}' state is unavailable.`);
-          }
-          const assigned = await hw.assignPad(activeProject, before, settings.sound, () => {});
-          cachedPads.set(assigned.pad.label, assigned.pad);
-          const afterSettings = toPadSettings(assigned.pad, cachedSoundsBySlot);
-          emit({
-            type: "pad",
-            time: nowSeconds(),
-            pad: assigned.pad.label,
-            project: activeProject,
-            settings: afterSettings,
+          result = await enqueueHardware(hw, async () => {
+            if (!cachedPads.has(padLabel) || activeProject === null) {
+              await readGroupPads(hw, targetGroup);
+            }
+            const before = cachedPads.get(padLabel);
+            if (!before || activeProject === null) {
+              throw new CommandError(`Pad '${padLabel}' state is unavailable.`);
+            }
+            const assigned = await hw.assignPad(activeProject, before, soundSlot, () => {});
+            cachedPads.set(assigned.pad.label, assigned.pad);
+            const afterSettings = toPadSettings(assigned.pad, cachedSoundsBySlot);
+            emit({
+              type: "pad",
+              time: nowSeconds(),
+              pad: assigned.pad.label,
+              project: activeProject,
+              settings: afterSettings,
+            });
+            return {
+              project: activeProject,
+              pad: afterSettings,
+              before: toPadSettings(before, cachedSoundsBySlot),
+              after: afterSettings,
+              message: `${assigned.pad.label} assigned to slot ${soundSlot}`,
+            } satisfies PadChangeResponse;
           });
-          result = {
-            project: activeProject,
-            pad: afterSettings,
-            before: toPadSettings(before, cachedSoundsBySlot),
-            after: afterSettings,
-            message: `${assigned.pad.label} assigned to slot ${settings.sound}`,
-          } satisfies PadChangeResponse;
           break;
         }
         case "backup": {
@@ -1402,16 +1457,20 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
           emit({ type: "backup", time: nowSeconds(), stage: "reading" });
           void (async () => {
             try {
-              const captured = await hw.captureBackup([], (message) => {
-                if (backupCancelled) return;
-                backupStatus = { running: true, stage: "reading", message };
-                emit({ type: "backup", time: nowSeconds(), stage: "reading", message });
+              const captured = await enqueueHardware(hw, async () => {
+                const cap = await hw.captureBackup([], (message) => {
+                  if (backupCancelled) return;
+                  backupStatus = { running: true, stage: "reading", message };
+                  emit({ type: "backup", time: nowSeconds(), stage: "reading", message });
+                });
+                if (backupCancelled) return cap;
+                if (typeof document !== "undefined") {
+                  downloadBlob(new Blob([cap.archive], { type: "application/zip" }), cap.filename);
+                }
+                await hw.protectSavedBackup(cap.token, () => {});
+                return cap;
               });
               if (backupCancelled) return;
-              if (typeof document !== "undefined") {
-                downloadBlob(new Blob([captured.archive], { type: "application/zip" }), captured.filename);
-              }
-              await hw.protectSavedBackup(captured.token, () => {});
               backupStatus = {
                 running: false,
                 stage: "done",
@@ -1458,15 +1517,17 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
           }
           const design = req.design as SoundDesign;
           const preview = previewDesignJson(mod, studio, JSON.stringify(design));
-          result = await uploadPreparedSample(
-            hw,
-            {
-              wav: preview.wav,
-              name: preview.design.name || "ep133 sound",
-              settings: preview.device.settings,
-              notes: preview.device.notes,
-            },
-            req.slot,
+          result = await enqueueHardware(hw, () =>
+            uploadPreparedSample(
+              hw,
+              {
+                wav: preview.wav,
+                name: preview.design.name || "ep133 sound",
+                settings: preview.device.settings,
+                notes: preview.device.notes,
+              },
+              req.slot,
+            ),
           );
           break;
         }
@@ -1549,7 +1610,7 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
           const prepared = JSON.parse(
             wasm.source_prepare_upload(requireString(req, "id"), playmode, rootJson, loopMode),
           ) as { wav: string; name: string; settings?: Record<string, unknown>; notes?: string[] };
-          result = await uploadPreparedSample(hw, prepared, req.slot);
+          result = await enqueueHardware(hw, () => uploadPreparedSample(hw, prepared, req.slot));
           break;
         }
         case "slices_upload": {
@@ -1565,7 +1626,7 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
             throw new CommandError("Choose at least one slice to upload.");
           }
           const firstSlot = typeof req.first_slot === "number" ? req.first_slot : null;
-          const slots = await findFreeSlots(hw, ids.length, firstSlot);
+          const slots = await enqueueHardware(hw, () => findFreeSlots(hw, ids.length, firstSlot));
           const padLabels = [".", "0", "enter", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
           const items = ids.map((id, index) => {
             const slot = slots[index];
@@ -1606,7 +1667,7 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
             throw new CommandError("Provide a kit style or designs list to upload.");
           }
           const firstSlot = typeof req.first_slot === "number" ? req.first_slot : null;
-          const slots = await findFreeSlots(hw, kitItems.length, firstSlot);
+          const slots = await enqueueHardware(hw, () => findFreeSlots(hw, kitItems.length, firstSlot));
           const items = kitItems.map((item, index) => {
             const slot = slots[index];
             if (slot === undefined)
@@ -1655,7 +1716,7 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
             settings?: Record<string, unknown>;
             notes?: string[];
           };
-          result = await uploadPreparedSample(hw, prepared, req.slot);
+          result = await enqueueHardware(hw, () => uploadPreparedSample(hw, prepared, req.slot));
           break;
         }
         case "packs":
