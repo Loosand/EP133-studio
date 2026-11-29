@@ -1,4 +1,4 @@
-use crate::{DeviceError, DEVICE_RATE};
+use crate::{DEVICE_RATE, DeviceError};
 use std::f64::consts::PI;
 
 const LOBES: f64 = 8.0;
@@ -40,9 +40,11 @@ fn invalid(message: &str) -> DeviceError {
 struct Wave<'a> {
     channels: u16,
     rate: u32,
+    bits: u16,
     width: usize,
     float: bool,
     data: &'a [u8],
+    complete: bool,
 }
 
 fn read_wave(bytes: &[u8], allow_float: bool) -> Result<Wave<'_>, DeviceError> {
@@ -91,16 +93,18 @@ fn read_wave(bytes: &[u8], allow_float: bool) -> Result<Wave<'_>, DeviceError> {
                     "WAV has an invalid channel count, rate or PCM width",
                 ));
             }
-            format = Some((channels, rate, width, float));
+            format = Some((channels, rate, bits, width, float));
         } else if id == b"data" {
-            let (channels, rate, width, float) =
+            let (channels, rate, bits, width, float) =
                 format.ok_or_else(|| invalid("WAV data precedes its format"))?;
             return Ok(Wave {
                 channels,
                 rate,
+                bits,
                 width,
                 float,
                 data,
+                complete: data.len() == size,
             });
         }
         chunks = chunks
@@ -108,6 +112,20 @@ fn read_wave(bytes: &[u8], allow_float: bool) -> Result<Wave<'_>, DeviceError> {
             .unwrap_or_default();
     }
     Err(invalid("WAV is missing its PCM data"))
+}
+
+pub(crate) fn archive_pcm(bytes: &[u8]) -> Result<(u16, u32, &[u8]), DeviceError> {
+    let wave = read_wave(bytes, false)?;
+    if u64::from(integer(&bytes[4..8])) + 8 != bytes.len() as u64
+        || !wave.complete
+        || wave.bits != 16
+        || !matches!(wave.channels, 1 | 2)
+        || wave.data.is_empty()
+        || !wave.data.len().is_multiple_of(usize::from(wave.channels) * 2)
+    {
+        return Err(invalid("archive WAV is not complete 16-bit mono or stereo PCM"));
+    }
+    Ok((wave.channels, wave.rate, wave.data))
 }
 
 fn decode(bytes: &[u8]) -> f64 {
@@ -222,6 +240,15 @@ pub fn wav_for_device(bytes: &[u8], keep_stereo: bool) -> Result<Pcm, DeviceErro
         channels,
         sample_rate: DEVICE_RATE,
     })
+}
+
+/// Verify the PCM data of a stored 16-bit WAV without resampling.
+pub fn wav_pcm_crc(bytes: &[u8], expected_bytes: u32) -> Result<u32, DeviceError> {
+    let wave = read_wave(bytes, false)?;
+    if wave.width != 2 || wave.data.len() != expected_bytes as usize {
+        return Err(invalid("backup WAV does not match its PCM size or format"));
+    }
+    Ok(crc32fast::hash(wave.data))
 }
 
 /// Encode a WAV download with complete 16-bit frames, matching Python's wave module.

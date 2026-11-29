@@ -1,5 +1,5 @@
 use koii_studio::{kit, synth, variation};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 fn left_design() -> Value {
     json!({
@@ -26,7 +26,10 @@ fn left_design() -> Value {
 fn seeded_variations_match_python_and_respect_wildcard_locks() {
     let design = left_design();
     let locks = ["layers.*.amp".to_owned(), "effects.*.mix".to_owned()];
-    let varied = variation::vary(&design, 0.69, &locks, 1, Some(-48)).unwrap();
+    let varied = variation::vary_with_entropy(&design, 0.69, &locks, 1, Some(-48), || {
+        panic!("seeded variation requested entropy")
+    })
+    .unwrap();
     let child = &varied[0];
     assert_eq!(child["name"], "A drum");
     assert_eq!(child["length"], 0.6);
@@ -39,7 +42,11 @@ fn seeded_variations_match_python_and_respect_wildcard_locks() {
     assert_eq!(child["effects"][1]["mix"], 0.2);
 
     let locks = ["!length", "!normalise", "layers.0.filter"].map(str::to_owned);
-    let children = variation::vary(&design, 0.57, &locks, 3, Some((1 << 33) + 5)).unwrap();
+    let children =
+        variation::vary_with_entropy(&design, 0.57, &locks, 3, Some((1 << 33) + 5), || {
+            panic!("seeded variation requested entropy")
+        })
+        .unwrap();
     assert_eq!(children.len(), 3);
     let expected = [
         ("A drum 1", 4.399, -6.2, 62.6, "crackle", 0.0),
@@ -55,8 +62,18 @@ fn seeded_variations_match_python_and_respect_wildcard_locks() {
         assert_eq!(child["layers"][1]["params"]["colour"], colour);
         assert_eq!(child["effects"][1]["mix"], mix);
     }
-    assert!(variation::vary(&design, 0.5, &[], 0, Some(1)).is_err());
-    assert!(variation::vary(&design, 1.5, &[], 1, Some(1)).is_err());
+    assert!(
+        variation::vary_with_entropy(&design, 0.5, &[], 0, Some(1), || panic!(
+            "seeded variation requested entropy"
+        ))
+        .is_err()
+    );
+    assert!(
+        variation::vary_with_entropy(&design, 1.5, &[], 1, Some(1), || panic!(
+            "seeded variation requested entropy"
+        ))
+        .is_err()
+    );
 }
 
 #[test]

@@ -1,15 +1,34 @@
-use crate::{design, LibraryError};
-use serde_json::{json, Value};
+use crate::{LibraryError, design};
+use serde_json::{Value, json};
 
 const ALWAYS_LOCKED: [&str; 2] = ["length", "normalise"];
 
 /// Validate and vary a design using the same seeded choices and locks as the v1 designer.
+#[cfg(feature = "fs")]
 pub fn vary(
     design: &Value,
     amount: f64,
     locks: &[String],
     count: i64,
     seed: Option<i64>,
+) -> Result<Vec<Value>, LibraryError> {
+    vary_with_entropy(design, amount, locks, count, seed, || {
+        let mut bytes = [0; 32];
+        getrandom::fill(&mut bytes).map_err(|error| {
+            LibraryError::Internal(format!("couldn't seed sound variation: {error}"))
+        })?;
+        Ok(bytes)
+    })
+}
+
+/// Run the same variation algorithm with entropy supplied by the host when the seed is absent.
+pub fn vary_with_entropy(
+    design: &Value,
+    amount: f64,
+    locks: &[String],
+    count: i64,
+    seed: Option<i64>,
+    entropy: impl FnOnce() -> Result<[u8; 32], LibraryError>,
 ) -> Result<Vec<Value>, LibraryError> {
     if !(1..=16).contains(&count) {
         return Err(design::invalid(format!("count must be 1–16 (got {count})")));
@@ -23,7 +42,7 @@ pub fn vary(
     let checked = design::validate(design)?;
     let mut rng = match seed {
         Some(seed) => PythonRandom::integer(seed.unsigned_abs()),
-        None => PythonRandom::from_entropy()?,
+        None => PythonRandom::from_entropy(entropy()?),
     };
     let mut patterns: Vec<_> = locks
         .iter()
@@ -51,10 +70,12 @@ pub fn vary(
         .map(|index| {
             let mut child_rng = PythonRandom::integer(u64::from(rng.below(1 << 31)));
             let mut child = randomise(&checked, amount, &fields, &mut child_rng)?;
-            child["name"] = json!(format!("{name} {index}")
-                .chars()
-                .take(40)
-                .collect::<String>());
+            child["name"] = json!(
+                format!("{name} {index}")
+                    .chars()
+                    .take(40)
+                    .collect::<String>()
+            );
             Ok(child)
         })
         .collect()
@@ -378,11 +399,7 @@ impl PythonRandom {
         Self::from_words(&words[..length])
     }
 
-    fn from_entropy() -> Result<Self, LibraryError> {
-        let mut bytes = [0; 32];
-        getrandom::fill(&mut bytes).map_err(|error| {
-            LibraryError::Internal(format!("couldn't seed sound variation: {error}"))
-        })?;
+    fn from_entropy(bytes: [u8; 32]) -> Self {
         let words: [u32; 8] = std::array::from_fn(|i| {
             let offset = i * 4;
             u32::from_le_bytes([
@@ -392,7 +409,7 @@ impl PythonRandom {
                 bytes[offset + 3],
             ])
         });
-        Ok(Self::from_words(&words))
+        Self::from_words(&words)
     }
 
     fn from_words(words: &[u32]) -> Self {

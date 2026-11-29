@@ -1,35 +1,19 @@
-use crate::events::{lock, Events};
-use crate::samples::{blocking, device, metadata_equal, save_json, Samples};
+use crate::events::{Events, lock};
+use crate::samples::{Samples, blocking, device, metadata_equal, save_json};
 use chrono::{SecondsFormat, Utc};
+use koii_device::protocol::pads::{
+    FIRST_GROUP, FIRST_PROJECT, GROUP_STEP, GROUPS, KEYS, PROJECT_COUNT, PROJECT_STEP,
+    sample_assignment,
+};
 use koii_device::{DeviceFiles, DeviceSession, PROJECTS_NODE};
 use koii_studio::LibraryError;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-const GROUPS: &str = "ABCD";
-const KEYS: [(&str, u16); 12] = [
-    (".", 10),
-    ("0", 11),
-    ("Enter", 12),
-    ("1", 7),
-    ("2", 8),
-    ("3", 9),
-    ("4", 4),
-    ("5", 5),
-    ("6", 6),
-    ("7", 1),
-    ("8", 2),
-    ("9", 3),
-];
-const FIRST_PROJECT: u16 = 3000;
-const PROJECT_STEP: u16 = 1000;
-const FIRST_GROUP: u16 = 200;
-const GROUP_STEP: u16 = 100;
 const HISTORY_LIMIT: usize = 200;
-const PROJECT_COUNT: u16 = 9;
 const MODES: [&str; 3] = ["oneshot", "key", "legato"];
 const RANGES: [(&str, &str, i64, i64); 5] = [
     ("channel", "midi.channel", 0, 16),
@@ -643,15 +627,13 @@ fn changes_for(
                 let frames = frames.ok_or_else(|| {
                     input(format!("slot {slot} is empty, so a pad can't play it"))
                 })?;
-                changes.insert("sym".to_owned(), json!(slot));
-                changes.insert("sample.start".to_owned(), json!(0));
-                changes.insert("sample.end".to_owned(), json!(frames));
+                changes.extend(sample_assignment(slot as u16, frames));
             }
             _ => {
                 return Err(input(format!(
                     "sound must be a sample slot 1–999, not {}",
                     literal(sound)
-                )))
+                )));
             }
         }
     }

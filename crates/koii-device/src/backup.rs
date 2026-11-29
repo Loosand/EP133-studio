@@ -1,6 +1,6 @@
-use crate::{pcm_to_wav, DeviceError, DeviceFiles, Node, Sound};
+use crate::{DeviceError, DeviceFiles, Node, Sound, pcm_to_wav, wav_pcm_crc};
 use chrono::Local;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fs;
 use std::io;
@@ -195,13 +195,21 @@ fn backup(
         let file = format!("{:03} {}.wav", sound.slot, safe_name(&sound.name));
         let path = folder.join("sounds").join(&file);
         let reused = previous.get(&sound.slot).is_some_and(|(crc, earlier)| {
-            sound.crc().map(u64::from) == Some(*crc) && fs::copy(earlier, &path).is_ok()
+            let Some(expected) = sound.crc().filter(|value| u64::from(*value) == *crc) else {
+                return false;
+            };
+            fs::read(earlier).ok().is_some_and(|wav| {
+                wav_pcm_crc(&wav, sound.bytes).ok() == Some(expected)
+                    && fs::write(&path, wav).is_ok()
+            })
         });
         let sound = if reused {
             progress.reused += 1;
             sound
         } else {
-            let (pcm, sound) = source.sound(sound.slot)?;
+            let (pcm, sound) = source.sound(sound.slot).map_err(|error| {
+                DeviceError(format!("backup sample slot {}: {error}", sound.slot))
+            })?;
             let wav = pcm_to_wav(&pcm, sound.sample_rate(), sound.channels())?;
             fs::write(&path, wav).map_err(|error| io_error(&path, error))?;
             progress.bytes_read += pcm.len() as u64;
@@ -228,7 +236,9 @@ fn backup(
             if cancel.load(Ordering::Acquire) {
                 break;
             }
-            let data = source.project(project.id)?;
+            let data = source.project(project.id).map_err(|error| {
+                DeviceError(format!("backup project node {}: {error}", project.id))
+            })?;
             let name = if project.name.is_empty() {
                 project.id.to_string()
             } else {
@@ -327,7 +337,7 @@ mod tests {
     }
 
     #[test]
-    fn preview_reuses_only_a_backup_that_matches_the_live_pcm_checksum() {
+    fn preview_and_backup_reject_a_corrupted_cached_sample() {
         let home = tempfile::tempdir().unwrap();
         let fake = Fake(AtomicUsize::new(0));
         backup(&fake, home.path(), &AtomicBool::new(false), |_| ()).unwrap();
@@ -339,6 +349,10 @@ mod tests {
         wav[44] = 0;
         fs::write(path, wav).unwrap();
         assert_eq!(backed_up_pcm(home.path(), 7), None);
+
+        backup(&fake, home.path(), &AtomicBool::new(false), |_| ()).unwrap();
+        assert_eq!(fake.0.load(Ordering::SeqCst), 2);
+        assert_eq!(backed_up_pcm(home.path(), 7), Some((crc, vec![1, 2])));
     }
 
     #[test]

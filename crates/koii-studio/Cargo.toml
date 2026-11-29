@@ -5,9 +5,13 @@ edition = "2024"
 license = "MIT"
 publish = false
 
+[features]
+default = ["fs"]
+fs = ["dep:chrono", "dep:getrandom", "dep:tempfile"]
+
 [dependencies]
-chrono = { version = "0.4", default-features = false, features = ["clock"] }
-getrandom = "0.4"
+chrono = { version = "0.4", default-features = false, features = ["clock"], optional = true }
+getrandom = { version = "0.4", optional = true }
 indexmap = { version = "2", features = ["serde"] }
 koii-notation = { path = "../koii-notation" }
 regex = "1"
@@ -15,4 +19,4 @@ rustfft = "6.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 sha2 = "0.11"
-tempfile = "3"
+tempfile = { version = "3", optional = true }

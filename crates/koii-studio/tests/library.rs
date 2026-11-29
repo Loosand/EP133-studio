@@ -1,3 +1,5 @@
+#![cfg(feature = "fs")]
+
 use koii_studio::{Library, LibraryError};
 use std::fs;
 use std::sync::{Arc, Barrier};
