@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 export default defineConfig(({ mode }) => ({
+  base: mode === "browser" ? (process.env.STUDIO_BASE ?? "./") : undefined,
   plugins: [
     react(),
     tailwindcss(),

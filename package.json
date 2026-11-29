@@ -5,8 +5,11 @@
   "scripts": {
     "dev:site": "pnpm --filter @ep133/site dev --port 3000",
     "dev:studio": "pnpm --filter @ep133/studio dev",
+    "dev:browser": "pnpm --filter @ep133/studio dev:browser",
     "build:site": "pnpm --filter @ep133/site build",
     "build:studio": "pnpm --filter @ep133/studio build",
+    "build:browser": "pnpm --filter @ep133/studio build:browser",
+    "build:web": "node apps/site/scripts/sync-studio.mjs && pnpm build:site",
     "typecheck": "pnpm --filter @ep133/site typecheck && pnpm --filter @ep133/studio typecheck",
     "lint:studio": "pnpm --filter @ep133/studio lint",
     "test:studio": "pnpm --filter @ep133/studio test:run"

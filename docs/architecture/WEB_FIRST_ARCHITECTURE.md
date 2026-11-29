@@ -142,7 +142,7 @@ export interface StudioTransport {
 | :--- | :---: | :--- | :--- |
 | **M1：核心解耦与边界固化** | 已完成 | 1. 先用 Chrome 和 EP-133 验证 SysEx 权限、握手与目录分页<br>2. 拆出无文件系统依赖的共享 core 和原生会话复用的 Sans-IO 逻辑<br>3. 通过 `StudioTransport` 统一工作台的命令、事件和二进制读取 | `cargo test --workspace --locked` 和三 crate 的 `wasm32` 无默认 feature 检查通过。运行 `pnpm typecheck`、`pnpm test:studio`，构建工作台和 server 后运行 `node --test tests/backend-contract.test.mjs` |
 | **M2：WASM 封装与 Web MIDI SysEx 验证** | 已完成 | 1. 新建 `crates/koii-wasm`（`wasm-bindgen` 导出记谱、7 引擎合成、协议状态机与 WAV 编码）<br>2. 在独立 Web MIDI 验证页跑通 Chrome SysEx 目录、已占用槽元数据、空槽 WAV 上传、CRC-32 回读与 Lookahead 播放 | 在桌面端 Chrome + EP-133 硬件上通过目录读取和连续 10/10 次空槽上传回读。已记录前后台播放、急停与冻结后重新连接的实测结果。 |
-| **M3：纯网页 Device 完整体验 & 消灭双前端** | 进行中 | 1. 在 `apps/studio` 落地完整 `BrowserTransport`（Web Worker + OPFS 增量缓存 + Web Locks）<br>2. 加入麦克风 / 标签页采样，在独立网页版验收连接、采样、分 Pad、播放和导出，并接入完整四视图工作台后淘汰旧 `/studio` 入口<br>3. 为整机和单项目恢复单独验收 `.pak` / `.ppak` 兼容性、槽位冲突和中断恢复 | 独立网页工作台通过使用流程验收。恢复功能开放前，归档需与官方工具双向导入，恢复项目可加载并播放，坏归档和中断写入有可验证的处置流程 |
+| **M3：纯网页四视图工作台 & 消灭双前端** | 已完成 | 1. 将 `apps/studio` 完整四视图（Beat / Song / Sounds / Device）接入 `BrowserStudioTransport`（`koii-wasm` + Web MIDI SysEx + OPFS 缓存 + Web Locks）<br>2. 补齐浏览器采样器（EP-133 USB / 麦克风 / 标签页采集、非破坏编辑、chop 与 bounce）、工具包与设备端 `.pak`/`.ppak` 只读预览<br>3. 淘汰 `apps/site` 内旧的独立 `/studio` 副本实现，改由统一纯网页工作台构建产物承接 `/studio` 入口 | `cargo test --workspace --locked`、`cargo check --target wasm32-unknown-unknown -p koii-wasm`、`pnpm lint:studio`、`pnpm typecheck`、`pnpm test:studio`、`pnpm build:studio`（确认 `dist/` 零 WASM 注入）、`pnpm build:web` 全部通过；完整 `.pak`/`.ppak` 整机恢复仍保留待真机双向验收后再开放 |
 | **M4：本地端 Release 与官网收尾** | 待推进 | 1. 为本地 `koii-studio-server`（及可选 Tauri 桌面版）发布可下载预编译包<br>2. 统一官网与 README 文案口径（去掉夸大或高版权风险演示） | 普通用户无需手动装 Rust/Node 即可双击使用本地 MCP 版 |
 
 > [!NOTE]
@@ -151,19 +151,15 @@ export interface StudioTransport {
 > - **独立 AI 协同副驾驶（BYOK 编曲 / Remix / 设备助手）**：与教学层完全分离，后续独立立项，不耦合基础架构。
 > - **纯前端 `#hash` 曲谱分享**：独立轻量特性，按需单独排期。
 
-### M3 网页设备预览
+### M3 网页工作台状态与预览
 
-安装 Rust `wasm32-unknown-unknown` 目标与 `wasm-bindgen-cli` 后，可从仓库根目录启动浏览器独立模式：
+安装 Rust `wasm32-unknown-unknown` 目标与 `wasm-bindgen-cli` 后，可从仓库根目录启动纯浏览器完整工作台：
 
 ```bash
-pnpm --dir apps/studio dev:browser
+pnpm dev:browser
 ```
 
-在 Chrome 打开 `http://127.0.0.1:5175/`。连接 EP-133 后会读取采样槽、音频格式和 CRC-32。`build:browser` 生成独立静态产物 `apps/studio/dist-browser`，可用 `preview:browser` 在同一端口预览。
+在 Chrome 打开 `http://127.0.0.1:5175/`。执行 `pnpm build:web` 会将 `apps/studio` 浏览器构建同步至 `apps/site/public/studio/` 并完成 `apps/site` 构建，使网站 `/studio` 直接以顶级文档提供统一工作台。
 
-在「备份与上传」生成并保存完整 ZIP。ZIP 包含 Studio `manifest.json`、采样 WAV 和项目 TAR。网页会按设备公布的 PCM 长度和 CRC-32 复用 OPFS 缓存，项目数据每次从设备读取。也可以选择已有完整备份目录作为缓存来源，或解压 ZIP 后校验其中的备份目录。ZIP 完成保存并与当前设备复核后才开放空槽上传。设备断开或页面冻结会结束会话，重连后需要重新校验备份。
-
-当前阶段验证状态摘要：
-
-- **已落地能力**：已完成 Web MIDI SysEx 连接、Web Locks 多标签页互斥、OPFS 增量缓存与断点续传、损坏缓存自动重读、完整 ZIP 备份与 CRC-32 核对、空槽上传后回读校验；`BrowserSampler`（麦克风 / 标签页 `AudioWorklet` 采集 + 46,875 Hz WASM 编码）与 `BrowserPads`（A–D 组读取、拖拽/分配采样槽与单 Pad 试听）已接入，共享 Worker 与脚本也已从实验目录迁入 `apps/studio/src/api/ep133/` 与 `apps/studio/scripts/`。
-- **M3 剩余收口**：将完整四视图工作台（Beat / Song / Sounds / Device）全面接入 `BrowserTransport`、实现整机/单项目 `.pak`/`.ppak` 恢复，并淘汰 `apps/site` 独立 `/studio`；同时继续排查大批量分页读取时偶发的 USB 断连或固件内部错误（如 `err 82`）。
+- **已落地能力**：完整四视图（`Beat` / `Song` / `Sounds` / `Device`）已全部接入 `BrowserStudioTransport`（`WasmStudio` 曲库与 7 引擎 DSP + lookahead MIDI 调度 + OPFS/Web Locks + Web MIDI SysEx 目录/Pad 分配/ZIP 备份/上传回读校验 + 浏览器采样器与 `.pak`/`.ppak` 只读槽位冲突预览），并已清除 `apps/site/src/components/studio/` 双前端副本。
+- **M3→M4 遗留事项**：整机与单项目 `.pak`/`.ppak` 写入恢复将在双向真机校验及固件错误（如 `err 82`）稳定后再开放；后续进入 M4 本地端预编译 Release 与官网口径收尾。
