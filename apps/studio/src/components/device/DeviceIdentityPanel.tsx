@@ -19,7 +19,8 @@ export function DeviceIdentityPanel() {
   const deviceTransport = useDeviceStore((s) => s.deviceTransport);
 
   const conn = server?.connection;
-  const currentPort = conn?.port ?? "";
+  const displayPort = conn?.port ?? "";
+  const currentPort = conn?.simulated ? "simulator" : displayPort;
   const [selectedPort, setSelectedPort] = useState(currentPort || "simulator");
   const [busy, setBusy] = useState(false);
 
@@ -65,9 +66,9 @@ export function DeviceIdentityPanel() {
           </div>
           <div
             className="truncate font-mono text-[11px] font-semibold text-te-ink"
-            title={currentPort || messages.device.noPort}
+            title={displayPort || messages.device.noPort}
           >
-            {currentPort || messages.device.noPort}
+            {displayPort || messages.device.noPort}
           </div>
         </div>
       </div>

@@ -698,6 +698,10 @@ describe("BrowserStudioTransport", () => {
       createHardwareTransport: () => hw,
     });
 
+    await expect(transport.command("connect", { port: "Browser simulator", channel: 2 })).resolves.toBe(
+      "connected to Browser simulator on channel 2",
+    );
+
     await transport.command("connect", { port: "EP-133 MIDI", channel: 1 });
     await expect(transport.command("connect", { port: "EP-133 MIDI", channel: 1 })).resolves.toContain(
       "connected to EP-133 MIDI",

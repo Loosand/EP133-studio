@@ -765,7 +765,7 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
     stopPlayback();
     await closeHardwareMidi();
 
-    if (portArg === "simulator") {
+    if (portArg === "simulator" || portArg === SIMULATOR_PORT) {
       connection = {
         connected: true,
         port: SIMULATOR_PORT,
