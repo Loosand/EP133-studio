@@ -17,9 +17,9 @@
 
 开源、模型无关的 Teenage Engineering EP-133 K.O. II MCP 服务器、1:1 真机硬件工作台与 46.875 kHz 音色设计引擎，让任意 AI Agent 直接协同你的实体设备创作。
 
-支持通过 USB-C MIDI 与音频接口接入 **Claude Code**、**Cursor**、**Antigravity**、**Windsurf**、**Codex** 或 **Claude Desktop**。你的 Agent 用简洁的[文本音符记号](NOTATION.md)写鼓点与编曲、捏制或自动切片[多层音色](SOUND_DESIGN.md)，并在**小节边界丝滑热切换**，律动从不中断。
+支持通过 USB-C MIDI 与音频接口接入 **Claude Code**、**Cursor**、**Antigravity**、**Windsurf**、**Codex** 或 **Claude Desktop**。你的 Agent 用简洁的[文本音符记号](docs/zh-CN/NOTATION.md)写鼓点与编曲、捏制或自动切片[多层音色](docs/zh-CN/SOUND_DESIGN.md)，并在**小节边界丝滑热切换**，律动从不中断。
 
-外出行走不方便带琴时，可切换为内置「浏览器模拟器」离线试听；也可打开实验性在线预览页 [ep133-studio.vercel.app](https://ep133-studio.vercel.app) 先看界面，完整硬件读写详见 [DEVICE.md](DEVICE.md)。
+外出行走不方便带琴时，可切换为内置「浏览器模拟器」离线试听；也可打开实验性在线预览页 [ep133-studio.vercel.app](https://ep133-studio.vercel.app) 先看界面，完整硬件读写详见 [DEVICE.md](docs/zh-CN/DEVICE.md)。
 
 <p align="center">
   <img src="./screenshots/zh-CN/overview.png" alt="EP-133 Studio 本地真机工作台：1:1 物理面板与多轨步进音序器" width="920">
@@ -41,8 +41,8 @@
 ```bash
 git clone https://github.com/Loosand/EP133-studio.git
 cd EP133-studio
-pnpm --dir web install --frozen-lockfile
-pnpm --dir web build
+pnpm install --frozen-lockfile
+pnpm build:studio
 cargo build --release --locked -p koii-studio-server
 ```
 
@@ -76,7 +76,7 @@ Windows 使用 `koii-studio-server.exe`。已有 MCP 配置可直接换成新的
 
 ## 工作台视图
 
-界面与实体机实时双向映射——Agent 与软件发声亮信号橙（`#f15a22`），实体拍垫回传亮青蓝（`#5394b5`）。顶栏支持一键切换 **新手模式**（5 节可试听实战课 + Super Segment 屏幕图鉴）与 **专业模式**（零噪音 45px 极简桌面）。
+界面与实体机实时双向映射——Agent 与软件发声亮信号橙（`#f15a22`），实体拍垫回传亮青蓝（`#5394b5`）。顶栏支持一键切换 **新手模式**（5 节可试听实战课 + Super Segment 屏幕图鉴）与 **专业模式**（零噪音极简桌面），完整界面说明见[工作台导览](docs/zh-CN/GUIDE.md)。
 
 <p align="center">
   <img src="./screenshots/zh-CN/guide-atlas.png" alt="互动新手实战课与 Super Segment 屏幕图标图鉴" width="920">
@@ -92,7 +92,7 @@ Windows 使用 `koii-studio-server.exe`。已有 MCP 配置可直接换成新的
 
 ## 记谱与协议
 
-采用紧凑文本音符记号（一字符代表一个 16 分音符，`|` 分隔小节），任何拍数或语法问题会精准定位行列反馈给 Agent 自我修正（完整规范见 [NOTATION.md](NOTATION.md)）：
+采用紧凑文本音符记号（一字符代表一个 16 分音符，`|` 分隔小节），任何拍数或语法问题会精准定位行列反馈给 Agent 自我修正（完整规范见 [NOTATION.md](docs/zh-CN/NOTATION.md)）：
 
 ```text
 @bpm 93
@@ -107,16 +107,19 @@ hat:   x.x.x.x.|x.x.x.x.|x.x.x.x.|x.x.x.xX
 
 | 模块 | 说明 |
 |------|------|
-| **[web](web)** | 本地桌面级 React 19 + TypeScript + Tailwind v4 真机工作台前端（`Beat` / `Song` / `Sounds` / `Device`） |
-| **[crates](crates)** | Rust MCP 与 HTTP 服务、记谱引擎和音序器、46.875 kHz 合成与采样编辑、USB SysEx 备份和上传 |
-| **[site](site)** | 项目官网与轻量实验性浏览器预览页（[ep133-studio.vercel.app](https://ep133-studio.vercel.app)） |
+| **[apps/studio](apps/studio)** | 本地桌面级 & 纯浏览器双模 React 19 + TypeScript + Tailwind v4 真机工作台前端（`Beat` / `Song` / `Sounds` / `Device`） |
+| **[apps/server](apps/server)** | Rust MCP（`stdio`）与本地 HTTP/SSE 服务（`koii-studio-server`） |
+| **[apps/site](apps/site)** | 项目官网与轻量实验性浏览器预览页（[ep133-studio.vercel.app](https://ep133-studio.vercel.app)） |
+| **[packages](packages)** | 共享前端工作区包（`core`、`hardware`、`ui`） |
+| **[crates](crates)** | Rust 核心库：记谱引擎和音序器、46.875 kHz 合成与采样编辑、USB SysEx 协议/备份及 WASM 绑定 |
 
 ## 本地开发与测试
 
 ```bash
-pnpm --dir web install --frozen-lockfile
-pnpm --dir web test:run
-pnpm --dir web build
+pnpm install --frozen-lockfile
+pnpm typecheck
+pnpm test:studio
+pnpm build:studio
 cargo test --workspace --locked
 cargo build --locked -p koii-studio-server
 node --test tests/backend-contract.test.mjs
@@ -124,6 +127,6 @@ node --test tests/backend-contract.test.mjs
 
 ## 开源协议与致谢
 
-完全免费、开源、用于学习与创意实验，基于 [MIT License](LICENSE) 发布。本项目基于上游开源仓库 [benjaminr/mcp-koii](https://github.com/benjaminr/mcp-koii) 演进，USB SysEx 传输协议参考 [kmorrill/ep-series-sysex](https://github.com/kmorrill/ep-series-sysex)（详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）。
+完全免费、开源、用于学习与创意实验，基于 [MIT License](LICENSE) 发布。本项目基于上游开源仓库 [benjaminr/mcp-koii](https://github.com/benjaminr/mcp-koii) 演进，USB SysEx 传输协议参考 [kmorrill/ep-series-sysex](https://github.com/kmorrill/ep-series-sysex)（详见 [THIRD_PARTY_NOTICES.md](docs/zh-CN/THIRD_PARTY_NOTICES.md)）。
 
 与 Teenage Engineering AB 无任何隶属、合作或官方背书关系。通过 USB SysEx 写入自定义样本前会自动强制执行全机备份与校验和核对；使用期间请关闭官方 EP Sample Tool。

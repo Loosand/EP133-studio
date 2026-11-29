@@ -1,7 +1,7 @@
 # Sound design
 
-koii studio has a small synthesiser and sampler built for the EP-133. Designs are JSON. The
-same engine renders them for Claude (over MCP), for the visualiser's designer (module 06)
+EP-133 Studio has a small synthesiser and sampler built for the EP-133. Designs are JSON. The
+same engine renders them for your AI Agent (over MCP), for the workbench's Sound Designer
 and for upload, so what you hear in the browser is what goes on the device.
 
 Every sound renders at the device's own rate (46,875 Hz, 16-bit) and is normalised.
@@ -114,14 +114,14 @@ delay). Most have a `mix`.
 In the visualiser's sample tab:
 
 - **Record** the EP-133's USB audio.
-- **Bounce** a pattern: koii studio plays it on the device once while the page records, and the
+- **Bounce** a pattern: EP-133 Studio plays it on the device once while the page records, and the
   result is trimmed to exactly its bars and starts on the first hit. It uploads with tempo
   sync on.
 - **Load** a file.
 
 Edits (trim, fades, reverse, normalise, pitch, stretch, mono) are a list of steps, so the
 original never changes. **Chop** cuts at detected hits or into equal slices, and the first
-12 slices can go to 12 slots in a row. Claude can do the same with `chop_source`.
+12 slices can go to 12 slots in a row. An AI Agent can do the same with `chop_source`.
 
 ## Kits
 

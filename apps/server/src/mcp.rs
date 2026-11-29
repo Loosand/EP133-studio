@@ -1064,7 +1064,7 @@ impl Mcp {
     fn notation_guide(&self) -> Vec<PromptMessage> {
         vec![PromptMessage::new_text(
             Role::User,
-            include_str!("../../../NOTATION.md"),
+            include_str!("../../../docs/en/NOTATION.md"),
         )]
     }
 
@@ -1072,7 +1072,7 @@ impl Mcp {
     fn device_guide(&self) -> Vec<PromptMessage> {
         vec![PromptMessage::new_text(
             Role::User,
-            include_str!("../../../DEVICE.md"),
+            include_str!("../../../docs/en/DEVICE.md"),
         )]
     }
 
@@ -1082,7 +1082,7 @@ impl Mcp {
     fn sound_design_guide(&self) -> Vec<PromptMessage> {
         vec![PromptMessage::new_text(
             Role::User,
-            include_str!("../../../SOUND_DESIGN.md"),
+            include_str!("../../../docs/en/SOUND_DESIGN.md"),
         )]
     }
 

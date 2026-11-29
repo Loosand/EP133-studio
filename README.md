@@ -17,9 +17,9 @@
 
 An open-source MCP server, 1:1 hardware workbench, and 46.875 kHz sound designer connecting any AI Agent directly to your Teenage Engineering EP-133 K.O. II.
 
-Connect **Claude Code**, **Cursor**, **Antigravity**, **Windsurf**, **Codex**, or **Claude Desktop** over USB-C MIDI and Audio. Your Agent writes beats and arrangements in compact [step notation](NOTATION.md), designs or auto-chops [layered instruments](SOUND_DESIGN.md), and hot-swaps edits cleanly on bar boundaries without stopping the groove.
+Connect **Claude Code**, **Cursor**, **Antigravity**, **Windsurf**, **Codex**, or **Claude Desktop** over USB-C MIDI and Audio. Your Agent writes beats and arrangements in compact [step notation](docs/en/NOTATION.md), designs or auto-chops [layered instruments](docs/en/SOUND_DESIGN.md), and hot-swaps edits cleanly on bar boundaries without stopping the groove.
 
-Prefer hardware setup details or a quick browser tryout first? Read [DEVICE.md](DEVICE.md), switch on the built-in browser simulator when traveling light, or explore the experimental preview at [ep133-studio.vercel.app](https://ep133-studio.vercel.app).
+Prefer hardware setup details or a quick browser tryout first? Read [DEVICE.md](docs/en/DEVICE.md), switch on the built-in browser simulator when traveling light, or explore the experimental preview at [ep133-studio.vercel.app](https://ep133-studio.vercel.app).
 
 <p align="center">
   <img src="./screenshots/en/overview.png" alt="EP-133 Studio Beat Workbench: 1:1 EP-133 unit and multi-track Step Grid" width="920">
@@ -41,8 +41,8 @@ Clone https://github.com/Loosand/EP133-studio, follow the README to build the Re
 ```bash
 git clone https://github.com/Loosand/EP133-studio.git
 cd EP133-studio
-pnpm --dir web install --frozen-lockfile
-pnpm --dir web build
+pnpm install --frozen-lockfile
+pnpm build:studio
 cargo build --release --locked -p koii-studio-server
 ```
 
@@ -76,7 +76,7 @@ On Windows, use `koii-studio-server.exe`. For an existing MCP registration, repl
 
 ## Workbench
 
-EP-133 Studio mirrors your physical unit—software hits flash orange (`#f15a22`), physical pad taps flash blue (`#5394b5`), and you can toggle **Guide Mode** (`EN / 简体中文`) for 5 playable lessons and the Super Segment screen atlas, or **Pro Mode** for a zero-clutter bench.
+EP-133 Studio mirrors your physical unit—software hits flash orange (`#f15a22`), physical pad taps flash blue (`#5394b5`), and you can toggle **Guide Mode** (`EN / 简体中文`) for 5 playable lessons and the Super Segment screen atlas, or **Pro Mode** for a zero-clutter bench (see the [workbench guide](docs/en/GUIDE.md)).
 
 <p align="center">
   <img src="./screenshots/en/guide-atlas.png" alt="Interactive Beginner Lessons and Super Segment Screen Atlas" width="920">
@@ -92,7 +92,7 @@ EP-133 Studio mirrors your physical unit—software hits flash orange (`#f15a22`
 
 ## Notation
 
-Patterns use compact step text—one character per 16th note, bar boundaries marked with `|`, and line/column diagnostics returned straight to your Agent (see [NOTATION.md](NOTATION.md)):
+Patterns use compact step text—one character per 16th note, bar boundaries marked with `|`, and line/column diagnostics returned straight to your Agent (see [NOTATION.md](docs/en/NOTATION.md)):
 
 ```text
 @bpm 93
@@ -107,16 +107,19 @@ hat:   x.x.x.x.|x.x.x.x.|x.x.x.x.|x.x.x.xX
 
 | Component | Purpose |
 |-----------|---------|
-| **[web](web)** | Local React 19 + TypeScript + Tailwind v4 hardware workbench (`Beat`, `Song`, `Sounds`, `Device`) |
-| **[crates](crates)** | Rust MCP and HTTP server, notation and sequencer, 46.875 kHz DSP and sample editing, USB SysEx backup and upload |
-| **[site](site)** | Next.js project homepage and experimental browser preview ([ep133-studio.vercel.app](https://ep133-studio.vercel.app)) |
+| **[apps/studio](apps/studio)** | Local & Web-First React 19 + TypeScript + Tailwind v4 hardware workbench (`Beat`, `Song`, `Sounds`, `Device`) |
+| **[apps/server](apps/server)** | Rust MCP (`stdio`) and HTTP/SSE server (`koii-studio-server`) |
+| **[apps/site](apps/site)** | Next.js project homepage and experimental browser preview ([ep133-studio.vercel.app](https://ep133-studio.vercel.app)) |
+| **[packages](packages)** | Shared frontend workspace packages (`core`, `hardware`, `ui`) |
+| **[crates](crates)** | Rust core crates: notation and sequencer, 46.875 kHz DSP and sample editing, USB SysEx protocol/backup, and WASM bindings |
 
 ## Development
 
 ```bash
-pnpm --dir web install --frozen-lockfile
-pnpm --dir web test:run
-pnpm --dir web build
+pnpm install --frozen-lockfile
+pnpm typecheck
+pnpm test:studio
+pnpm build:studio
 cargo test --workspace --locked
 cargo build --locked -p koii-studio-server
 node --test tests/backend-contract.test.mjs

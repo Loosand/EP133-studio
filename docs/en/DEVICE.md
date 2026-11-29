@@ -10,11 +10,12 @@ What this project relies on, where each fact comes from, and how sure we are.
 
 ## Capabilities at a glance
 
-| Area | Fact | Source | What koii studio does |
+| Area | Fact | Source | What EP-133 Studio does |
 |------|------|--------|----------------|
 | Connection | USB-C port named `EP-133`, MIDI in and out | hardware | finds it automatically |
 | Connection | Also a class-compliant USB audio device: 2 in / 2 out, 48 kHz on macOS | hardware | the visualiser's sound module listens to it |
 | Connection | Identity request answers with manufacturer `00 20 76`, device `33`; version bytes are zero | hardware | can't read the OS version this way |
+| Connection | Unsolicited SysEx metadata frames (`F0 00 20 76 33 40 40 00 05 … F7`) announce active project, group (A–D), and pad changes | hardware | mirrors hardware project, group, and pad selection live in the workbench |
 | Notes | 4 groups × 12 pads = notes 36–83, groups 12 notes apart, pad order `.` `0` ENTER `1`–`9` | hardware | pad labels and kit names map to these |
 | Notes | Receives on all channels, sends on channel 1 | official; sending checked | plays pads on channel 1 by default |
 | Notes | Incoming velocity is respected even with pad velocity off | hardware | `x X o 1–9` dynamics need no setup |
@@ -27,7 +28,7 @@ What this project relies on, where each fact comes from, and how sure we are.
 | Control | Program change no longer switches sounds (since OS 2.0.2) | official | not used |
 | Control | Bank select (CC 0/32) reaches sounds 1–999 | official | not used |
 | Control | OS 2.5: CC 64 sustain for KEY/LEGATO pads; CC 12/13 drive FX X/Y | official; FX not confirmed (see [Effects](#effects)) | not used |
-| Sync | MIDI clock in/out, sync 1/8, 1/16 or 24 PPQN, MIDI thru | official | koii studio plays notes itself and sends no clock |
+| Sync | MIDI clock in/out (24 PPQN), transport start/continue/stop (`FA`/`FB`/`FC`), sync 1/8, 1/16 or 24 PPQN, MIDI thru | official; clock/transport in checked | tracks incoming MIDI clock BPM and hardware play/stop state; plays notes from computer without sending clock out |
 | Samples | 999 slots, 128 MB (64 MB on early units) | official | |
 | Samples | Library read over the private file protocol (SysEx): list, metadata, download, audition | hardware (community protocol) | `list_device_sounds`, the samples module, backups |
 | Samples | Stored as 16-bit **little-endian** PCM at 46,875 Hz (mono on this unit's factory sounds) | hardware | downloads convert to WAV |
@@ -35,7 +36,7 @@ What this project relies on, where each fact comes from, and how sure we are.
 | Samples | Reading runs at about 26 KB/s (about 20 minutes for 33 MB) | hardware | backups copy unchanged samples from the previous one |
 | Samples | Each sample has its own root note (e.g. slot 401 "s95x round" is F1, most are C4) | hardware | explains basslines sounding transposed |
 | Samples | The file system handles one session at a time; overlapping sessions freeze it until power-cycled | community | every session holds `/tmp/ep-device.lock` |
-| Samples | Uploading works: 433-byte pages, about 5 KB/s; the device computes the CRC-32 itself, so reading it back proves the sound arrived intact | hardware | uploads only to empty slots or koii studio's own, after a backup |
+| Samples | Uploading works: 433-byte pages, about 5 KB/s; the device computes the CRC-32 itself, so reading it back proves the sound arrived intact | hardware | uploads only to empty slots or EP-133 Studio's own, after a backup |
 | Samples | Sample names are at most 16 ASCII characters; 17 or more are refused with "invalid length" (OS 2.5) | hardware (the community notes say 20) | names are trimmed to 16 |
 | Samples | Each sample's settings are JSON metadata: `sound.rootnote`, `sound.pitch` (fine tune, semitones), `sound.playmode` (`oneshot`, `key`, `legato`), `sound.loopstart`/`loopend` (frames; −1 for none), `envelope.attack`/`release` (0–255), `sound.amplitude` (0–100), `time.mode` (`off` or `bpm`), `sound.bpm`, `sound.bars` | hardware | designed sounds upload with these set |
 | Samples | Settings can be changed without touching the audio; the CRC stays the same | hardware | `change_sound_settings` |
@@ -43,13 +44,13 @@ What this project relies on, where each fact comes from, and how sure we are.
 | Samples | Tempo sync accepts 60–180 BPM and 0.25–4 bars; anything else is refused with "range error", including the `sound.bpm` 0.0 that factory sounds carry | hardware | bounces fold into the range (50 BPM × 1 bar is sent as 100 BPM × 2 bars) |
 | Samples | Factory loops use `key` or `legato` mode with a loop over the sustained part and a shorter release (64–128) | hardware (backup) | auto loops switch a one-shot to `key` |
 | Samples | To put a sample on a pad: SOUND, choose the pad, then − / + until the screen shows its number | official (quick start) | shown after each upload |
-| Sequencer | Patterns per group, bars per pattern, projects: sources conflict | unknown | doesn't apply: koii studio sequences live over MIDI |
+| Sequencer | Patterns per group, bars per pattern, projects: sources conflict | unknown | doesn't apply: EP-133 Studio sequences live over MIDI |
 
-**Live MIDI versus the device's sequencer.** koii studio plays patterns from the computer, note by
+**Live MIDI versus the device's sequencer.** EP-133 Studio plays patterns from the computer, note by
 note. The EP-133's own sequencer limits (patterns, bars, song positions) don't apply, but its
 sound engine's do: voices, play modes and which pads listen on which channel.
 
-**koii studio's own limits:** 4/4 only; steps of 1/4, 1/8, 1/16, 1/32 or 8th/16th triplets; up to
+**EP-133 Studio's own limits:** 4/4 only; steps of 1/4, 1/8, 1/16, 1/32 or 8th/16th triplets; up to
 1,024 steps per pattern; 20–300 BPM; swing 50–75 %; MIDI notes 0–127 on channels 1–16.
 Timing comes from the computer; scheduling is drift-free (tested within 10 ms), but USB MIDI
 latency to the device hasn't been measured.
@@ -91,6 +92,8 @@ accepted. Note names use C4 = 60, so group A starts at C2.
 - The USB MIDI port is named **`EP-133`** (both input and output).
 - Pad presses go out on **channel 1** as note-on, with note-off sent as note-on velocity 0.
 - With pad velocity off (the default), presses are sent at a fixed **velocity 100**.
+- Switching projects, groups (A–D), or pads on the device emits unsolicited SysEx metadata frames (`F0 00 20 76 33 40 40 00 05 … F7`), which EP-133 Studio decodes to mirror the active hardware selection live.
+- With MIDI clock out enabled on the device, EP-133 sends 24 PPQN timing ticks (`0xf8`) and transport start/continue/stop (`0xfa`/`0xfb`/`0xfc`); EP-133 Studio tracks these to display live hardware BPM and transport state.
 - Notes sent *to* the device are not echoed back unless MIDI thru is on.
 
 ## Channels (official)
@@ -107,7 +110,7 @@ A pad hit (note 36–83) always plays the pad's sample at its recorded pitch. To
 sample at different pitches from this project:
 
 1. Pick the pad that holds the sound, e.g. a bass on `B.`.
-2. Give that pad a free channel, e.g. **2**: ask Claude (`set_pad("B.", channel=2)`), click the
+2. Give that pad a free channel, e.g. **2**: ask your AI Agent (`set_pad("B.", channel=2)`), click the
    pad in the visualiser's Device view, or on the device: Sound Edit → MIDI page → knob X.
 3. Use the same channel in your pattern: `@map bass = ch2` (or once for every pattern:
    `set_alias("bass", "ch2")`).
@@ -136,7 +139,7 @@ On hardware, a C3–G3 run on channel 2 played the bass *and* the group B pads a
   keys pad on channel 3, four-note chords from D3 to C4 played only the keys, with no
   drum pads firing on the shared note numbers.
 
-**Pads can be set over USB** (koii studio's `set_pad`, or *pad settings* in the visualiser): each
+**Pads can be set over USB** (EP-133 Studio's `set_pad`, or *pad settings* in the visualiser): each
 pad is a node in the file tree (`3200 + (project − 1) × 1000 + group × 100 + n`, with `n`
 counting the keypad from the top row: 7 8 9 = 1–3, 4 5 6 = 4–6, 1 2 3 = 7–9, . 0 ENTER =
 10–12), and its settings are a small JSON object that merges like a sample's: `sym` (the
@@ -182,7 +185,7 @@ pattern, made no audible change. That may be because no effect was selected, or 
 FX sends were at zero, or the firmware doesn't map those CCs; it hasn't been narrowed down.
 
 - Which effect is selected, and each pad's FX send (the →FX knob mode), aren't in the pad,
-  group or project settings readable over USB, so koii studio can't read or set them.
+  group or project settings readable over USB, so EP-133 Studio can't read or set them.
 - Turning the effect knobs on the device sends no MIDI, so the device can't tell us which
   controllers it uses.
 - When playback stops, the EP-133 sends "all sound off" (CC 120) on channels 2–12.

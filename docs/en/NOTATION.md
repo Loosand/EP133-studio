@@ -1,7 +1,7 @@
-# koii studio pattern notation
+# EP-133 Studio pattern notation
 
 A small text format for writing beats, basslines and songs for the EP-133 K.O. II.
-It is designed to be easy to read, easy to write (by people and by Claude), and
+It is designed to be easy to read, easy to write (by people and by AI Agents), and
 strict: anything ambiguous is an error with a line and column, never a silent guess.
 
 ```

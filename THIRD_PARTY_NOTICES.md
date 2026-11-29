@@ -117,6 +117,6 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ## Teenage Engineering
 
 EP-133 and K.O. II are trademarks of teenage engineering, which doesn't make or endorse
-koii studio. The factory sound names in `crates/koii-studio/assets/factory-sounds.json`
+EP-133 Studio. The factory sound names in `crates/koii-studio/assets/factory-sounds.json`
 were read off the device's display so patterns can name pads. The on-screen device in
 the visualiser is drawn in CSS to match the hardware's layout.

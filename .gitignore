@@ -1,32 +1,49 @@
-# Build output & dependencies
+# Build outputs & dependencies
 target/
 node_modules/
-/apps/studio/dist/
-/apps/site/.next/
-/apps/site/.vercel/
+dist/
+dist-browser/
+.next/
+.vercel/
+storybook-static/
+/crates/koii-wasm/pkg/
+/apps/studio/src/api/ep133/generated/
+coverage/
+.turbo/
+.cache/
 *.tsbuildinfo
 
-# Local configuration and logs
+# Environment secrets & logs
 .env
-/apps/site/.env*
+.env.*
+!.env.example
 *.log
+
+# Editors & local AI tools
 .vscode/
 *.code-workspace
 .idea/
+.claude/
+.cursor/
+.codex/
+.windsurf/
+.gemini/
 
 # OS metadata
 .DS_Store
-.AppleDouble
-.LSOverride
 ._*
 Thumbs.db
-Thumbs.db:encryptable
-ehthumbs.db
-ehthumbs_vista.db
-*.stackdump
 [Dd]esktop.ini
 
-# Local exports and references
+# Local-only private docs & experimental spikes
+/.local/
+/docs/.local/
+/apps/studio/spikes/
+
+# Hardware exports & audio dumps
 *.mid
 *.midi
-/docs/ep133-reference/
+*.pak
+*.ppak
+*.syx
+*.wav
