@@ -4,9 +4,11 @@ import { Checkbox } from "@ep133/ui/checkbox";
 import { Input } from "@ep133/ui/input";
 import { SelectField } from "@ep133/ui/select";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { fetchSampleWav } from "@/api/client";
 import type { DeviceSound } from "@/api/types";
 import { drawWave } from "@/components/sounds/design-draw";
 import { useConfirmAction } from "@/components/sounds/use-confirm-action";
+import { downloadAsset } from "@/components/ui/download";
 import { TermTip } from "@/components/ui/term-tip";
 import { useDesignerStore } from "@/stores/designer-store";
 import { DEVICE_MEMORY_BYTES, useDeviceStore } from "@/stores/device-store";
@@ -281,13 +283,13 @@ export function SamplesBackupAliasesPanel() {
                   >
                     {messages.device.play}
                   </Button>
-                  <a
-                    href={`/api/sample.wav?slot=${selectedSound.slot}`}
-                    download={`${String(selectedSound.slot).padStart(3, "0")} ${selectedSound.name}.wav`}
+                  <PlainButton
+                    type="button"
+                    onClick={() => void downloadAsset(fetchSampleWav(selectedSound.slot))}
                     className="inline-flex h-6 items-center rounded-[3px] border-[1.5px] border-te-ink bg-paper px-2 font-mono text-[10px] font-semibold text-te-ink hover:bg-white"
                   >
                     {messages.device.wav}
-                  </a>
+                  </PlainButton>
                 </div>
               )}
             </div>

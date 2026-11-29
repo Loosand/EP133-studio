@@ -10,18 +10,14 @@ import {
   GlobeIcon,
   HelpCircleIcon,
   LayoutGridIcon,
-  PlayIcon,
-  RepeatIcon,
   RotateCcwIcon,
   ScrollTextIcon,
-  SquareIcon,
-  TargetIcon,
   Volume2Icon,
   VolumeXIcon,
 } from "lucide-react";
 import { ConnectionMenu } from "@/components/shell/ConnectionMenu";
 import { LiveStripBar } from "@/components/shell/LiveStripBar";
-import { NowPlayingBar } from "@/components/shell/NowPlayingBar";
+import { TransportControls } from "@/components/shell/TransportControls";
 import { HoverTip } from "@/components/ui/hover-tip";
 import { LOCALE_OPTIONS } from "@/i18n";
 import { useGuideStore } from "@/stores/guide-store";
@@ -39,18 +35,11 @@ export function Topbar() {
   const usbListening = useLiveAudioStore((s) => s.metrics.listening);
   const toggleUsbListening = useLiveAudioStore((s) => s.toggleListening);
   const view = useStudioStore((s) => s.view);
-  const playingMark = useStudioStore((s) => s.playingMark);
-  const loop = useStudioStore((s) => s.loop);
-  const setLoop = useStudioStore((s) => s.setLoop);
-  const focus = useStudioStore((s) => s.focus);
-  const setFocus = useStudioStore((s) => s.setFocus);
   const browserSound = useStudioStore((s) => s.browserSound);
   const toggleBrowserSound = useStudioStore((s) => s.toggleBrowserSound);
   const logOpen = useStudioStore((s) => s.logOpen);
   const toggleLog = useStudioStore((s) => s.toggleLog);
   const unreadLog = useStudioStore((s) => s.unreadLog);
-  const playWhat = useStudioStore((s) => s.playWhat);
-  const stopPlayback = useStudioStore((s) => s.stopPlayback);
 
   const editing = useLayoutStore((s) => s.editing);
   const toggleEditing = useLayoutStore((s) => s.toggleEditing);
@@ -84,62 +73,7 @@ export function Topbar() {
           </TabsList>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1">
-          <fieldset
-            className="m-0 flex items-center gap-1 border-0 p-0"
-            aria-label={messages.topbar.transportAria}
-          >
-            <HoverTip id="playPattern">
-              <Button
-                size="sm"
-                variant={playingMark === "pattern" ? "primary" : "default"}
-                onClick={() => void playWhat("pattern")}
-              >
-                <PlayIcon className="size-3" aria-hidden="true" />
-                {messages.topbar.playPattern}
-              </Button>
-            </HoverTip>
-
-            <HoverTip id="playSong">
-              <Button
-                size="sm"
-                variant={playingMark === "song" ? "primary" : "default"}
-                onClick={() => void playWhat("song")}
-              >
-                <PlayIcon className="size-3" aria-hidden="true" />
-                {messages.topbar.playSong}
-              </Button>
-            </HoverTip>
-
-            <HoverTip id="stop">
-              <Button
-                size="sm"
-                variant="dark"
-                onClick={() => void stopPlayback()}
-                aria-label={messages.topbar.stopAria}
-              >
-                <SquareIcon className="size-3 fill-current" aria-hidden="true" />
-                {messages.topbar.stop}
-              </Button>
-            </HoverTip>
-
-            <HoverTip id="loop">
-              <Toggle pressed={loop} onPressedChange={setLoop} aria-label={messages.topbar.loopAria}>
-                <RepeatIcon className="size-3" aria-hidden="true" />
-                {messages.topbar.loop}
-              </Toggle>
-            </HoverTip>
-
-            <HoverTip id="focus">
-              <Toggle pressed={focus} onPressedChange={setFocus} aria-label={messages.topbar.focusAria}>
-                <TargetIcon className="size-3" aria-hidden="true" />
-                {messages.topbar.focus}
-              </Toggle>
-            </HoverTip>
-          </fieldset>
-
-          <NowPlayingBar />
-        </div>
+        <TransportControls />
 
         <div className="flex flex-wrap items-center gap-1">
           <ConnectionMenu />
@@ -147,7 +81,7 @@ export function Topbar() {
           <HoverTip id="usbAudio" align="end">
             <Toggle
               pressed={usbListening}
-              onPressedChange={() => void toggleUsbListening(messages.liveStrip.errorFallback)}
+              onPressedChange={() => void toggleUsbListening()}
               aria-label={messages.liveStrip.listen}
               className="px-1.5"
             >

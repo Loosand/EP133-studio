@@ -1,0 +1,113 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { BrowserTransport } from "../browser-transport";
+import type { WorkerMessage } from "../ep133/messages";
+
+class MockPort extends EventTarget {
+  readonly name = "EP-133";
+  state: MIDIPortDeviceState = "connected";
+  readonly open = vi.fn(async () => this);
+  readonly close = vi.fn(async () => this);
+  readonly send = vi.fn();
+}
+
+function browser() {
+  const input = new MockPort();
+  const output = new MockPort();
+  const access = Object.assign(new EventTarget(), {
+    inputs: new Map([["in", input]]),
+    outputs: new Map([["out", output]]),
+  });
+  const workerMessage = vi.fn();
+  const terminate = vi.fn();
+  let worker: { onmessage?: (message: { data: WorkerMessage }) => void } | undefined;
+  let held = false;
+
+  vi.stubGlobal("isSecureContext", true);
+  vi.stubGlobal("navigator", {
+    requestMIDIAccess: vi.fn(async () => access),
+    locks: {
+      request: async (name: string, _options: object, job: (lock: object | null) => Promise<void>) => {
+        if (held) return job(null);
+        held = true;
+        try {
+          await job({ name });
+        } finally {
+          held = false;
+        }
+      },
+    },
+  });
+  vi.stubGlobal(
+    "Worker",
+    class {
+      onmessage?: (message: { data: WorkerMessage }) => void;
+      readonly postMessage = workerMessage;
+      readonly terminate = terminate;
+
+      constructor() {
+        worker = this;
+      }
+    },
+  );
+
+  return {
+    access,
+    input,
+    output,
+    workerMessage,
+    terminate,
+    held: () => held,
+    reply: (data: WorkerMessage) => worker?.onmessage?.({ data }),
+  };
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("BrowserTransport", () => {
+  it("sends MIDI only after the worker verifies the selected pad", async () => {
+    const { output, reply } = browser();
+    const transport = new BrowserTransport(vi.fn());
+    await transport.connect();
+    const pad = { label: "D7", slot: 988, trimStart: 0, trimEnd: 45750 };
+
+    const stale = transport.playPad(9, pad, 2);
+    expect(output.send).not.toHaveBeenCalled();
+    reply({ type: "error", id: 1, message: "The active EP-133 project changed." });
+    await expect(stale).rejects.toThrow("project changed");
+    expect(output.send).not.toHaveBeenCalled();
+
+    const playing = transport.playPad(9, pad, 2);
+    reply({ type: "done", id: 2, result: { kind: "play-pad" } });
+    await playing;
+    expect(output.send).toHaveBeenNthCalledWith(1, [0x91, 81, 100]);
+    expect(output.send).toHaveBeenNthCalledWith(2, [0x81, 81, 0], expect.any(Number));
+    transport.disconnect();
+    expect(output.send).toHaveBeenNthCalledWith(3, [0x81, 81, 0]);
+  });
+
+  it("rejects an in-flight upload on USB loss and releases the session after closing the ports", async () => {
+    const { access, input, output, workerMessage, terminate, held, reply } = browser();
+    const onDisconnect = vi.fn();
+    const transport = new BrowserTransport(onDisconnect);
+    await transport.connect();
+
+    const upload = transport.uploadSample(999, "test", new Uint8Array([1, 2]), vi.fn());
+    expect(workerMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "run", job: expect.objectContaining({ kind: "upload" }) }),
+      [expect.any(ArrayBuffer)],
+    );
+    await expect(transport.readSamples(vi.fn())).rejects.toThrow("already running");
+    await expect(new BrowserTransport(vi.fn()).connect()).rejects.toThrow("Another Studio tab");
+
+    input.state = "disconnected";
+    access.dispatchEvent(new Event("statechange"));
+    reply({ type: "send", bytes: new Uint8Array([0xf0, 0xf7]) });
+    await expect(upload).rejects.toThrow("disconnected");
+    expect(output.send).not.toHaveBeenCalled();
+    expect(terminate).toHaveBeenCalledOnce();
+    expect(onDisconnect).toHaveBeenCalledWith("The EP-133 disconnected.");
+    await vi.waitFor(() => expect(held()).toBe(false));
+    expect(input.close).toHaveBeenCalledOnce();
+    expect(output.close).toHaveBeenCalledOnce();
+  });
+});

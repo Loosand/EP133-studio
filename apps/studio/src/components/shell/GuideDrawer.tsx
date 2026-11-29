@@ -118,7 +118,7 @@ export function GuideDrawer() {
       studio.toggleBrowserSound(true);
     }
     setView(activeLesson.targetView);
-    studioToaster.success(gd.loadDemoLoaded);
+    studioToaster.success((copy) => copy.guideDrawer.loadDemoLoaded);
   };
 
   return (

@@ -2,10 +2,20 @@ import { openDeviceInput } from "@/audio/live-strip";
 
 const TAP_PROCESSOR = `
 class StudioTap extends AudioWorkletProcessor {
+  constructor({ processorOptions }) {
+    super();
+    this.remaining = processorOptions.maxFrames;
+  }
+
   process(inputs) {
+    if (this.remaining === 0) return false;
     const input = inputs[0];
-    if (input && input.length) this.port.postMessage(input.map((channel) => channel.slice(0)));
-    return true;
+    if (!input?.length) return true;
+    const frames = Math.min(input[0].length, this.remaining);
+    const channels = input.map((channel) => channel.slice(0, frames));
+    this.remaining -= frames;
+    this.port.postMessage({ channels, done: this.remaining === 0 }, channels.map((channel) => channel.buffer));
+    return this.remaining > 0;
   }
 }
 registerProcessor("koii-studio-tap", StudioTap);
@@ -16,31 +26,63 @@ export class Ep133Recorder {
   private context: AudioContext | null = null;
   private node: AudioWorkletNode | null = null;
   private chunks: Float32Array[][] = [];
+  private recordedFrames = 0;
+  private channelCount = 1;
+  private closed = false;
   private startedAt = 0;
   private inputLabel = "EP-133 Audio";
 
+  constructor(
+    private readonly openInput = openDeviceInput,
+    private readonly options: { maxSeconds?: number; onEnd?: () => void } = {},
+  ) {}
+
+  private readonly onEnd = () => this.options.onEnd?.();
+
   async start(): Promise<void> {
-    const { stream, label } = await openDeviceInput();
+    const { stream, label } = await this.openInput();
+    if (this.closed) {
+      for (const track of stream.getTracks()) track.stop();
+      return;
+    }
     this.stream = stream;
     this.inputLabel = label;
-    const context = new AudioContext();
-    this.context = context;
-    const url = URL.createObjectURL(new Blob([TAP_PROCESSOR], { type: "text/javascript" }));
     try {
-      await context.audioWorklet.addModule(url);
-    } finally {
-      URL.revokeObjectURL(url);
-    }
-    this.chunks = [];
-    const node = new AudioWorkletNode(context, "koii-studio-tap");
-    node.port.onmessage = (message: MessageEvent<Float32Array[]>) => {
-      if (Array.isArray(message.data)) {
-        this.chunks.push(message.data);
+      const context = new AudioContext();
+      this.context = context;
+      const url = URL.createObjectURL(new Blob([TAP_PROCESSOR], { type: "text/javascript" }));
+      try {
+        await context.audioWorklet.addModule(url);
+      } finally {
+        URL.revokeObjectURL(url);
       }
-    };
-    this.node = node;
-    context.createMediaStreamSource(stream).connect(node);
-    this.startedAt = performance.now();
+      if (this.closed) return;
+      const { maxSeconds } = this.options;
+      const node = new AudioWorkletNode(context, "koii-studio-tap", {
+        channelCount: 2,
+        channelCountMode: "clamped-max",
+        processorOptions: { maxFrames: maxSeconds ? Math.floor(maxSeconds * context.sampleRate) : Infinity },
+      });
+      node.port.onmessage = ({ data }: MessageEvent<{ channels: Float32Array[]; done: boolean }>) => {
+        const { channels, done } = data;
+        this.chunks.push(channels);
+        this.recordedFrames += channels[0]?.length ?? 0;
+        this.channelCount = Math.max(this.channelCount, channels.length);
+        if (done) this.onEnd();
+      };
+      this.node = node;
+      // The processor leaves its output silent.
+      context.createMediaStreamSource(stream).connect(node).connect(context.destination);
+      for (const track of stream.getTracks()) track.addEventListener("ended", this.onEnd);
+      if (stream.getTracks().some((track) => track.readyState === "ended")) {
+        throw new Error("The audio source ended before recording started.");
+      }
+      await context.resume();
+      this.startedAt = performance.now();
+    } catch (error) {
+      this.cancel();
+      throw error;
+    }
   }
 
   get label(): string {
@@ -52,35 +94,46 @@ export class Ep133Recorder {
   }
 
   get frames(): number {
-    return this.chunks.reduce((total, chunk) => total + (chunk[0]?.length ?? 0), 0);
+    return this.recordedFrames;
   }
 
   get sampleRate(): number {
     return this.context?.sampleRate ?? 44100;
   }
 
-  async stop(): Promise<AudioBuffer> {
+  private async close(): Promise<void> {
+    this.closed = true;
+    this.startedAt = 0;
     if (this.stream) {
-      for (const track of this.stream.getTracks()) track.stop();
+      for (const track of this.stream.getTracks()) {
+        track.removeEventListener("ended", this.onEnd);
+        track.stop();
+      }
       this.stream = null;
     }
+    this.node?.port.close();
     this.node?.disconnect();
     this.node = null;
-    const rate = this.context?.sampleRate ?? 44100;
-    if (this.context) {
-      await this.context.close();
-      this.context = null;
-    }
+    const context = this.context;
+    this.context = null;
+    if (context && context.state !== "closed") await context.close();
+  }
+
+  cancel(): void {
+    this.chunks = [];
+    void this.close().catch(() => {});
+  }
+
+  async stop(): Promise<AudioBuffer> {
+    const sampleRate = this.sampleRate;
+    await this.close();
     const chunks = this.chunks;
-    const channels = Math.max(1, ...chunks.map((c) => c.length));
-    const totalFrames = Math.max(
-      1,
-      chunks.reduce((total, chunk) => total + (chunk[0]?.length ?? 0), 0),
-    );
+    this.chunks = [];
+    const channels = this.channelCount;
     const buffer = new AudioBuffer({
-      length: totalFrames,
+      length: Math.max(1, this.frames),
       numberOfChannels: channels,
-      sampleRate: rate,
+      sampleRate,
     });
     let offset = 0;
     for (const chunk of chunks) {
@@ -92,7 +145,6 @@ export class Ep133Recorder {
       }
       offset += len;
     }
-    this.startedAt = 0;
     return buffer;
   }
 }

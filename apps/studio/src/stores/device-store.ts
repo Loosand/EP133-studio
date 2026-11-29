@@ -1,7 +1,14 @@
 import { noteName, noteToPad } from "@ep133/core/device";
 import { create } from "zustand";
-import { command } from "@/api/client";
-import type { BackupStatus, DeviceSound, DeviceTransport, SampleDirectory, SamplesListing, SoundDesign } from "@/api/types";
+import { command, fetchSampleWav } from "@/api/client";
+import type {
+  BackupStatus,
+  DeviceSound,
+  DeviceTransport,
+  SampleDirectory,
+  SamplesListing,
+  SoundDesign,
+} from "@/api/types";
 import { studioToaster } from "@/components/ui/toast";
 import { realtimeBus } from "@/stores/realtime-bus";
 import { useStudioStore } from "@/stores/studio-store";
@@ -176,10 +183,9 @@ export const useDeviceStore = create<DeviceStore>((set, get) => ({
           backupBusy: running,
         });
         if (stage === "failed") {
-          studioToaster.error(typeof event.error === "string" ? event.error : "Device backup failed");
+          studioToaster.error("backupFailed", event.error);
         } else if (stage === "done") {
-          const msg = typeof event.message === "string" ? event.message : "Device backup complete";
-          studioToaster.success(msg);
+          studioToaster.success("backupComplete");
         }
         return;
       }
@@ -214,7 +220,7 @@ export const useDeviceStore = create<DeviceStore>((set, get) => ({
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         set({ loadingSamples: false, samplesError: message });
-        studioToaster.error(message);
+        studioToaster.error("sampleListFailed", err);
       } finally {
         sampleListingRequest = null;
       }
@@ -228,7 +234,8 @@ export const useDeviceStore = create<DeviceStore>((set, get) => ({
     sampleDirectoryRequest = (async () => {
       try {
         const directory = await command("sample_directory", { refresh });
-        if (!directory || !Array.isArray(directory.sounds)) throw new Error("Invalid sample directory response");
+        if (!directory || !Array.isArray(directory.sounds))
+          throw new Error("Invalid sample directory response");
         set({ directory, directoryError: null });
       } catch (error) {
         set({ directoryError: error instanceof Error ? error.message : String(error) });
@@ -255,18 +262,7 @@ export const useDeviceStore = create<DeviceStore>((set, get) => ({
     const designPromise = command("design_for_slot", { slot: sound.slot }).catch(() => null);
 
     try {
-      const response = await fetch(`/api/sample.wav?slot=${sound.slot}`);
-      if (!response.ok) {
-        let errText = `HTTP ${response.status}`;
-        try {
-          const body = (await response.json()) as { error?: string };
-          if (body.error) errText = body.error;
-        } catch {
-          // Ignore invalid JSON.
-        }
-        throw new Error(errText);
-      }
-      const bytes = await response.arrayBuffer();
+      const { bytes } = await fetchSampleWav(sound.slot);
       const buffer = await decodeSampleWav(bytes);
       const slotDesign = await designPromise;
       if (get().selectedSlot !== sound.slot) return;
@@ -281,17 +277,17 @@ export const useDeviceStore = create<DeviceStore>((set, get) => ({
 
   playSample: async (slot, announce = true) => {
     try {
-      const message = await command("play_sample", { slot });
-      if (announce) studioToaster.info(message);
+      await command("play_sample", { slot });
+      if (announce) studioToaster.info("samplePlaying", { slot });
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("samplePlayFailed", err);
     }
   },
 
   deleteUploadedSample: async (slot) => {
     try {
-      const message = await command("delete_upload", { slot });
-      studioToaster.success(message);
+      await command("delete_upload", { slot });
+      studioToaster.success("sampleDeleted", { slot });
       if (get().selectedSlot === slot) {
         set({
           selectedSlot: null,
@@ -302,29 +298,29 @@ export const useDeviceStore = create<DeviceStore>((set, get) => ({
       }
       await get().loadSamples(true);
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("sampleDeleteFailed", err);
     }
   },
 
   startBackup: async () => {
     try {
       const message = await command("backup", {});
-      studioToaster.info(message);
+      studioToaster.info("backupStarting");
       set({
         backupBusy: true,
         backup: { running: true, stage: "starting", done: 0, total: 0, message },
       });
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("backupFailed", err);
     }
   },
 
   cancelBackup: async () => {
     try {
       const message = await command("cancel_backup", {});
-      studioToaster.info(message);
+      studioToaster.info(message === "no backup is running" ? "backupNotRunning" : "backupCancel");
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("backupCancelFailed", err);
     }
   },
 
@@ -332,27 +328,27 @@ export const useDeviceStore = create<DeviceStore>((set, get) => ({
     const cleanName = name.trim();
     const cleanTarget = target.trim();
     if (!cleanName || !cleanTarget) {
-      studioToaster.error("Give both an alias name and a target pad or channel.");
+      studioToaster.error("aliasInput");
       return false;
     }
     try {
-      const message = await command("set_alias", { name: cleanName, target: cleanTarget });
+      await command("set_alias", { name: cleanName, target: cleanTarget });
       await useStudioStore.getState().refreshState();
-      studioToaster.success(message);
+      studioToaster.success("aliasSaved", { name: cleanName, target: cleanTarget });
       return true;
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("aliasFailed", err);
       return false;
     }
   },
 
   removeAlias: async (name) => {
     try {
-      const message = await command("remove_alias", { name });
+      await command("remove_alias", { name });
       await useStudioStore.getState().refreshState();
-      studioToaster.success(message);
+      studioToaster.success("aliasRemoved", { name });
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("aliasFailed", err);
     }
   },
 }));

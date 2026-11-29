@@ -2,10 +2,10 @@ import { PlainButton } from "@ep133/ui/button";
 import { cn } from "@ep133/ui/cn";
 import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronRightIcon, EyeOffIcon } from "lucide-react";
 import type * as React from "react";
-import type { ModuleId, ModuleSpan } from "@/stores/layout-store";
+import type { ModuleSpan } from "@/stores/layout-store";
 
 export interface ModuleCardProps {
-  id: ModuleId;
+  id: string;
   index: string;
   title: string;
   subtitle?: string;

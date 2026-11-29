@@ -285,7 +285,7 @@ export const usePadsStore = create<PadsStore>((set, get) => ({
     try {
       const res = await command("project_open", { project });
       if (port !== get().devicePort) return;
-      studioToaster.success(res.message);
+      studioToaster.success("projectOpened", { project: res.project });
       if (res.project !== get().project) {
         invalidateReads();
         set({ ...unreadMap, project: res.project });
@@ -359,13 +359,13 @@ export const usePadsStore = create<PadsStore>((set, get) => ({
         status: updated ? summarizePad(updated, nextProject) : res.message,
         statusError: false,
       }));
-      studioToaster.success(res.message.split("\n")[0] || `Updated ${pad}`);
+      studioToaster.success("padUpdated", { pad });
       return true;
     } catch (err) {
       if (port !== get().devicePort) return false;
       const message = err instanceof Error ? err.message : String(err);
       set({ saving: false, status: `${pad} not changed: ${message}`, statusError: true });
-      studioToaster.error(message);
+      studioToaster.error("padUpdateFailed", err);
       return false;
     }
   },
@@ -394,12 +394,12 @@ export const usePadsStore = create<PadsStore>((set, get) => ({
         status: res.message,
         statusError: false,
       }));
-      studioToaster.success(res.message);
+      studioToaster.success("padUndoDone");
     } catch (err) {
       if (port !== get().devicePort) return;
       const message = err instanceof Error ? err.message : String(err);
       set({ saving: false, status: message, statusError: true });
-      studioToaster.error(message);
+      studioToaster.error("padUndoFailed", err);
     }
   },
 }));

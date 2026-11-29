@@ -15,6 +15,15 @@ describe("M3 song view components", () => {
     window.localStorage.clear();
     fetchMock = vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
       const url = String(input);
+      if (url.startsWith("/api/midi?") || url.startsWith("/api/musicxml?")) {
+        return new Response(new Uint8Array([1]), {
+          headers: {
+            "Content-Disposition": url.startsWith("/api/midi?")
+              ? 'attachment; filename="set-one.mid"'
+              : 'attachment; filename="set-one.musicxml"',
+          },
+        });
+      }
       if (url.includes("/api/state")) {
         return {
           ok: true,
@@ -63,6 +72,7 @@ describe("M3 song view components", () => {
 
   afterEach(() => {
     cleanup();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
@@ -99,7 +109,13 @@ describe("M3 song view components", () => {
     });
   });
 
-  it("opens a saved song from SongExportPanel and enables MIDI/MusicXML downloads", () => {
+  it("opens a saved song and downloads MIDI and MusicXML through the transport", async () => {
+    const downloads: string[] = [];
+    const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:score");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      downloads.push(this.download);
+    });
     render(
       <div>
         <SongArranger />
@@ -111,12 +127,14 @@ describe("M3 song view components", () => {
     expect(useSongStore.getState().name).toBe("set-one");
     expect(useSongStore.getState().arrangement).toBe("intro x2, intro+verse");
 
-    const midiLink = screen.getByRole("link", { name: /Download MIDI/i });
-    expect(midiLink).toHaveAttribute("href", `/api/midi?what=${encodeURIComponent("intro x2, intro+verse")}`);
-    const xmlLink = screen.getByRole("link", { name: /Download MusicXML/i });
-    expect(xmlLink).toHaveAttribute(
-      "href",
-      `/api/musicxml?what=${encodeURIComponent("intro x2, intro+verse")}`,
-    );
+    fireEvent.click(screen.getByRole("button", { name: /Download MIDI/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Download MusicXML/i }));
+    const query = `what=${encodeURIComponent("intro x2, intro+verse")}`;
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(`/api/midi?${query}`);
+      expect(fetchMock).toHaveBeenCalledWith(`/api/musicxml?${query}`);
+      expect(downloads).toEqual(["set-one.mid", "set-one.musicxml"]);
+      expect(createObjectURL).toHaveBeenCalledTimes(2);
+    });
   });
 });

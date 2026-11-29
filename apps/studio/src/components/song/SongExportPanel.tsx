@@ -1,8 +1,9 @@
-import { buttonVariants, PlainButton } from "@ep133/ui/button";
+import { Button, PlainButton } from "@ep133/ui/button";
 import { DownloadIcon, PlayIcon, SquareIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { midiUrl, musicxmlUrl } from "@/api/client";
+import { exportScore } from "@/api/client";
 import type { SongSummary } from "@/api/types";
+import { downloadAsset } from "@/components/ui/download";
 import { TermTip } from "@/components/ui/term-tip";
 import { formatSeconds, measureSection, parseArrangement } from "@/domain/arranger";
 import { useI18n } from "@/stores/i18n-store";
@@ -41,7 +42,6 @@ export function SongExportPanel() {
   }, [sections, library, lanes]);
 
   const exportTarget = arrangement.trim() || currentName.trim();
-  const baseFilename = currentName.trim() || "song";
 
   return (
     <div className="space-y-4">
@@ -60,22 +60,24 @@ export function SongExportPanel() {
         <div className="flex flex-wrap gap-2">
           {exportTarget ? (
             <>
-              <a
-                href={midiUrl(exportTarget)}
-                download={`${baseFilename}.mid`}
-                className={buttonVariants({ variant: "primary", size: "sm" })}
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => void downloadAsset(exportScore("midi", exportTarget))}
               >
                 <DownloadIcon className="size-3.5" aria-hidden="true" />
                 {messages.song.downloadMidi}
-              </a>
-              <a
-                href={musicxmlUrl(exportTarget)}
-                download={`${baseFilename}.musicxml`}
-                className={buttonVariants({ variant: "default", size: "sm" })}
+              </Button>
+              <Button
+                type="button"
+                variant="default"
+                size="sm"
+                onClick={() => void downloadAsset(exportScore("musicxml", exportTarget))}
               >
                 <DownloadIcon className="size-3.5" aria-hidden="true" />
                 {messages.song.downloadMusicXml}
-              </a>
+              </Button>
             </>
           ) : (
             <p className="font-mono text-[11px] text-te-muted">{messages.song.exportEmptyHint}</p>

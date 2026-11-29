@@ -1,0 +1,713 @@
+/* Studio faceplate, measured from the orthographic EP–133 front elevation. */
+.ko-studio-panel {
+  container-type: inline-size;
+  inline-size: 100%;
+  max-inline-size: 440px;
+  aspect-ratio: 176 / 240;
+  padding: 0;
+  border: 1px solid #868781;
+  border-radius: 2px;
+  background: #d1d3d4;
+  box-shadow:
+    0 1px 1px #292c2e36,
+    0 2px 0 #a0a19b,
+    0 9px 16px -10px #1a1c1db0;
+  --ko-ink: #231f20;
+  --ko-orange: #f15a22;
+  --ko-fill: #e4e3df;
+  --ko-alloy: #d1d3d4;
+  --ko-control: 9.09cqw;
+  --ko-gutter: 4.545cqw;
+  --ko-silk-font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.ko-studio-panel .ko-io-rim {
+  block-size: 4.55cqw;
+  grid-template-columns: repeat(44, minmax(0, 1fr));
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 1px 1px 0 0;
+  overflow: visible;
+  background: linear-gradient(180deg, #d9dbdb, #c3c6c6 88%, #a3a5a6);
+  box-shadow:
+    inset 0 0.16cqw #fcfcfa99,
+    inset 0 -0.16cqw #24262866;
+  font: 500 1.33cqw / 1 var(--ko-silk-font);
+  letter-spacing: 0.045em;
+}
+
+.ko-studio-panel .ko-io-tab {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  box-shadow:
+    inset 0.16cqw 0 #3c3d3e3b,
+    inset -0.16cqw 0 #22262538,
+    inset 0 -0.16cqw #22262538;
+}
+
+.ko-studio-panel .ko-io-tab.out {
+  grid-column: 3 / span 4;
+  background: #e6e5e0;
+}
+
+.ko-studio-panel .ko-io-tab.in {
+  grid-column: 11 / span 4;
+  background: #ef5b29;
+}
+
+.ko-studio-panel .ko-io-tab.sync {
+  grid-column: 17 / span 5;
+}
+.ko-studio-panel .ko-io-tab.midi {
+  grid-column: 22 / span 5;
+}
+
+.ko-studio-panel .ko-io-tab.dark {
+  padding-top: 0.6cqw;
+  background: #282627;
+  color: #e0dfdc;
+}
+
+.ko-studio-panel .ko-io-tab.dark::before {
+  content: "";
+  position: absolute;
+  inset: 0.5cqw 2.25cqw auto;
+  block-size: 0.4cqw;
+  border-left: 0.16cqw solid #dad8d4;
+  border-right: 0.16cqw solid #dad8d4;
+  pointer-events: none;
+}
+
+.ko-studio-panel .ko-io-tab.usb {
+  grid-column: 33 / span 4;
+  background: #879097;
+}
+
+.ko-studio-panel .ko-io-tab.pwr {
+  grid-column: 37 / -1;
+  background: none;
+}
+
+.ko-studio-panel .ko-power-nub {
+  z-index: 1;
+  right: 6.85cqw;
+  top: -2.7cqw;
+  inline-size: 4.35cqw;
+  block-size: 3.05cqw;
+  border: 0.18cqw solid #b9411b;
+  border-radius: 0.45cqw 0.45cqw 0 0;
+  background: linear-gradient(#fb7040, #e75122);
+  box-shadow:
+    inset 0.35cqw 0 #ff9270,
+    0 0.15cqw 0.4cqw #41291e50;
+}
+
+.ko-studio-panel .ko-plate {
+  block-size: 27.28cqw;
+  grid-template-columns: 68.16% minmax(0, 1fr);
+  border: 0;
+  background: var(--ko-fill);
+}
+
+.ko-studio-panel .ko-plate-left {
+  --ko-fastener: radial-gradient(circle, #eae9e5 52%, #bdbdb7 55% 63%, #f1f0eb 67% 70%, transparent 73%);
+  padding: 4.1cqw 4.55cqw 0.95cqw;
+  min-inline-size: 0;
+  background:
+    var(--ko-fastener) left 0.85cqw top 0.95cqw / 2.9cqw 2.9cqw no-repeat,
+    var(--ko-fastener) right 0.85cqw top 0.95cqw / 2.9cqw 2.9cqw no-repeat,
+    var(--ko-fastener) left 0.85cqw bottom 0.95cqw / 2.9cqw 2.9cqw no-repeat,
+    var(--ko-fastener) right 0.85cqw bottom 0.95cqw / 2.9cqw 2.9cqw no-repeat,
+    repeating-linear-gradient(90deg, #fffcf926 0 1px, #d7d6d018 1px 2px),
+    linear-gradient(123deg, #ecebe5 0%, #e4e3df 59%, #dcddda 100%);
+  box-shadow:
+    inset 0 0.16cqw 0.3cqw #fffe,
+    inset -0.18cqw 0 #b0b1aad0;
+}
+
+.ko-studio-panel .ko-title-koii {
+  font: 300 5.7cqw / 0.98 var(--ko-silk-font);
+  letter-spacing: 0.035em;
+  color: #252321;
+}
+
+.ko-studio-panel .ko-title-jp {
+  margin-top: 0.4cqw;
+  font: 500 2.85cqw / 1.05 var(--ko-silk-font);
+  letter-spacing: 0;
+  color: #dc5127;
+}
+
+.ko-studio-panel .ko-title-spec {
+  margin: 0;
+  white-space: nowrap;
+  font: 400 2.48cqw / 1.15 var(--ko-silk-font);
+  letter-spacing: 0.005em;
+  color: #302f2e;
+}
+
+.ko-studio-panel .ko-grille {
+  display: block;
+  padding: 0;
+  border: 0;
+  background:
+    radial-gradient(circle at 50% 50%, #202325 0 44%, #383e42 48% 51%, #c0c3c38c 56%, transparent 60%),
+    linear-gradient(117deg, #a8afb2 5%, #929b9f 70%, #8b959a);
+  background-size:
+    calc(100% / 14) calc(100% / 12),
+    auto;
+  box-shadow:
+    inset 0.22cqw 0.12cqw 0.32cqw #14191c64,
+    inset 0 -0.14cqw #191b1c75;
+}
+
+.ko-studio-panel .ko-display-bezel {
+  block-size: 27.22cqw;
+  display: grid;
+  align-items: center;
+  border: 0;
+  background: #070808;
+  box-shadow:
+    inset 0 0.16cqw #34373a,
+    inset 0 -0.2cqw #686b6c;
+}
+
+.ko-studio-panel .ko-display-bezel > svg {
+  block-size: 100%;
+  max-block-size: 27.22cqw;
+}
+
+.ko-studio-panel .ko-display-glass {
+  background:
+    linear-gradient(140deg, transparent 53.9%, #9ba3b018 54.1%, #c9d3dc08 87%),
+    linear-gradient(180deg, #fafbff12, transparent 19%, transparent 92%, #b3bac034);
+  box-shadow:
+    inset 0 0.2cqw #faf9f221,
+    inset 0 -0.2cqw #0009;
+}
+
+.ko-studio-panel .ko-display-micro {
+  inset: auto auto 0.8cqw 4.55cqw;
+  font-size: 1.55cqw;
+  line-height: 1;
+  letter-spacing: 0.03em;
+}
+
+.ko-studio-panel .ko-svg-layer.active {
+  filter: drop-shadow(0 0 1.15px #fff3);
+}
+
+.ko-studio-panel .ko-deck {
+  padding: var(--ko-gutter) var(--ko-gutter) 0;
+  grid-template-columns: repeat(7, minmax(0, var(--ko-control)));
+  grid-template-rows: var(--ko-control) repeat(4, var(--ko-gutter) var(--ko-control));
+  column-gap: var(--ko-gutter);
+  row-gap: 0;
+}
+
+.ko-studio-panel :is(.ko-bracket-tempo, .ko-bracket-gain, .ko-bracket-swing, .ko-silk-top, .ko-silk-row) {
+  font: 500 1.48cqw / 1 var(--ko-silk-font);
+  letter-spacing: 0.02em;
+}
+
+.ko-studio-panel .ko-bracket-tempo {
+  top: 1.45cqw;
+  left: 50%;
+  right: 4.55cqw;
+  height: 1.9cqw;
+  border-top: 0.16cqw solid #85898a;
+  border-left: 0.16cqw solid #85898a;
+  justify-content: flex-end;
+  gap: 0.7cqw;
+}
+
+.ko-studio-panel .ko-bracket-tempo span {
+  background: var(--ko-alloy);
+  padding: 0 0.7cqw;
+  margin-top: -1.85cqw;
+}
+
+.ko-studio-panel .ko-bracket-tempo i {
+  flex: 0 0 5.7cqw;
+  background: transparent;
+}
+
+.ko-studio-panel :is(.ko-bracket-gain, .ko-bracket-swing) {
+  top: 9.05cqw;
+  block-size: 11.3cqw;
+  inline-size: 2cqw;
+  border: 0.16cqw solid currentColor;
+  writing-mode: horizontal-tb;
+  transform: none;
+}
+
+.ko-studio-panel .ko-bracket-gain {
+  left: 70.35%;
+  border-right: 0;
+  color: #c94c26;
+}
+
+.ko-studio-panel .ko-bracket-swing {
+  right: 2.12cqw;
+  border-left: 0;
+  color: #45484a;
+}
+
+.ko-studio-panel :is(.ko-bracket-gain, .ko-bracket-swing) span {
+  position: absolute;
+  top: 50%;
+  writing-mode: vertical-rl;
+  background: var(--ko-alloy);
+  padding: 0.5cqw 0;
+}
+
+.ko-studio-panel .ko-bracket-gain span {
+  left: 0;
+  transform: translate(-50%, -50%) rotate(180deg);
+}
+
+.ko-studio-panel .ko-bracket-swing span {
+  right: 0;
+  transform: translate(50%, -50%);
+}
+
+.ko-studio-panel .ko-knob-cell {
+  position: relative;
+  inline-size: var(--ko-control);
+  block-size: var(--ko-control);
+  display: grid;
+  place-items: center;
+  gap: 0;
+}
+
+.ko-studio-panel .ko-silk-top {
+  position: absolute;
+  height: auto;
+  line-height: 1;
+  top: -2.8cqw;
+}
+
+.ko-studio-panel .ko-silk-spacer {
+  display: none;
+}
+
+.ko-studio-panel .ko-knob-3d {
+  inline-size: var(--ko-control);
+  block-size: var(--ko-control);
+}
+
+.ko-studio-panel .ko-knob-3d .ko-knob-collar {
+  border: 0.22cqw solid var(--ko-knob-edge);
+  background: linear-gradient(145deg, var(--ko-knob-light), var(--ko-knob-mid) 64%, var(--ko-knob-edge));
+  box-shadow:
+    inset 0 0.22cqw 0.15cqw #fff5,
+    0 0.48cqw 0.65cqw #1b1b1a6b,
+    0.24cqw 0.95cqw 1.25cqw #26252532;
+}
+
+.ko-studio-panel .ko-knob-3d .ko-knob-shaft {
+  inset: 24%;
+  color: var(--ko-knob-mark);
+  background: radial-gradient(
+    circle at 31% 24%,
+    var(--ko-knob-light),
+    var(--ko-knob-mid) 66%,
+    var(--ko-knob-edge)
+  );
+  box-shadow:
+    inset 0 0.16cqw 0.16cqw #fff6,
+    0.16cqw 0.45cqw 0.36cqw var(--ko-knob-edge),
+    0.4cqw 0.63cqw 0.68cqw #241b1955;
+}
+
+.ko-studio-panel .ko-knob-shaft::after {
+  margin: 0;
+  top: 0.45cqw;
+  inline-size: 0.44cqw;
+  block-size: 0.7cqw;
+  transform: translateX(-50%);
+  border-radius: 0.1cqw;
+}
+
+.ko-studio-panel .ko-knob-3d.white {
+  --ko-knob-light: #faf9f4;
+  --ko-knob-mid: #e5e4df;
+  --ko-knob-edge: #aaa9a1;
+  --ko-knob-mark: #666662;
+}
+
+.ko-studio-panel .ko-knob-3d.orange {
+  --ko-knob-light: #ff7545;
+  --ko-knob-mid: #f15a22;
+  --ko-knob-edge: #ae3916;
+  --ko-knob-mark: #7d291a;
+}
+
+.ko-studio-panel .ko-knob-3d.dark {
+  --ko-knob-light: #50504e;
+  --ko-knob-mid: #262426;
+  --ko-knob-edge: #151415;
+  --ko-knob-mark: #e2dfd6;
+}
+
+.ko-studio-panel .ko-badge {
+  position: absolute;
+  top: calc(100% + 1.03cqw);
+  min-inline-size: 2.2cqw;
+  padding: 0.35cqw 0.35cqw 0.26cqw;
+  border-radius: 0.34cqw;
+  text-align: center;
+  font: 500 1.5cqw / 1 var(--ko-silk-font);
+}
+
+.ko-studio-panel .ko-dual {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 0;
+  padding: 0;
+  inline-size: var(--ko-control);
+  block-size: var(--ko-control);
+  border: 0;
+  border-radius: 0.35cqw;
+  background: transparent;
+  box-shadow: none;
+  font: 500 1.6cqw / 1 var(--ko-silk-font);
+  letter-spacing: 0.015em;
+}
+
+.ko-studio-panel :is(.ko-dual-top, .ko-dual-bot) {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 0;
+}
+
+.ko-studio-panel .ko-dual-top {
+  z-index: 1;
+  border: 0.19cqw solid #211e1e70;
+  border-radius: 0.53cqw;
+  box-shadow:
+    inset 0 0.17cqw 0.14cqw #fff6,
+    0.05cqw 0.32cqw 0.52cqw #17151692;
+}
+
+.ko-studio-panel .ko-dual-bot {
+  border: 0.14cqw solid #fff7;
+  border-top: 0;
+  font-weight: 400;
+}
+
+.ko-studio-panel .ko-dual-top.dark {
+  background: linear-gradient(156deg, #3a3737, #252324);
+}
+
+.ko-studio-panel .ko-dual-top.orange,
+.ko-studio-panel .ko-dual-bot.orange {
+  background: linear-gradient(155deg, #f86a37, #ee5723);
+}
+
+.ko-studio-panel .ko-dual-top.light,
+.ko-studio-panel .ko-dual-bot.white {
+  background: linear-gradient(156deg, #f2f0eb, #deddd8);
+}
+
+.ko-studio-panel .ko-dual-bot.grey,
+.ko-studio-panel .ko-deck.shift-on .ko-dual-bot.grey {
+  background: #818e95;
+  color: #f7f6f3;
+}
+
+.ko-studio-panel .ko-deck.shift-on .ko-dual-bot.white {
+  background: linear-gradient(156deg, #f2f0eb, #deddd8);
+  color: #292827;
+}
+
+.ko-studio-panel .ko-deck.shift-on .ko-dual-bot.orange {
+  background: linear-gradient(155deg, #f86a37, #ee5723);
+}
+
+.ko-studio-panel :is(.ko-deck.shift-on .ko-dual-bot, .ko-dual-bot.grey.active) {
+  box-shadow: inset 0 -0.38cqw var(--ko-orange);
+}
+
+.ko-studio-panel .ko-silk-row {
+  gap: 1.55cqw;
+  padding-left: 1.95cqw;
+  color: #404142;
+}
+
+.ko-studio-panel .ko-silk-row.fader-target {
+  color: #bd451d;
+}
+
+.ko-studio-panel .ko-silk-row.center {
+  justify-content: space-between;
+  gap: 0;
+  padding: 0 1.55cqw;
+}
+
+.ko-studio-panel .ko-smd-led {
+  inline-size: 1.34cqw;
+  block-size: 1.34cqw;
+  background: radial-gradient(circle at 40% 36%, #333433 43%, #161716 82%);
+  box-shadow:
+    0 0.13cqw #f6f5efb2,
+    inset 0 0.18cqw 0.24cqw #05050599;
+}
+
+.ko-studio-panel .ko-smd-led.on {
+  background: radial-gradient(circle at 39% 34%, #ffe6b7, #ff7a40 55%, #e34919);
+  box-shadow: 0 0 0.9cqw #ff6a4294;
+}
+
+.ko-studio-panel .ko-smd-led.press {
+  background: radial-gradient(circle at 39% 34%, #e5f7ff, #78c6ef 55%, #418fb6);
+  box-shadow: 0 0 0.9cqw #69baf09e;
+}
+
+.ko-studio-panel :is(.ko-key-group, .ko-key-pad, .ko-key-sq, .ko-cap-flat) {
+  --ko-cap-rim: #191718;
+  --ko-cap-shine: #fff3;
+  --ko-cap-top: #393636;
+  --ko-cap-bottom: #242123;
+  --ko-cap-edge: #171516;
+  inline-size: var(--ko-control);
+  border: 0.2cqw solid var(--ko-cap-rim);
+  border-radius: 0.57cqw;
+  background: linear-gradient(154deg, var(--ko-cap-top), var(--ko-cap-bottom) 89%);
+  box-shadow:
+    inset 0.1cqw 0.16cqw 0.14cqw var(--ko-cap-shine),
+    inset -0.16cqw -0.2cqw 0.3cqw #1513122c,
+    0 0.33cqw var(--ko-cap-edge),
+    0.33cqw 0.63cqw 0.62cqw #24232357;
+  font-family: var(--ko-silk-font);
+}
+
+.ko-studio-panel :is(.ko-key-group, .ko-key-pad, .ko-key-sq) {
+  block-size: var(--ko-control);
+}
+
+.ko-studio-panel :is(.ko-key-group, .ko-key-pad) {
+  padding: 1.1cqw 1.08cqw 0.9cqw;
+}
+
+.ko-studio-panel .ko-key-group,
+.ko-studio-panel .ko-cap-flat.light {
+  --ko-cap-rim: #687177;
+  --ko-cap-shine: #fffc;
+  --ko-cap-top: #aeb6b9;
+  --ko-cap-bottom: #969fa4;
+  --ko-cap-edge: #6f797e;
+  color: #f8f7f4;
+}
+
+.ko-studio-panel .ko-key-group-letter,
+.ko-studio-panel .ko-key-pad-num {
+  font-size: 2.85cqw;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-shadow: none;
+}
+
+.ko-studio-panel .ko-key-group-icon {
+  inline-size: 2.2cqw;
+  block-size: 2.2cqw;
+  color: #f8f7f0;
+}
+
+.ko-studio-panel .ko-key-pad-num.enter {
+  font-size: 1.66cqw;
+  letter-spacing: 0;
+}
+
+.ko-studio-panel .ko-key-pad-alias {
+  font: 500 1.5cqw / 1 var(--ko-silk-font);
+  color: #bdb9b1;
+}
+
+.ko-studio-panel .ko-pad-kbd {
+  top: 0.75cqw;
+  right: 0.7cqw;
+  font-size: 1.5cqw;
+  padding: 0.24cqw 0.4cqw;
+}
+
+.ko-studio-panel .ko-key-sq {
+  font-size: 1.6cqw;
+  font-weight: 500;
+  letter-spacing: 0.012em;
+}
+
+.ko-studio-panel .ko-key-sq:is(.orange, .grey) {
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 1.16cqw 1.12cqw;
+}
+
+.ko-studio-panel .ko-key-sq.light {
+  --ko-cap-rim: #898a83;
+  --ko-cap-shine: #ffffffe6;
+  --ko-cap-top: #f3f1eb;
+  --ko-cap-bottom: #dddcd6;
+  --ko-cap-edge: #8a8c85;
+  font-size: 4.05cqw;
+  font-weight: 300;
+}
+
+.ko-studio-panel .ko-key-sq.orange {
+  --ko-cap-rim: #b74920;
+  --ko-cap-shine: #ffd7afcc;
+  --ko-cap-top: #fb6b36;
+  --ko-cap-bottom: #ee5522;
+  --ko-cap-edge: #a33816;
+}
+
+.ko-studio-panel .ko-key-sq.grey {
+  --ko-cap-rim: #59676c;
+  --ko-cap-shine: #e5e8e8bb;
+  --ko-cap-top: #98a5ac;
+  --ko-cap-bottom: #7e8c93;
+  --ko-cap-edge: #59666a;
+}
+
+.ko-studio-panel .ko-cap-flat {
+  block-size: 4.45cqw;
+  align-self: start;
+  padding: 0;
+  font: 500 1.5cqw / 1 var(--ko-silk-font);
+  letter-spacing: 0.01em;
+}
+
+.ko-studio-panel .ko-cap-flat.light {
+  align-self: end;
+}
+
+.ko-studio-panel .ko-cap-flat.light.active {
+  color: #241f1e;
+  background: linear-gradient(to bottom, var(--ko-cap-top), var(--ko-cap-bottom));
+  border-color: var(--ko-cap-rim);
+}
+
+.ko-studio-panel .ko-fader-target {
+  --ko-rest-offset: calc(-1 * var(--ko-gutter));
+  transform: translateY(var(--ko-rest-offset));
+}
+
+.ko-studio-panel .ko-key-group.active,
+.ko-studio-panel .ko-cap-flat.active,
+.ko-studio-panel .ko-key-pad.linked,
+.ko-studio-panel .ko-key-sq.grey.on,
+.ko-studio-panel .ko-key-sq.orange.rec-armed {
+  outline: 0.24cqw solid #ee5923;
+  outline-offset: -0.32cqw;
+}
+
+.ko-studio-panel .ko-key-sq.orange.rec-armed {
+  outline-color: #fff1dd;
+}
+
+.ko-studio-panel .ko-key-pad.device-selected,
+.ko-studio-panel .ko-key-group.group-linked {
+  outline: 0.28cqw solid #5eacd1;
+  outline-offset: -0.32cqw;
+}
+
+.ko-studio-panel .ko-key-pad.lit,
+.ko-studio-panel .ko-key-pad.pressed {
+  outline: 0.36cqw solid var(--ko-pad-feedback);
+  outline-offset: -0.39cqw;
+  color: #fff5ea;
+}
+
+.ko-studio-panel .ko-key-pad.lit {
+  --ko-pad-feedback: #ff874c;
+  --ko-cap-top: color-mix(in srgb, #f15a22 calc(var(--level) * 64%), #3b3737);
+  --ko-cap-bottom: color-mix(in srgb, #aa3e18 calc(var(--level) * 61%), #252124);
+}
+
+.ko-studio-panel .ko-key-pad.pressed {
+  --ko-pad-feedback: #81d4f9;
+  --ko-cap-top: #41657a;
+  --ko-cap-bottom: #304b5e;
+}
+
+.ko-studio-panel .ko-key-pad.lit :is(.ko-key-pad-alias, .ko-pad-kbd) {
+  color: #fff5ea;
+}
+
+.ko-studio-panel
+  :is(
+    button.ko-key-group,
+    button.ko-key-pad,
+    button.ko-key-sq,
+    button.ko-dual.btn,
+    button.ko-cap-flat.btn
+  ):active {
+  transform: translateY(calc(var(--ko-rest-offset, 0px) + 0.3cqw));
+  box-shadow:
+    inset 0 0.15cqw 0.3cqw #110e0d55,
+    0 0.15cqw #19171775;
+}
+
+.ko-studio-panel :is(button, [role="slider"]):focus-visible {
+  outline: max(1.5px, 0.38cqw) solid #a74117;
+  outline-offset: 0.42cqw;
+}
+
+.ko-studio-panel .ko-fader-well {
+  align-self: end;
+  width: 100%;
+  height: 22.3cqw;
+  min-height: 0;
+}
+
+.ko-studio-panel .ko-fader-well::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0.55cqw auto;
+  block-size: 0.18cqw;
+  background: #535759;
+}
+
+.ko-studio-panel .ko-fader-track {
+  inset: 0 auto 0 50%;
+  width: 1.12cqw;
+  margin: 0;
+  transform: translateX(-50%);
+  border-radius: 0.65cqw;
+  background: #282627;
+  box-shadow:
+    inset 0.18cqw 0.25cqw 0.34cqw #110d0eae,
+    0.15cqw 0.1cqw #fafaf587;
+}
+
+.ko-studio-panel .ko-fader-cap-3d {
+  width: 4.53cqw;
+  height: 4.53cqw;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  border: 0.23cqw solid #566066;
+  background: radial-gradient(circle at 33% 26%, #bcc5ca, #9da7ac 63%, #79868b);
+  box-shadow:
+    inset 0 0.2cqw 0.2cqw #f5f7f7c2,
+    0.25cqw 0.48cqw 0.65cqw #2b2e30a6;
+}
+
+@media (min-width: 1100px) and (min-height: 600px) {
+  /* Let the workbench scroll once the entire instrument and status fit in its row. */
+  [data-view="beat"]:has(> [data-module="ep-unit"]:not([data-collapsed])) {
+    grid-auto-rows: minmax(min-content, auto);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ko-studio-panel :is(button, .ko-smd-led, .ko-svg-layer) {
+    animation-duration: 0.01ms;
+    transition-duration: 0.01ms;
+  }
+}

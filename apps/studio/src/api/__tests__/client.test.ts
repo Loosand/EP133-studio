@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CommandError, command, getState, midiUrl, musicxmlUrl, sampleWavUrl } from "../client";
+import { CommandError, command, exportScore, fetchSampleWav, getState } from "../client";
 
 describe("api client", () => {
   afterEach(() => {
-    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("sends X-Koii-Studio header and unwraps ok payload", async () => {
@@ -41,16 +41,57 @@ describe("api client", () => {
     expect(new CommandError("x")).toBeInstanceOf(Error);
   });
 
-  it("fetches /api/state and builds download URLs", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        json: async () => ({ ok: true, result: { playing: null } }),
+  it("fetches current state without using the browser cache", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      json: async () => ({ ok: true, result: { playing: null } }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(getState()).resolves.toEqual({ playing: null });
+    expect(fetchMock).toHaveBeenCalledWith("/api/state", { cache: "no-store" });
+  });
+
+  it("reads a score attachment and encodes the export target", async () => {
+    const bytes = new Uint8Array([0x4d, 0x54, 0x68, 0x64]);
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(bytes, {
+        headers: { "Content-Disposition": 'attachment; filename="verse.mid"', "Content-Type": "audio/midi" },
       }),
     );
-    await expect(getState()).resolves.toEqual({ playing: null });
-    expect(midiUrl("verse x2")).toBe("/api/midi?what=verse%20x2");
-    expect(musicxmlUrl("a+b")).toBe("/api/musicxml?what=a%2Bb");
-    expect(sampleWavUrl(42)).toBe("/api/sample.wav?slot=42");
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(exportScore("midi", "a+b")).resolves.toEqual({
+      bytes: bytes.buffer,
+      filename: "verse.mid",
+      mime: "audio/midi",
+    });
+    expect(fetchMock).toHaveBeenCalledWith("/api/midi?what=a%2Bb");
+  });
+
+  it("passes the preview option and cancellation through to the sample request", async () => {
+    const signal = new AbortController().signal;
+    const fetchMock = vi.fn().mockResolvedValue(new Response(new Uint8Array([1])));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(fetchSampleWav(42, { preview: true, signal })).resolves.toMatchObject({
+      filename: "042.wav",
+      mime: "audio/wav",
+    });
+    expect(fetchMock).toHaveBeenCalledWith("/api/sample.wav?slot=42&preview=1", { signal });
+  });
+
+  it("reports a rejected binary request as an error", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json(
+          {
+            ok: false,
+            error: "sample preview superseded",
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    await expect(fetchSampleWav(42)).rejects.toThrow("sample preview superseded");
   });
 });

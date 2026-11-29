@@ -238,7 +238,7 @@ export function StepGrid() {
     const nextName = window.prompt(`Rename '${track.name}' to:`, track.name);
     if (!nextName || nextName === track.name) return;
     if (!/^[A-Za-z0-9][\w.-]*$/.test(nextName)) {
-      studioToaster.error("Names use letters, digits, '.', '_' or '-'");
+      studioToaster.error("invalidTrackName");
       return;
     }
     editModel((draft) => {
@@ -266,6 +266,14 @@ export function StepGrid() {
   };
 
   const stepSlots = Array.from({ length }, (_, idx) => ({ id: idx + 1, step: idx }));
+  const columns = stepSlots
+    .map(({ step }) => {
+      if (step === 0) return "var(--step-size)";
+      if (step % bar === 0) return "calc(var(--step-size) + var(--step-bar-gap))";
+      if (step % beat === 0) return "calc(var(--step-size) + var(--step-beat-gap))";
+      return "var(--step-size)";
+    })
+    .join(" ");
   const trackNameCounts = new Map<string, number>();
   const isVelocityBrush = /^[1-9]$/.test(brush);
 
@@ -392,7 +400,7 @@ export function StepGrid() {
         {length === 0 ? (
           <p className="py-4 font-mono text-xs text-te-muted">{messages.beat.noTracks}</p>
         ) : (
-          <div className="step-grid" style={{ "--steps": length } as React.CSSProperties}>
+          <div className="step-grid" style={{ "--step-columns": columns } as React.CSSProperties}>
             <div className="step-grid-row step-grid-header">
               <div className="font-mono text-[10px] uppercase tracking-[0.06em] text-te-muted">
                 {messages.beat.trackHeader}

@@ -16,25 +16,17 @@ import {
   Undo2Icon,
 } from "lucide-react";
 import { useRef } from "react";
-import { midiUrl, musicxmlUrl } from "@/api/client";
+import { exportScore } from "@/api/client";
 import { PatternText } from "@/components/beat/PatternText";
 import { ScoreView } from "@/components/beat/ScoreView";
 import { StepGrid } from "@/components/beat/StepGrid";
+import { downloadAsset } from "@/components/ui/download";
 import { TermTip } from "@/components/ui/term-tip";
 import { type EditorTab, useEditorStore } from "@/stores/editor-store";
 import { useI18n } from "@/stores/i18n-store";
 import { useStudioStore } from "@/stores/studio-store";
 
 const GRID_OPTIONS = Object.keys(GRID_STEPS_PER_BEAT);
-
-function triggerDownload(url: string, filename: string) {
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-}
 
 export function PatternEditor() {
   const { messages } = useI18n();
@@ -147,12 +139,10 @@ export function PatternEditor() {
               <ChevronDownIcon className="size-3 text-te-muted" aria-hidden="true" />
             </MenuTrigger>
             <MenuContent align="end" className="min-w-[160px]">
-              <MenuItem onSelect={() => triggerDownload(midiUrl(text), `${name.trim() || "pattern"}.mid`)}>
+              <MenuItem onSelect={() => void downloadAsset(exportScore("midi", text))}>
                 <span>{messages.beat.midi} (.mid)</span>
               </MenuItem>
-              <MenuItem
-                onSelect={() => triggerDownload(musicxmlUrl(text), `${name.trim() || "pattern"}.musicxml`)}
-              >
+              <MenuItem onSelect={() => void downloadAsset(exportScore("musicxml", text))}>
                 <span>{messages.beat.xml} (.musicxml)</span>
               </MenuItem>
             </MenuContent>

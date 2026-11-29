@@ -1,4 +1,5 @@
 import type { ModuleId, ViewId } from "@/stores/layout-store";
+import { enNotifications } from "./notifications";
 
 export interface HoverTipContent {
   title: string;
@@ -48,6 +49,7 @@ export interface Ep133ControlDoc {
 }
 
 export interface Messages {
+  notifications: typeof enNotifications;
   meta: {
     id: string;
     label: string;
@@ -491,6 +493,7 @@ export interface Messages {
 }
 
 export const enMessages: Messages = {
+  notifications: enNotifications,
   meta: {
     id: "en",
     label: "English",

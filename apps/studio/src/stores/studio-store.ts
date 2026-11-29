@@ -1,12 +1,12 @@
 import { noteToPad } from "@ep133/core/device";
 import { create } from "zustand";
-import { command, getState } from "@/api/client";
-import { listenEvents } from "@/api/sse";
+import { command, getState, listenEvents } from "@/api/client";
 import type { ActivityEntry, CommandMap, CommandName, FullState, PlaybackPass } from "@/api/types";
 import { getBrowserSynth } from "@/audio/synth-singleton";
 import { studioToaster } from "@/components/ui/toast";
 import { roleForName, roleForPad } from "@/domain/roles";
 import { migrateLegacyStorage, STORAGE_PREFIX } from "@/domain/storage";
+import type { NotificationKey } from "@/i18n/locales/notifications";
 import { useEditorStore } from "@/stores/editor-store";
 import type { ViewId } from "@/stores/layout-store";
 import { realtimeBus } from "@/stores/realtime-bus";
@@ -94,7 +94,7 @@ interface StudioStore {
   runCommand: <K extends CommandName>(
     name: K,
     body?: CommandMap[K]["req"],
-    errorTitle?: string,
+    errorTitle?: NotificationKey,
   ) => Promise<CommandMap[K]["res"] | null>;
   playWhat: (
     what: string,
@@ -180,7 +180,7 @@ export const useStudioStore = create<StudioStore>((set, get) => ({
 
     void get().refreshState();
 
-    const stopSse = listenEvents(
+    const unsubscribe = listenEvents(
       (event) => {
         switch (event.type) {
           case "pass": {
@@ -259,7 +259,7 @@ export const useStudioStore = create<StudioStore>((set, get) => ({
     return () => {
       if (refreshTimer !== null) window.clearTimeout(refreshTimer);
       window.removeEventListener("hashchange", onHashChange);
-      stopSse();
+      unsubscribe();
     };
   },
 
@@ -324,7 +324,7 @@ export const useStudioStore = create<StudioStore>((set, get) => ({
         synth.enable();
         synth.tap();
       } catch {
-        studioToaster.error("Web Audio is unavailable in this browser.");
+        studioToaster.error("webAudioUnavailable");
         return;
       }
     } else {
@@ -345,7 +345,7 @@ export const useStudioStore = create<StudioStore>((set, get) => ({
       return await command(name, body);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      studioToaster.error(errorTitle ? `${errorTitle}: ${message}` : message);
+      studioToaster.error(errorTitle ?? (name === "play" ? "playbackFailed" : "operationFailed"), err);
       set({ error: message });
       return null;
     }
@@ -367,7 +367,7 @@ export const useStudioStore = create<StudioStore>((set, get) => ({
     if (what === "pattern") {
       const editorText = useEditorStore.getState().text;
       if (!editorText.trim()) {
-        studioToaster.error("The pattern is empty: paint some steps first.");
+        studioToaster.error("emptyPlaybackPattern");
         return;
       }
       payloadWhat = editorText;
@@ -376,7 +376,7 @@ export const useStudioStore = create<StudioStore>((set, get) => ({
     } else if (what === "song") {
       const arrangement = useSongStore.getState().arrangement.trim();
       if (!arrangement) {
-        studioToaster.error("Add a pattern to the arranger first: drag one in, or press + on it.");
+        studioToaster.error("emptyPlaybackSong");
         return;
       }
       payloadWhat = arrangement;
@@ -394,7 +394,7 @@ export const useStudioStore = create<StudioStore>((set, get) => ({
         loop: options?.loop ?? get().loop,
         now: options?.now ?? true,
       },
-      "Playback failed",
+      "playbackFailed",
     );
     if (res === null) {
       set({ requestedPlay: null });
@@ -417,18 +417,18 @@ export const useStudioStore = create<StudioStore>((set, get) => ({
 
   stopPlayback: async () => {
     set({ requestedPlay: null });
-    await get().runCommand("stop", {}, "Stop failed");
+    await get().runCommand("stop", {}, "stopFailed");
     set({ pass: null, queued: null, playingMark: null, playingLabel: null });
     realtimeBus.emitPass(null);
   },
 
   connectPort: async (port) => {
-    const res = await get().runCommand("connect", { port: port ?? undefined }, "MIDI connect failed");
+    const res = await get().runCommand("connect", { port: port ?? undefined }, "connectFailed");
     if (res !== null) await get().refreshState();
   },
 
   disconnectPort: async () => {
-    const res = await get().runCommand("disconnect", {}, "MIDI disconnect failed");
+    const res = await get().runCommand("disconnect", {}, "disconnectFailed");
     if (res !== null) await get().refreshState();
   },
 }));

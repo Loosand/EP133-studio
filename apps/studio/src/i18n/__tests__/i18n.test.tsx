@@ -43,7 +43,10 @@ function collectKeyPaths(obj: unknown, prefix = ""): string[] {
 }
 
 describe("M6 i18n & beginner/pro mode", () => {
+  let playError: string | null;
+
   beforeEach(() => {
+    playError = null;
     window.localStorage.clear();
     window.location.hash = "";
     useI18nStore.getState().setLocale("en");
@@ -70,6 +73,9 @@ describe("M6 i18n & beginner/pro mode", () => {
       "fetch",
       vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
         const url = String(input);
+        if (url === "/api/play" && playError) {
+          return { json: async () => ({ ok: false, error: playError }) };
+        }
         if (url.includes("/api/check")) {
           return {
             ok: true,
@@ -199,5 +205,25 @@ describe("M6 i18n & beginner/pro mode", () => {
       expect(window.localStorage.getItem(`${STORAGE_PREFIX}mode`)).toBe("pro");
       expect(screen.queryByText(zhCNMessages.guides.views.beat.title)).not.toBeInTheDocument();
     });
+  });
+
+  it("localizes a playback error and updates its toast when the interface language changes", async () => {
+    playError =
+      "not connected to a MIDI device. Call connect() first (list_midi_ports() shows what's available)";
+    useI18nStore.getState().setLocale("zh-CN");
+    window.location.hash = "#beat";
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: zhCNMessages.topbar.playPattern }));
+    const toast = () => document.querySelector('[data-slot="toast"]');
+    await waitFor(() => expect(toast()).toHaveTextContent(zhCNMessages.notifications.playbackFailed));
+    expect(toast()).toHaveTextContent(zhCNMessages.notifications.midiPlaybackDisconnected);
+    expect(toast()).not.toHaveTextContent("list_midi_ports");
+
+    fireEvent.click(screen.getByLabelText(zhCNMessages.topbar.languageAria));
+    fireEvent.click(await screen.findByText(enMessages.meta.label));
+    await waitFor(() => expect(toast()).toHaveTextContent(enMessages.notifications.midiPlaybackDisconnected));
+    expect(toast()).toHaveTextContent(enMessages.notifications.playbackFailed);
+    fireEvent.click(screen.getByLabelText(enMessages.notifications.dismiss));
   });
 });

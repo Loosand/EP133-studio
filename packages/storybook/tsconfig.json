@@ -1,0 +1,10 @@
+{
+  "extends": "../../apps/studio/tsconfig.app.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["../../apps/studio/src/*"]
+    },
+    "types": ["node", "vite/client"]
+  },
+  "include": [".storybook", "stories"]
+}

@@ -290,18 +290,18 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
     const name = get().name.trim();
     const text = get().text;
     if (!name) {
-      studioToaster.error("Give the pattern a name before saving.");
+      studioToaster.error("namePattern");
       return;
     }
     if (!text.trim()) {
-      studioToaster.error("Pattern is empty.");
+      studioToaster.error("emptyPattern");
       return;
     }
     const res = await useStudioStore
       .getState()
-      .runCommand("save_pattern", { name, text }, "Save pattern failed");
+      .runCommand("save_pattern", { name, text }, "savePatternFailed");
     if (res !== null) {
-      studioToaster.success(`Saved pattern '${name}'`);
+      studioToaster.success("patternSaved", { name });
       await useStudioStore.getState().refreshState();
     }
   },
@@ -352,11 +352,11 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
         track.target?.kind === "channel"
           ? (track.notes.trim().split(/\s+/)[0] || "C1").split("+")[0]
           : undefined;
-      await studio.runCommand("audition", { sound, note: note ?? null }, "Audition failed");
+      await studio.runCommand("audition", { sound, note: note ?? null }, "auditionFailed");
       return;
     }
     if (!studio.browserSound) {
-      studioToaster.info("Not connected. Connect EP-133 or enable Browser sound.");
+      studioToaster.info("auditionUnavailable");
       return;
     }
     const midiNote = track.target?.note ?? 36;
@@ -367,11 +367,11 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
   auditionPad: async (label) => {
     const studio = useStudioStore.getState();
     if (studio.server?.connection.connected) {
-      await studio.runCommand("audition", { sound: label }, "Audition failed");
+      await studio.runCommand("audition", { sound: label }, "auditionFailed");
       return;
     }
     if (!studio.browserSound) {
-      studioToaster.info("Not connected. Connect EP-133 or enable Browser sound.");
+      studioToaster.info("auditionUnavailable");
       return;
     }
     const note = padToNote(label);

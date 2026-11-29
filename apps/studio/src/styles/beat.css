@@ -55,7 +55,9 @@
 }
 
 .step-grid {
-  --steps: 16;
+  --step-size: 24px;
+  --step-beat-gap: 4px;
+  --step-bar-gap: 12px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -79,7 +81,7 @@
 
 .step-cells {
   display: grid;
-  grid-template-columns: repeat(var(--steps), 24px);
+  grid-template-columns: var(--step-columns);
   gap: 3px;
 }
 
@@ -99,11 +101,11 @@
 }
 
 .step-cell.beat-start {
-  margin-left: 4px;
+  margin-left: var(--step-beat-gap, 4px);
 }
 
 .step-cell.bar-start {
-  margin-left: 12px;
+  margin-left: var(--step-bar-gap, 12px);
 }
 
 .step-cell.bar-start:first-child,

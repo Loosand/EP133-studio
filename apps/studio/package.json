@@ -11,7 +11,11 @@
     "lint": "biome check src",
     "format": "biome check --write src",
     "test": "vitest",
-    "test:run": "vitest run"
+    "test:run": "vitest run",
+    "build:wasm": "node scripts/build-wasm.mjs",
+    "dev:browser": "pnpm build:wasm && vite --mode browser",
+    "build:browser": "pnpm build:wasm && tsc -b && vite build --mode browser",
+    "preview:browser": "vite preview --mode browser"
   },
   "dependencies": {
     "@ep133/core": "workspace:*",

@@ -1,6 +1,9 @@
 import type { Messages } from "@/i18n/locales/en";
 
+import { zhCNNotifications } from "./notifications";
+
 export const zhCNMessages: Messages = {
+  notifications: zhCNNotifications,
   meta: {
     id: "zh-CN",
     label: "简体中文",

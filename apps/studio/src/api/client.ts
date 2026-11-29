@@ -1,44 +1,26 @@
-import type { ApiResponse, CommandMap, CommandName, FullState, NotationIssue } from "./types";
+import { httpTransport } from "./http-transport";
+import type { ScoreFormat, StudioTransport } from "./transport";
 
-export class CommandError extends Error {
-  readonly issues: NotationIssue[];
+export { CommandError } from "./transport";
 
-  constructor(message: string, issues?: NotationIssue[]) {
-    super(message);
-    this.name = "CommandError";
-    this.issues = issues ?? [];
-  }
+let studioTransport: StudioTransport = httpTransport;
+
+export function setStudioTransport(next: StudioTransport): void {
+  studioTransport = next;
 }
 
-export async function command<K extends CommandName>(
-  name: K,
-  body: CommandMap[K]["req"] = {} as CommandMap[K]["req"],
-): Promise<CommandMap[K]["res"]> {
-  const response = await fetch(`/api/${name}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Koii-Studio": "1" },
-    body: JSON.stringify(body),
-  });
-  const data = (await response.json()) as ApiResponse<CommandMap[K]["res"]>;
-  if (!data.ok) throw new CommandError(data.error, data.issues);
-  return data.result;
+export function getStudioTransport(): StudioTransport {
+  return studioTransport;
 }
 
-export async function getState(): Promise<FullState> {
-  const response = await fetch("/api/state", { cache: "no-store" });
-  const data = (await response.json()) as ApiResponse<FullState>;
-  if (!data.ok) throw new CommandError(data.error);
-  return data.result;
-}
+export const command: StudioTransport["command"] = (name, body) => studioTransport.command(name, body);
 
-export function midiUrl(what: string): string {
-  return `/api/midi?what=${encodeURIComponent(what)}`;
-}
+export const getState: StudioTransport["getState"] = () => studioTransport.getState();
 
-export function musicxmlUrl(what: string): string {
-  return `/api/musicxml?what=${encodeURIComponent(what)}`;
-}
+export const listenEvents: StudioTransport["listenEvents"] = (onEvent, onStatus) =>
+  studioTransport.listenEvents(onEvent, onStatus);
 
-export function sampleWavUrl(slot: number): string {
-  return `/api/sample.wav?slot=${encodeURIComponent(String(slot))}`;
-}
+export const exportScore = (format: ScoreFormat, what: string) => studioTransport.exportScore(format, what);
+
+export const fetchSampleWav: StudioTransport["fetchSampleWav"] = (slot, options) =>
+  studioTransport.fetchSampleWav(slot, options);

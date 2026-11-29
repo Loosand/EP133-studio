@@ -277,18 +277,18 @@ export const useSongStore = create<SongStore>((set, get) => ({
     const name = get().name.trim();
     const arrangement = get().arrangement.trim();
     if (!name) {
-      studioToaster.error("Give the song a name before saving.");
+      studioToaster.error("nameSong");
       return;
     }
     if (!arrangement) {
-      studioToaster.error("Write or arrange sections before saving.");
+      studioToaster.error("emptySong");
       return;
     }
     const res = await useStudioStore
       .getState()
-      .runCommand("save_song", { name, arrangement }, "Save song failed");
+      .runCommand("save_song", { name, arrangement }, "saveSongFailed");
     if (res !== null) {
-      studioToaster.success(`Saved song '${name}'`);
+      studioToaster.success("songSaved", { name });
       await useStudioStore.getState().refreshState();
     }
   },
@@ -296,9 +296,9 @@ export const useSongStore = create<SongStore>((set, get) => ({
   deleteSong: async (targetName) => {
     const name = (targetName ?? get().name).trim();
     if (!name) return;
-    const res = await useStudioStore.getState().runCommand("delete", { name }, "Delete song failed");
+    const res = await useStudioStore.getState().runCommand("delete", { name }, "deleteSongFailed");
     if (res !== null) {
-      studioToaster.info(`Deleted song '${name}'`);
+      studioToaster.info("songDeleted", { name });
       if (get().name.trim() === name) {
         set({ name: "" });
       }

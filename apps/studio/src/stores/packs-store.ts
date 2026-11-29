@@ -60,9 +60,9 @@ export const usePacksStore = create<PacksStore>((set, get) => ({
       });
       if (!event.running) {
         if (event.stage === "failed" || event.error) {
-          studioToaster.error(`Pack failed: ${event.error ?? "unknown error"}`);
+          studioToaster.error("packFailed", event.error);
         } else if (event.message) {
-          studioToaster.success(event.message);
+          studioToaster.success("packDone");
         }
         void get().refresh();
       }
@@ -107,7 +107,7 @@ export const usePacksStore = create<PacksStore>((set, get) => ({
   installPack: async (name) => {
     const state = get();
     if (state.busy) {
-      studioToaster.error("Wait for the current pack operation to finish.");
+      studioToaster.error("packBusy");
       return;
     }
     const pack = state.packs.find((p) => p.name === name);
@@ -115,25 +115,23 @@ export const usePacksStore = create<PacksStore>((set, get) => ({
     try {
       const status = await command("pack_install", { name, project });
       set({ status, busy: true });
-      if (status.message) studioToaster.info(status.message);
+      if (status.message) studioToaster.info("packInstalling", { name });
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      studioToaster.error(message);
+      studioToaster.error("packFailed", err);
     }
   },
 
   removePack: async (name) => {
     if (get().busy) {
-      studioToaster.error("Wait for the current pack operation to finish.");
+      studioToaster.error("packBusy");
       return;
     }
     try {
       const status = await command("pack_remove", { name });
       set({ status, busy: true });
-      if (status.message) studioToaster.info(status.message);
+      if (status.message) studioToaster.info("packRemoving", { name });
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      studioToaster.error(message);
+      studioToaster.error("packFailed", err);
     }
   },
 }));

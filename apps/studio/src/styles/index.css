@@ -2,8 +2,10 @@
 @import "tailwindcss";
 @import "@ep133/ui/tokens.css";
 @import "@ep133/hardware/ep133.css";
+@import "./ep133-panel.css";
 @import "./beat.css";
 @import "./song.css";
+@source "..";
 @source "../../../../packages/ui/src";
 @source "../../../../packages/hardware/src";
 

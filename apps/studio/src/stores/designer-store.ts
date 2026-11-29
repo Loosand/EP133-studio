@@ -345,7 +345,7 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
         void get()
           .openDesign(event.design, { switchTab: true })
           .then(() => {
-            studioToaster.info(`Opened “${event.design.name}” in the designer.`);
+            studioToaster.info("designerOpened", { name: event.design.name });
           });
       } else if (event.type === "designs") {
         void get().refreshLibrary();
@@ -401,7 +401,7 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         set({ loading: false, loaded: true, statusText: message });
-        studioToaster.error(`Designer failed to start: ${message}`);
+        studioToaster.error("designerStartFailed", err);
       } finally {
         inFlightInit = null;
       }
@@ -414,7 +414,7 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
       const library = await command("design_library", {});
       set({ library });
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("designerActionFailed", err);
     }
   },
 
@@ -456,7 +456,7 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
       const { design, saved } = await resolveStartingPoint(value);
       await get().openDesign(design, { saved, switchTab: true });
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("designerActionFailed", err);
     }
   },
 
@@ -539,7 +539,7 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
       if (seq !== renderSeq) return;
       const message = err instanceof Error ? err.message : String(err);
       set({ rendering: false, statusText: "" });
-      studioToaster.error(message);
+      studioToaster.error("designerActionFailed", message);
     }
   },
 
@@ -592,7 +592,7 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
         onEnd: () => set({ playing: false }),
       });
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("designerActionFailed", err);
     }
   },
 
@@ -601,7 +601,7 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
       await getPreviewOutput().useOutput(sinkId);
       set({ selectedSinkId: sinkId });
     } catch (err) {
-      studioToaster.error(`Couldn't switch output: ${err instanceof Error ? err.message : String(err)}`);
+      studioToaster.error("audioOutputFailed", err);
     }
   },
 
@@ -616,9 +616,9 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
         design: { ...current, name: saved },
       });
       await get().refreshLibrary();
-      studioToaster.success(`Saved “${saved}”.`);
+      studioToaster.success("designSaved", { name: saved });
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("designerActionFailed", err);
     }
   },
 
@@ -627,11 +627,11 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
     if (!saved) return;
     try {
       await command("design_delete", { name: saved });
-      studioToaster.success(`Removed “${saved}” from the library.`);
+      studioToaster.success("designRemoved", { name: saved });
       set({ savedName: null });
       await get().refreshLibrary();
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("designerActionFailed", err);
     }
   },
 
@@ -647,7 +647,7 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
       });
       set({ variations });
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("designerActionFailed", err);
     }
   },
 
@@ -668,7 +668,7 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
       set({ playing: true, sourcePlaying: false });
       getPreviewOutput().play(buffer, { onEnd: () => set({ playing: false }) });
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("designerActionFailed", err);
     }
   },
 
@@ -687,7 +687,7 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
       });
       await get().openDesign(morphed, { saved: null });
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("designerActionFailed", err);
     }
   },
 
@@ -700,13 +700,13 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
         design: current,
         slot: slot && slot > 0 ? slot : undefined,
       });
-      studioToaster.success(result.message);
+      studioToaster.success("uploaded", { name: result.name, slot: result.slot });
       await Promise.all([get().refreshLibrary(), useStudioStore.getState().refreshState()]);
       set({ uploading: false });
       return true;
     } catch (err) {
       set({ uploading: false });
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("designerActionFailed", err);
       return false;
     }
   },
@@ -726,14 +726,14 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
         samplerStatus: audio.fits_device ? "" : "Longer than 20 s on EP-133 — trim before uploading.",
       });
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("designerActionFailed", err);
     }
   },
 
   addSourceEdit: async (edit) => {
     const id = get().selectedSourceId;
     if (!id) {
-      studioToaster.error("Choose a source first.");
+      studioToaster.error("chooseSource");
       return;
     }
     await get().selectSource(id, [...get().sourceEdits, edit]);
@@ -749,7 +749,7 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
   keepSourceEdits: async () => {
     const { selectedSourceId, sourceEdits } = get();
     if (!selectedSourceId || sourceEdits.length === 0) {
-      studioToaster.error("Make an edit first.");
+      studioToaster.error("editSourceFirst");
       return null;
     }
     try {
@@ -759,10 +759,10 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
       });
       await get().refreshLibrary();
       await get().selectSource(entry.id, []);
-      studioToaster.success(`Kept as “${entry.name}”.`);
+      studioToaster.success("sourceEditSaved", { name: entry.name });
       return entry;
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("designerActionFailed", err);
       return null;
     }
   },
@@ -784,7 +784,7 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
       });
       await get().openDesign(design, { saved: null, switchTab: true });
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("designerActionFailed", err);
     }
   },
 
@@ -803,10 +803,10 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
       const result = info.bpm
         ? await command("bounce_upload", { id: sourceId })
         : await command("source_upload", { id: sourceId });
-      studioToaster.success(result.message);
+      studioToaster.success("uploaded", { name: result.name, slot: result.slot });
       void useStudioStore.getState().refreshState();
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("designerActionFailed", err);
     }
   },
 
@@ -826,7 +826,7 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
       });
       await get().refreshLibrary();
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("designerActionFailed", err);
     }
   },
 
@@ -876,7 +876,7 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
       });
       await get().refreshLibrary();
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("designerActionFailed", err);
     }
   },
 
@@ -885,7 +885,7 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
     if (pieces.length === 0) return;
     try {
       const res = await command("slices_upload", { ids: pieces.map((p) => p.id) });
-      studioToaster.success(res.message?.split("\n")[0] || "Uploading slices…");
+      studioToaster.info("slicesUploading");
       set({
         tab: "kit",
         kitProgress: kitEventToProgress({
@@ -895,7 +895,7 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
         }),
       });
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("designerActionFailed", err);
     }
   },
 
@@ -909,7 +909,7 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
       await get().refreshLibrary();
       await get().selectSource(entry.id, []);
     } catch (err) {
-      studioToaster.error(`Couldn't load file: ${err instanceof Error ? err.message : String(err)}`);
+      studioToaster.error("fileLoadFailed", err);
     }
   },
 
@@ -921,7 +921,7 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
       await recorder.start();
     } catch (err) {
       activeRecorder = null;
-      studioToaster.error(`Couldn't record: ${err instanceof Error ? err.message : String(err)}`);
+      studioToaster.error("recordingFailed", err);
       return;
     }
     set({ recording: true, samplerStatus: `● Recording ${recorder.label} · 0.0 s` });
@@ -957,9 +957,9 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
       });
       await get().refreshLibrary();
       await get().selectSource(entry.id, [{ op: "trim_silence" }]);
-      studioToaster.success(`Recorded ${buffer.duration.toFixed(1)} s with end silence trimmed.`);
+      studioToaster.success("recordingSaved", { seconds: buffer.duration.toFixed(1) });
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("designerActionFailed", err);
     }
     return buffer;
   },
@@ -970,16 +970,14 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
     const fallbackPattern = studioState.server?.library.patterns[0]?.name ?? "";
     const what = choice === "current" ? fallbackPattern : choice;
     if (!what) {
-      studioToaster.error("Write or select a pattern first.");
+      studioToaster.error("chooseBouncePattern");
       return;
     }
     set({ bouncing: true });
     try {
       const plan = await command("bounce_plan", { what });
       if (!plan.fits_device) {
-        studioToaster.info(
-          `Pattern is ${plan.seconds.toFixed(1)} s (>20 s device limit); it will need trimming.`,
-        );
+        studioToaster.info("bounceTooLong", { seconds: plan.seconds.toFixed(1) });
       }
       await get().startRecording(plan.record_seconds + 5);
       const rec = getActiveRecorder();
@@ -995,7 +993,7 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
       } catch (err) {
         await get().stopRecording({ save: false });
         set({ bouncing: false });
-        studioToaster.error(err instanceof Error ? err.message : String(err));
+        studioToaster.error("designerActionFailed", err);
         return;
       }
       set({ samplerStatus: `● Bouncing ${plan.bars} bar(s) at ${plan.bpm} BPM…` });
@@ -1016,9 +1014,9 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
       });
       await get().refreshLibrary();
       await get().selectSource(entry.id, []);
-      studioToaster.success(`Bounced ${plan.bars} bar(s) at ${plan.bpm} BPM.`);
+      studioToaster.success("bounceSaved", { bars: plan.bars, bpm: plan.bpm });
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("designerActionFailed", err);
     } finally {
       set({ bouncing: false });
     }
@@ -1033,7 +1031,7 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
       set({ kitItems, kitLoading: false });
     } catch (err) {
       set({ kitLoading: false });
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("designerActionFailed", err);
     }
   },
 
@@ -1050,7 +1048,7 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
       }
       getPreviewOutput().play(buffer);
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("designerActionFailed", err);
     }
   },
 
@@ -1059,7 +1057,7 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
     if (!style || get().kitItems.length === 0) return;
     try {
       const started = await command("kit_upload", { style });
-      studioToaster.info(started.message?.split("\n")[0] || `Uploading ${style} kit…`);
+      studioToaster.info("kitUploading", { style });
       set({
         kitProgress: kitEventToProgress({
           stage: "start",
@@ -1068,7 +1066,7 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
         }),
       });
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : String(err));
+      studioToaster.error("designerActionFailed", err);
     }
   },
 

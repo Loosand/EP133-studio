@@ -1,4 +1,4 @@
-import { PlainButton } from "@ep133/ui/button";
+import { Button, PlainButton } from "@ep133/ui/button";
 import { Input } from "@ep133/ui/input";
 import { PlayIcon, PlusIcon, SquareIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -42,9 +42,9 @@ export function PatternList() {
       return;
     }
     setConfirmDelete(null);
-    const res = await runCommand("delete", { name }, "Delete pattern failed");
+    const res = await runCommand("delete", { name }, "deletePatternFailed");
     if (res !== null) {
-      studioToaster.info(`Deleted '${name}'`);
+      studioToaster.info("patternDeleted", { name });
       await refreshState();
     }
   };
@@ -75,7 +75,7 @@ export function PatternList() {
         </p>
       ) : (
         <div className="divide-y divide-paper-3 border-t border-paper-3">
-          {visible.map((p, idx) => {
+          {visible.map((p) => {
             const isCurrent = p.name === editorName;
             const isPlaying = playingMark === `name:${p.name}`;
             const confirming = confirmDelete === p.name;
@@ -90,9 +90,6 @@ export function PatternList() {
                   isCurrent ? "bg-te-orange-soft" : "hover:bg-paper-2"
                 }`}
               >
-                <span className="w-5 shrink-0 font-num text-[11px] text-te-muted">
-                  {String(idx + 1).padStart(2, "0")}
-                </span>
                 <PlainButton
                   type="button"
                   draggable
@@ -115,34 +112,36 @@ export function PatternList() {
                   )}
                 </span>
 
-                <PlainButton
+                <Button
                   type="button"
+                  size="icon-sm"
+                  variant={isPlaying ? "primary" : "outline"}
                   aria-label={isPlaying ? `Stop ${p.name}` : `Play ${p.name}`}
                   title={isPlaying ? "Stop" : "Play pattern"}
                   onClick={() => void toggleNamedPattern(p.name)}
-                  className={`inline-flex size-6 items-center justify-center rounded-[2px] border border-te-ink cursor-pointer ${
-                    isPlaying ? "bg-te-orange text-te-ink" : "bg-paper text-te-ink hover:bg-white"
-                  }`}
+                  className="shrink-0"
                 >
                   {isPlaying ? (
                     <SquareIcon className="size-3 fill-current" aria-hidden="true" />
                   ) : (
                     <PlayIcon className="size-3" aria-hidden="true" />
                   )}
-                </PlainButton>
+                </Button>
 
-                <PlainButton
+                <Button
                   type="button"
+                  size="icon-sm"
+                  variant="outline"
                   aria-label={`Add ${p.name} to song`}
                   title="Add to the song as a new section"
                   onClick={() => {
                     addSectionToSong([p.name]);
-                    studioToaster.info(`Added '${p.name}' to song`);
+                    studioToaster.info("patternAddedToSong", { name: p.name });
                   }}
-                  className="inline-flex size-6 items-center justify-center rounded-[2px] border border-te-ink bg-paper text-te-ink hover:bg-white cursor-pointer"
+                  className="shrink-0"
                 >
                   <PlusIcon className="size-3.5" aria-hidden="true" />
-                </PlainButton>
+                </Button>
 
                 <PlainButton
                   type="button"

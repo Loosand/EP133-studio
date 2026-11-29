@@ -25,7 +25,7 @@ interface LiveAudioStore {
   metrics: LiveStripMetrics;
   attachCanvas: (canvas: HTMLCanvasElement | null) => void;
   initAutoStart: () => void;
-  toggleListening: (errorFallback: string) => Promise<void>;
+  toggleListening: () => Promise<void>;
   stopListening: () => void;
 }
 
@@ -46,7 +46,7 @@ export const useLiveAudioStore = create<LiveAudioStore>(() => ({
       });
   },
 
-  toggleListening: async (errorFallback) => {
+  toggleListening: async () => {
     const engine = getEngine();
     if (engine.isListening()) {
       engine.stop();
@@ -55,7 +55,7 @@ export const useLiveAudioStore = create<LiveAudioStore>(() => ({
     try {
       await engine.start();
     } catch (err) {
-      studioToaster.error(err instanceof Error ? err.message : errorFallback);
+      studioToaster.error((copy) => copy.liveStrip.errorFallback, err);
     }
   },
 

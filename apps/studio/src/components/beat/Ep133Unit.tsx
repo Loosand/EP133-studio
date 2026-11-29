@@ -1,6 +1,5 @@
 import {
   GROUP_BASE,
-  GROUP_ICONS,
   GROUPS,
   type GroupId,
   noteName,
@@ -23,7 +22,12 @@ import { devicePadLabel, usePadsStore } from "@/stores/pads-store";
 import { computePlaybackPosition, realtimeBus } from "@/stores/realtime-bus";
 import { useStudioStore } from "@/stores/studio-store";
 
-const GRILLE_DOTS = Array.from({ length: 96 }, (_, i) => `g${i + 1}`);
+const GROUP_GLYPHS: Record<GroupId, string> = {
+  A: "M6 1v10M1.67 3.5l8.66 5m0-5-8.66 5",
+  B: "M3 3.5h4a3 3 0 1 1 0 6H4m1-8L3 3.5l2 2",
+  C: "M6 8V2M2.5 5.5 6 2l3.5 3.5M2.5 10h7",
+  D: "M6 2v6M2.5 4.5 6 8l3.5-3.5M2.5 10h7",
+};
 const ALIAS_PREFERENCE = [
   "kick",
   "snare",
@@ -98,7 +102,7 @@ interface LitEntry {
   since: number;
 }
 
-export function Ep133Unit() {
+export function Ep133Unit({ showWorkbenchControls = true }: { showWorkbenchControls?: boolean }) {
   const { messages, isBeginner } = useI18n();
   const [group, setGroup] = useState<GroupId>("A");
   const [volume, setVolume] = useState(82);
@@ -393,9 +397,11 @@ export function Ep133Unit() {
     formatReadout: (val: number) => string,
   ) => {
     setDraggingCtrl(ctrl);
-    setInspectedControl(
-      ctrl === "x" ? "knobX" : ctrl === "y" ? "knobY" : ctrl === "fader" ? "faderSlider" : "volume",
-    );
+    if (showWorkbenchControls) {
+      setInspectedControl(
+        ctrl === "x" ? "knobX" : ctrl === "y" ? "knobY" : ctrl === "fader" ? "faderSlider" : "volume",
+      );
+    }
     dragOverrideRef.current = formatReadout(startVal);
     screenRef.current?.setDisplay(dragOverrideRef.current);
 
@@ -424,9 +430,13 @@ export function Ep133Unit() {
     window.addEventListener("pointercancel", onEnd);
   };
 
+  const inspectControl = (id: Ep133ControlId) => {
+    if (showWorkbenchControls) setInspectedControl(id);
+  };
+
   const inspectHandlers = (id: Ep133ControlId) => ({
-    onMouseEnter: () => setInspectedControl(id),
-    onFocus: () => setInspectedControl(id),
+    onMouseEnter: () => inspectControl(id),
+    onFocus: () => inspectControl(id),
   });
 
   const workbenchPlaying = Boolean(pass);
@@ -443,7 +453,7 @@ export function Ep133Unit() {
   return (
     <div className="space-y-2">
       <section
-        className="ko"
+        className="ko ko-studio-panel"
         aria-label="Teenage Engineering EP-133 K.O. II interactive unit"
         onMouseLeave={() => {
           setInspectedControl(null);
@@ -454,8 +464,8 @@ export function Ep133Unit() {
         <div className="ko-io-rim" aria-hidden="true">
           <span className="ko-io-tab out">OUTPUT</span>
           <span className="ko-io-tab in">INPUT</span>
-          <span className="ko-io-tab dark">SYNC</span>
-          <span className="ko-io-tab dark">MIDI</span>
+          <span className="ko-io-tab dark sync">SYNC</span>
+          <span className="ko-io-tab dark midi">MIDI</span>
           <span className="ko-io-tab usb">USB</span>
           <span className="ko-io-tab pwr">
             POWER
@@ -466,23 +476,14 @@ export function Ep133Unit() {
         {/* Upper aluminum faceplate + speaker matrix */}
         <div className="ko-plate">
           <div className="ko-plate-left">
-            <div className="ko-brand-row">
-              <div className="ko-title-block">
-                <span className="ko-title-koii">K.O. II</span>
-                <span className="ko-title-jp">サンプラー</span>
-              </div>
-              <span className={`ko-conn-chip${connectedUsb ? " live" : ""}`}>
-                {connectedUsb ? connection?.port || "USB MIDI" : "SIM"}
-              </span>
+            <div className="ko-title-block">
+              <span className="ko-title-koii">K.O. II</span>
+              <span className="ko-title-jp">サンプラー</span>
             </div>
             <div className="ko-title-spec">128 MB SAMPLER COMPOSER</div>
           </div>
 
-          <div className="ko-grille" aria-hidden="true">
-            {GRILLE_DOTS.map((id) => (
-              <span key={id} />
-            ))}
-          </div>
+          <div className="ko-grille" aria-hidden="true" />
         </div>
 
         {/* Edge-to-edge glossy Super Segment hybrid screen */}
@@ -728,7 +729,18 @@ export function Ep133Unit() {
                   onClick={() => setGroup(rowGroup)}
                 >
                   <span className="ko-key-group-letter">{rowGroup}</span>
-                  <span className="ko-key-group-icon">{GROUP_ICONS[rowGroup]}</span>
+                  <svg
+                    className="ko-key-group-icon"
+                    viewBox="0 0 12 12"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="0.95"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d={GROUP_GLYPHS[rowGroup]} />
+                  </svg>
                 </button>
 
                 {rowKeys.map((key, colIdx) => {
@@ -753,13 +765,13 @@ export function Ep133Unit() {
                       className={`ko-key-pad${isLinked ? " linked" : ""}${isDeviceSelected ? " device-selected" : ""}`}
                       style={{ gridColumn: 3 + colIdx, gridRow: keyRow }}
                       onMouseEnter={() => {
-                        setInspectedControl("pad");
+                        inspectControl("pad");
                         setHighlightedPad(fullLabel);
                       }}
                       onMouseLeave={() => {
                         if (highlightedPad === fullLabel) setHighlightedPad(null);
                       }}
-                      onFocus={() => setInspectedControl("pad")}
+                      onFocus={() => inspectControl("pad")}
                       onPointerDown={(ev) => {
                         ev.preventDefault();
                         triggerPad(fullLabel);
@@ -808,7 +820,7 @@ export function Ep133Unit() {
             type="button"
             aria-label="Fader target"
             title={messages.ep133.controls.fader.title}
-            className="ko-cap-flat btn dark active"
+            className="ko-cap-flat btn dark ko-fader-target"
             style={{ gridColumn: 1, gridRow: 5 }}
             {...inspectHandlers("fader")}
             onClick={() => {
@@ -823,7 +835,7 @@ export function Ep133Unit() {
 
           <div
             className="ko-fader-well"
-            style={{ gridColumn: 1, gridRow: 7 }}
+            style={{ gridColumn: 1, gridRow: "5 / 9" }}
             role="slider"
             tabIndex={0}
             aria-label="Group Fader"
@@ -980,8 +992,6 @@ export function Ep133Unit() {
 
           <div className="ko-silk-row center" style={{ gridColumn: 6, gridRow: 8 }}>
             <span className={`ko-smd-led${recordArmed ? " on" : ""}`} />
-          </div>
-          <div className="ko-silk-row center" style={{ gridColumn: 7, gridRow: 8 }}>
             <span className={`ko-smd-led${playing ? " on" : ""}`} />
           </div>
 
@@ -1021,106 +1031,113 @@ export function Ep133Unit() {
         </div>
       </section>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-0.5 font-mono text-[10px] text-te-muted">
-        <span>
-          {hardware
-            ? deviceBpm !== null
-              ? `${messages.ep133.hardwareClock} · ${Math.round(deviceBpm)} BPM`
-              : messages.ep133.hardwareSynced
-            : messages.ep133.localControls}
-        </span>
-        {hardware ? (
-          <span className="inline-flex items-center gap-1.5">
-            <span role="status">
-              {padReadFailed ? messages.device.padReadFailed : messages.device.padSnapshot}
-              {project !== null && !padReadFailed ? ` · P${project}` : ""}
+      {showWorkbenchControls ? (
+        <div className="space-y-2" data-slot="ep133-workbench">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-0.5 font-mono text-[10px] text-te-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <span className={`ko-conn-chip${connectedUsb ? " live" : ""}`}>
+                {connectedUsb ? connection?.port || "USB MIDI" : "SIM"}
+              </span>
+              {hardware
+                ? deviceBpm !== null
+                  ? `${messages.ep133.hardwareClock} · ${Math.round(deviceBpm)} BPM`
+                  : messages.ep133.hardwareSynced
+                : messages.ep133.localControls}
             </span>
-            <PlainButton
+            {hardware ? (
+              <span className="inline-flex items-center gap-1.5">
+                <span role="status">
+                  {padReadFailed ? messages.device.padReadFailed : messages.device.padSnapshot}
+                  {project !== null && !padReadFailed ? ` · P${project}` : ""}
+                </span>
+                <PlainButton
+                  type="button"
+                  disabled={loadingPads}
+                  className="rounded-[2px] border border-te-ink/35 px-1 py-0.5 text-te-ink disabled:opacity-60"
+                  onClick={() => void loadMap()}
+                >
+                  {loadingPads ? messages.device.reading : messages.device.readEp133}
+                </PlainButton>
+              </span>
+            ) : (
+              <span>{messages.device.padAliases}</span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 px-0.5 font-mono text-[10px] text-te-muted">
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block size-2.5 rounded-[2px] border border-te-ink bg-te-orange" />
+              {messages.ep133.sentHit}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block size-2.5 rounded-[2px] border border-te-ink bg-te-screen-blue" />
+              {messages.ep133.devicePad}
+            </span>
+            {shiftLatched ? (
+              <span className="rounded-[2px] bg-te-orange px-1 py-0.5 text-[9px] font-bold text-te-ink">
+                {messages.ep133.shiftBadge}
+              </span>
+            ) : null}
+            {keysMode ? (
+              <span className="rounded-[2px] border border-te-ink bg-paper-2 px-1 py-0.5 text-[9px] font-bold text-te-ink">
+                {messages.ep133.keysBadge}
+              </span>
+            ) : null}
+            {recordArmed ? (
+              <span className="rounded-[2px] bg-te-red px-1 py-0.5 text-[9px] font-bold text-paper">
+                {messages.ep133.recordBadge}
+              </span>
+            ) : null}
+            {faderTargetIndex > 0 || draggingCtrl === "fader" ? (
+              <span className="rounded-[2px] border border-te-ink/35 bg-paper px-1 py-0.5 text-[9px] font-semibold text-te-ink-2">
+                {messages.ep133.faderPrefix}: {activeFaderTarget.legend}
+              </span>
+            ) : null}
+
+            <button
               type="button"
-              disabled={loadingPads}
-              className="rounded-[2px] border border-te-ink/35 px-1 py-0.5 text-te-ink disabled:opacity-60"
-              onClick={() => void loadMap()}
+              aria-label={messages.ep133.kbdPadsAria}
+              aria-pressed={keyboardPads}
+              onClick={() => toggleKeyboardPads()}
+              className={`ml-auto inline-flex items-center gap-1 rounded-[2px] border px-1.5 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer ${
+                keyboardPads
+                  ? "border-te-ink bg-te-orange text-te-ink"
+                  : "border-te-ink/40 bg-paper text-te-ink-2 hover:border-te-ink hover:text-te-ink"
+              }`}
             >
-              {loadingPads ? messages.device.reading : messages.device.readEp133}
-            </PlainButton>
-          </span>
-        ) : (
-          <span>{messages.device.padAliases}</span>
-        )}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2 px-0.5 font-mono text-[10px] text-te-muted">
-        <span className="inline-flex items-center gap-1">
-          <span className="inline-block size-2.5 rounded-[2px] border border-te-ink bg-te-orange" />
-          {messages.ep133.sentHit}
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <span className="inline-block size-2.5 rounded-[2px] border border-te-ink bg-te-screen-blue" />
-          {messages.ep133.devicePad}
-        </span>
-        {shiftLatched ? (
-          <span className="rounded-[2px] bg-te-orange px-1 py-0.5 text-[9px] font-bold text-te-ink">
-            {messages.ep133.shiftBadge}
-          </span>
-        ) : null}
-        {keysMode ? (
-          <span className="rounded-[2px] border border-te-ink bg-paper-2 px-1 py-0.5 text-[9px] font-bold text-te-ink">
-            {messages.ep133.keysBadge}
-          </span>
-        ) : null}
-        {recordArmed ? (
-          <span className="rounded-[2px] bg-te-red px-1 py-0.5 text-[9px] font-bold text-paper">
-            {messages.ep133.recordBadge}
-          </span>
-        ) : null}
-        {faderTargetIndex > 0 || draggingCtrl === "fader" ? (
-          <span className="rounded-[2px] border border-te-ink/35 bg-paper px-1 py-0.5 text-[9px] font-semibold text-te-ink-2">
-            {messages.ep133.faderPrefix}: {activeFaderTarget.legend}
-          </span>
-        ) : null}
-
-        <button
-          type="button"
-          aria-label={messages.ep133.kbdPadsAria}
-          aria-pressed={keyboardPads}
-          onClick={() => toggleKeyboardPads()}
-          className={`ml-auto inline-flex items-center gap-1 rounded-[2px] border px-1.5 py-0.5 text-[10px] font-semibold transition-colors cursor-pointer ${
-            keyboardPads
-              ? "border-te-ink bg-te-orange text-te-ink"
-              : "border-te-ink/40 bg-paper text-te-ink-2 hover:border-te-ink hover:text-te-ink"
-          }`}
-        >
-          <KeyboardIcon className="size-3" aria-hidden="true" />
-          {keyboardPads ? messages.ep133.kbdPadsOn : messages.ep133.kbdPads}
-        </button>
-      </div>
-
-      {isBeginner && inspectedDoc ? (
-        <div
-          data-slot="ep133-inspector"
-          className="rounded-[3px] border-[1.5px] border-te-ink/45 bg-paper-2/85 px-2.5 py-2 text-[11px] leading-snug"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-[9px] font-bold uppercase tracking-[0.08em] text-te-orange">
-              {messages.ep133.inspectorLabel}
-            </span>
-            <span className="font-mono text-[11px] font-bold text-te-ink">{inspectedDoc.title}</span>
+              <KeyboardIcon className="size-3" aria-hidden="true" />
+              {keyboardPads ? messages.ep133.kbdPadsOn : messages.ep133.kbdPads}
+            </button>
           </div>
-          <div className="mt-1 space-y-1 text-te-ink-2">
-            <p className="m-0">{inspectedDoc.body}</p>
-            {inspectedDoc.studio ? (
-              <p className="m-0 text-[10px] text-te-ink">
-                <strong className="font-mono">{messages.ep133.studioActionLabel}: </strong>
-                {inspectedDoc.studio}
-              </p>
-            ) : null}
-            {inspectedDoc.combo ? (
-              <p className="m-0 font-mono text-[10px] text-te-muted">
-                <strong>{messages.ep133.comboLabel}: </strong>
-                {inspectedDoc.combo}
-              </p>
-            ) : null}
-          </div>
+
+          {isBeginner && inspectedDoc ? (
+            <div
+              data-slot="ep133-inspector"
+              className="rounded-[3px] border-[1.5px] border-te-ink/45 bg-paper-2/85 px-2.5 py-2 text-[11px] leading-snug"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[9px] font-bold uppercase tracking-[0.08em] text-te-orange">
+                  {messages.ep133.inspectorLabel}
+                </span>
+                <span className="font-mono text-[11px] font-bold text-te-ink">{inspectedDoc.title}</span>
+              </div>
+              <div className="mt-1 space-y-1 text-te-ink-2">
+                <p className="m-0">{inspectedDoc.body}</p>
+                {inspectedDoc.studio ? (
+                  <p className="m-0 text-[10px] text-te-ink">
+                    <strong className="font-mono">{messages.ep133.studioActionLabel}: </strong>
+                    {inspectedDoc.studio}
+                  </p>
+                ) : null}
+                {inspectedDoc.combo ? (
+                  <p className="m-0 font-mono text-[10px] text-te-muted">
+                    <strong>{messages.ep133.comboLabel}: </strong>
+                    {inspectedDoc.combo}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>
