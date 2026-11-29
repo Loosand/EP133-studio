@@ -14,8 +14,13 @@ type TimedMidiOutput = MIDIOutput & { clear?: () => void };
 interface Session {
   worker: Worker;
   output: TimedMidiOutput;
+  portName: string;
   pending?: PendingJob;
   note?: { off: number[]; until: number };
+}
+
+export interface BrowserTransportOptions {
+  onMidiMessage?: (bytes: Uint8Array) => void;
 }
 
 const EP133 = /^EP[\s–-]*133$/i;
@@ -26,7 +31,10 @@ export class BrowserTransport {
   private session?: Session;
   private nextId = 0;
 
-  constructor(private readonly onDisconnect: (reason: string) => void) {}
+  constructor(
+    private readonly onDisconnect: (reason: string) => void,
+    private readonly options?: BrowserTransportOptions,
+  ) {}
 
   async connect(): Promise<void> {
     if (!window.isSecureContext || !navigator.requestMIDIAccess || !navigator.locks) {
@@ -71,11 +79,18 @@ export class BrowserTransport {
               const worker = new Worker(new URL("./ep133/worker.ts", import.meta.url), {
                 type: "module",
               });
-              const session: Session = { worker, output };
+              const session: Session = {
+                worker,
+                output,
+                portName: output.name ?? "EP-133",
+              };
               const onFrame = ({ data }: MIDIMessageEvent) => {
-                if (this.session !== session || data?.[0] !== 0xf0) return;
+                if (this.session !== session || !data || data.length === 0) return;
                 const bytes = new Uint8Array(data);
-                worker.postMessage({ type: "frame", bytes } satisfies PageMessage, [bytes.buffer]);
+                this.options?.onMidiMessage?.(bytes);
+                if (bytes[0] === 0xf0) {
+                  worker.postMessage({ type: "frame", bytes } satisfies PageMessage, [bytes.buffer]);
+                }
               };
               const onPortChange = () => {
                 if (input.state !== "connected" || output.state !== "connected")
@@ -143,8 +158,38 @@ export class BrowserTransport {
     }
   }
 
+  isConnected(): boolean {
+    return Boolean(this.session);
+  }
+
+  portName(): string | null {
+    return this.session?.portName ?? null;
+  }
+
+  sendMidi(bytes: number[], timestampMs?: number): void {
+    const output = this.session?.output;
+    if (!output) return;
+    try {
+      output.send(bytes, timestampMs);
+    } catch {
+      // Ignore send failure when physical port disconnects mid-stream.
+    }
+  }
+
+  clearMidi(): void {
+    try {
+      this.session?.output.clear?.();
+    } catch {
+      // Ignore drivers without clear().
+    }
+  }
+
   readSamples(onProgress: PendingJob["onProgress"]) {
     return this.run({ kind: "directory", metadata: true }, onProgress);
+  }
+
+  readSampleDirectory(onProgress: PendingJob["onProgress"]) {
+    return this.run({ kind: "directory", metadata: false }, onProgress);
   }
 
   readPadGroup(group: GroupId, onProgress: PendingJob["onProgress"]) {

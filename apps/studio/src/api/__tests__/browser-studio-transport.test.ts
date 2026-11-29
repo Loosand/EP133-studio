@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createBrowserStudioTransport,
+  type HardwareDeviceTransport,
   type WasmStudioInstance,
   type WasmStudioModule,
 } from "../browser-studio-transport";
@@ -272,5 +273,107 @@ describe("BrowserStudioTransport", () => {
 
     await transport.command("stop", {});
     expect(events.some((e) => e.type === "stopped")).toBe(true);
+  });
+
+  it("wires samples, pads, backup, and upload through the unified hardware transport", async () => {
+    let connected = false;
+    const hw: HardwareDeviceTransport = {
+      connect: vi.fn(async () => {
+        connected = true;
+      }),
+      disconnect: vi.fn(() => {
+        connected = false;
+      }),
+      isConnected: () => connected,
+      portName: () => (connected ? "EP-133" : null),
+      sendMidi: vi.fn(),
+      clearMidi: vi.fn(),
+      readSamples: vi.fn(async () => ({
+        kind: "directory" as const,
+        chunkBytes: 433,
+        sounds: [
+          {
+            slot: 1,
+            name: "MICRO KICK",
+            bytes: 9375,
+            crc: 0x12345678,
+            metadata: { channels: 1, samplerate: 46875, "sound.rootnote": 60, "sound.playmode": "oneshot" },
+          },
+        ],
+      })),
+      readSampleDirectory: vi.fn(async () => ({
+        kind: "directory" as const,
+        chunkBytes: 433,
+        sounds: [{ slot: 1, name: "MICRO KICK", bytes: 9375, crc: 0x12345678, metadata: {} }],
+      })),
+      readPadGroup: vi.fn(async (group) => ({
+        kind: "pad-group" as const,
+        project: 2,
+        group,
+        pads: [{ label: `${group}.`, slot: 1, trimStart: 0, trimEnd: 4687 }],
+      })),
+      assignPad: vi.fn(async (_project, before, slot) => ({
+        kind: "assign-pad" as const,
+        pad: { ...before, slot },
+      })),
+      captureBackup: vi.fn(async () => ({
+        kind: "capture-backup" as const,
+        token: "tok-1",
+        filename: "ep133-backup.zip",
+        archive: new Uint8Array([0x50, 0x4b]).slice(),
+        sounds: 1,
+        projects: 1,
+        reused: 0,
+      })),
+      protectSavedBackup: vi.fn(async () => ({
+        kind: "protect-backup" as const,
+        sounds: 1,
+        projects: 1,
+      })),
+      uploadSample: vi.fn(async (slot, name) => ({
+        kind: "upload" as const,
+        occupied: 2,
+        sound: { slot, name, bytes: 100, crc: 0xabcdef01, metadata: {} },
+      })),
+    };
+
+    const transport = createBrowserStudioTransport({
+      loadWasm: async () => fakeWasmModule(),
+      storage: memoryStorage(),
+      createHardwareTransport: () => hw,
+    });
+    const events: StudioEvent[] = [];
+    cleanups.push(
+      transport.listenEvents(
+        (event) => events.push(event),
+        () => {},
+      ),
+    );
+
+    const connMsg = await transport.command("connect", { port: "EP-133", channel: 1 });
+    expect(connMsg).toContain("EP-133");
+
+    const listing = await transport.command("samples", {});
+    expect(listing.occupied).toBe(1);
+    expect(listing.sounds[0]).toMatchObject({ slot: 1, name: "MICRO KICK", root: "C4" });
+
+    const nextSlot = await transport.command("suggest_slot", {});
+    expect(nextSlot).toBe(600);
+
+    const pads = await transport.command("pads", { group: "A" });
+    expect(pads.project).toBe(2);
+    expect(pads.pads[0]).toMatchObject({ pad: "A.", sound: 1, name: "MICRO KICK" });
+
+    const changed = await transport.command("pad_set", { pad: "A.", settings: { sound: 2 } });
+    expect(changed.pad).toMatchObject({ pad: "A.", sound: 2 });
+
+    vi.stubGlobal("document", undefined);
+    const backupReply = await transport.command("backup", {});
+    expect(backupReply).toBe("backup started");
+    await vi.waitFor(() => {
+      expect(events.some((e) => e.type === "backup" && e.stage === "done")).toBe(true);
+    });
+    expect(hw.protectSavedBackup).toHaveBeenCalledWith("tok-1", expect.any(Function));
+    vi.unstubAllGlobals();
   });
 });
