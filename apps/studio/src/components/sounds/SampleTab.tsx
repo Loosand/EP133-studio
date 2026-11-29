@@ -172,11 +172,32 @@ export function SampleTab() {
           variant={recording ? "primary" : "dark"}
           onClick={() => {
             if (recording) void stopRecording({ save: true });
-            else void startRecording();
+            else void startRecording(undefined, "device");
           }}
         >
           {recording ? messages.sounds.stopRec : messages.sounds.recordEp133}
         </Button>
+
+        {!recording && (
+          <>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => void startRecording(undefined, "mic")}
+            >
+              {messages.sounds.recordMic}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => void startRecording(undefined, "tab")}
+            >
+              {messages.sounds.recordTab}
+            </Button>
+          </>
+        )}
 
         <Button type="button" size="sm" variant="outline" onClick={() => fileInputRef.current?.click()}>
           {messages.sounds.loadFile}

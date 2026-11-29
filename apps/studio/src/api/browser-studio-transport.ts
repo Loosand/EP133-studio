@@ -11,6 +11,7 @@ import {
 import type {
   ActivityEntry,
   BackupStatus,
+  BouncePlan,
   CheckPatternResult,
   CommandMap,
   CommandName,
@@ -23,6 +24,7 @@ import type {
   FullState,
   KitItem,
   KitState,
+  KitStatus,
   LibraryState,
   NotationIssue,
   PadChangeResponse,
@@ -35,6 +37,8 @@ import type {
   SampleDirectoryEntry,
   SamplesListing,
   SoundDesign,
+  SourceAudio,
+  SourceInfo,
   StudioEvent,
   UploadResult,
 } from "./types";
@@ -88,6 +92,33 @@ export interface WasmStudioInstance {
   remove_alias(name: string): string;
   export_midi_for(what: string, bpm_json: string | undefined, channel: number): Uint8Array;
   export_musicxml_for(what: string): string;
+  source_list_json?: () => string;
+  source_add?: (wav_bytes: Uint8Array, name: string, origin: string, created: string) => string;
+  source_get?: (id: string, edits_json?: string) => string;
+  source_save_edit?: (id: string, edits_json: string, name: string | undefined, created: string) => string;
+  source_chop?: (
+    id: string,
+    edits_json: string | undefined,
+    starts_json: string | undefined,
+    slices: number | undefined,
+    sensitivity: number,
+    created: string,
+  ) => string;
+  source_rename?: (id: string, name: string) => string;
+  source_delete?: (id: string) => void;
+  source_design?: (id: string, name?: string) => string;
+  source_prepare_upload?: (id: string, playmode: string, root_json: string, loop_mode: string) => string;
+  bounce_plan?: (what: string) => string;
+  bounce_save?: (
+    wav_bytes: Uint8Array,
+    name: string,
+    bars: number,
+    bpm: number,
+    latency: number,
+    created: string,
+  ) => string;
+  bounce_prepare_upload?: (id: string) => string;
+  preview_design?: (design_json: string) => string;
 }
 
 export interface WasmStudioModule {
@@ -375,6 +406,7 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
   let activeProject: number | null = null;
   let backupStatus: BackupStatus = { running: false };
   let backupCancelled = false;
+  let kitStatus: KitStatus = { running: false };
 
   const storedDesigns: StoredDesigns = readJson<StoredDesigns>(storage, DESIGNS_STORAGE_KEY) ?? {
     designs: {},
@@ -410,6 +442,7 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
     activeProject = null;
     backupStatus = { running: false };
     backupCancelled = false;
+    kitStatus = { running: false };
   }
 
   function recordActivity(
@@ -759,7 +792,7 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
     return hardwareTransport;
   }
 
-  async function suggestFreeSlot(hw: HardwareDeviceTransport): Promise<number> {
+  async function ensureDirectoryCached(hw: HardwareDeviceTransport): Promise<Set<number>> {
     if (!cachedDirectory && !cachedListing) {
       const res = await hw.readSampleDirectory(() => {});
       const sounds = res.sounds.map(toDirectoryEntry);
@@ -771,16 +804,145 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
         bytes,
       };
     }
-    const occupied = new Set(
-      (cachedListing?.sounds ?? cachedDirectory?.sounds ?? []).map((item) => item.slot),
-    );
-    for (let slot = 600; slot <= 999; slot += 1) {
-      if (!occupied.has(slot)) return slot;
+    return new Set((cachedListing?.sounds ?? cachedDirectory?.sounds ?? []).map((item) => item.slot));
+  }
+
+  async function findFreeSlots(
+    hw: HardwareDeviceTransport,
+    count: number,
+    firstSlot?: number | null,
+  ): Promise<number[]> {
+    const occupied = await ensureDirectoryCached(hw);
+    const start =
+      typeof firstSlot === "number" && firstSlot >= 1 && firstSlot <= 999 ? Math.trunc(firstSlot) : 600;
+    const allocated: number[] = [];
+    for (let slot = start; slot <= 999 && allocated.length < count; slot += 1) {
+      if (!occupied.has(slot)) allocated.push(slot);
     }
-    for (let slot = 1; slot < 600; slot += 1) {
-      if (!occupied.has(slot)) return slot;
+    for (let slot = 1; slot < start && allocated.length < count; slot += 1) {
+      if (!occupied.has(slot)) allocated.push(slot);
     }
-    throw new CommandError("No empty sample slots left on the EP-133.");
+    if (allocated.length < count) {
+      throw new CommandError("Not enough empty sample slots left on the EP-133.");
+    }
+    return allocated;
+  }
+
+  async function suggestFreeSlot(hw: HardwareDeviceTransport): Promise<number> {
+    const [slot] = await findFreeSlots(hw, 1);
+    if (slot === undefined) throw new CommandError("No empty sample slots left on the EP-133.");
+    return slot;
+  }
+
+  async function uploadPreparedSample(
+    hw: HardwareDeviceTransport,
+    payload: { wav: string; name: string; settings?: Record<string, unknown>; notes?: string[] },
+    requestedSlot?: unknown,
+  ): Promise<UploadResult> {
+    const wav = base64ToUint8Array(payload.wav);
+    const slot = typeof requestedSlot === "number" ? requestedSlot : await suggestFreeSlot(hw);
+    const sampleName = (payload.name || "ep133 sound").slice(0, 16);
+    const uploaded = await hw.uploadSample(slot, sampleName, wav, () => {
+      emit({ type: "upload", time: nowSeconds(), stage: "writing", slot, name: sampleName });
+    });
+    cachedListing = null;
+    cachedDirectory = null;
+    emit({ type: "upload", time: nowSeconds(), stage: "done", slot, name: uploaded.sound.name });
+    emit({ type: "samples", time: nowSeconds(), stage: "changed" });
+    return {
+      slot,
+      name: uploaded.sound.name,
+      message: `uploaded '${uploaded.sound.name}' to slot ${slot}`,
+      settings: payload.settings,
+      notes: payload.notes,
+    };
+  }
+
+  function startBatchUpload(
+    hw: HardwareDeviceTransport,
+    items: Array<{ pad: string; name: string; wav: Uint8Array<ArrayBuffer>; slot: number }>,
+    style?: string,
+  ): KitStatus {
+    if (kitStatus.running) {
+      throw new CommandError("A kit or slice upload is already running.");
+    }
+    const firstItem = items[0];
+    if (!firstItem) {
+      throw new CommandError("Nothing to upload.");
+    }
+    const first = firstItem.slot;
+    const total = items.length;
+    kitStatus = { running: true, ...(style ? { style } : {}), first, total, done: 0, slots: [] };
+    emit({ type: "kit", time: nowSeconds(), stage: "start", ...(style ? { style } : {}), first, total });
+
+    void (async () => {
+      const uploadedSlots: Array<{ slot: number; pad: string; name: string }> = [];
+      try {
+        for (let i = 0; i < items.length; i += 1) {
+          const item = items[i];
+          if (!item) continue;
+          const sampleName = (item.name || "sample").slice(0, 16);
+          const uploaded = await hw.uploadSample(item.slot, sampleName, item.wav, () => {});
+          cachedListing = null;
+          cachedDirectory = null;
+          uploadedSlots.push({ slot: item.slot, pad: item.pad, name: uploaded.sound.name });
+          kitStatus = {
+            running: true,
+            ...(style ? { style } : {}),
+            first,
+            total,
+            done: i + 1,
+            slots: [...uploadedSlots],
+          };
+          emit({
+            type: "kit",
+            time: nowSeconds(),
+            stage: "progress",
+            ...(style ? { style } : {}),
+            first,
+            total,
+            done: i + 1,
+            slot: item.slot,
+            pad: item.pad,
+          });
+        }
+        emit({ type: "samples", time: nowSeconds(), stage: "changed" });
+        const message = `uploaded ${uploadedSlots.length} sound(s) starting at slot ${first}`;
+        kitStatus = {
+          running: false,
+          ...(style ? { style } : {}),
+          first,
+          total,
+          done: uploadedSlots.length,
+          slots: uploadedSlots,
+          message,
+        };
+        emit({
+          type: "kit",
+          time: nowSeconds(),
+          stage: "done",
+          ...(style ? { style } : {}),
+          first,
+          total,
+          done: uploadedSlots.length,
+          message,
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        kitStatus = {
+          running: false,
+          ...(style ? { style } : {}),
+          first,
+          total,
+          done: uploadedSlots.length,
+          slots: uploadedSlots,
+          error: message,
+        };
+        emit({ type: "kit", time: nowSeconds(), stage: "error", ...(style ? { style } : {}), message });
+      }
+    })();
+
+    return kitStatus;
   }
 
   async function readGroupPads(hw: HardwareDeviceTransport, group: GroupId): Promise<PadSettings[]> {
@@ -792,7 +954,7 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
     return res.pads.map((pad) => toPadSettings(pad, cachedSoundsBySlot));
   }
 
-  function designLibraryList(): DesignLibrary {
+  function designLibraryList(studio: WasmStudioInstance): DesignLibrary {
     const designs: DesignLibraryEntry[] = Object.entries(storedDesigns.designs)
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([name, item]) => ({
@@ -801,7 +963,68 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
         saved: item.saved,
         notes: item.design.notes ?? "",
       }));
-    return { designs, sources: [] };
+    const sources = studio.source_list_json ? (JSON.parse(studio.source_list_json()) as SourceInfo[]) : [];
+    return { designs, sources };
+  }
+
+  function previewDesignJson(
+    mod: WasmStudioModule,
+    studio: WasmStudioInstance,
+    designJson: string,
+  ): DesignPreview {
+    const raw = studio.preview_design ? studio.preview_design(designJson) : mod.design_preview(designJson);
+    return JSON.parse(raw) as DesignPreview;
+  }
+
+  function requireSourceSupport(
+    studio: WasmStudioInstance,
+  ): Required<
+    Pick<
+      WasmStudioInstance,
+      | "source_add"
+      | "source_get"
+      | "source_save_edit"
+      | "source_chop"
+      | "source_rename"
+      | "source_delete"
+      | "source_design"
+      | "source_prepare_upload"
+      | "bounce_plan"
+      | "bounce_save"
+      | "bounce_prepare_upload"
+    >
+  > {
+    if (
+      !studio.source_add ||
+      !studio.source_get ||
+      !studio.source_save_edit ||
+      !studio.source_chop ||
+      !studio.source_rename ||
+      !studio.source_delete ||
+      !studio.source_design ||
+      !studio.source_prepare_upload ||
+      !studio.bounce_plan ||
+      !studio.bounce_save ||
+      !studio.bounce_prepare_upload
+    ) {
+      throw new CommandError("Rebuild WASM module with sampler support before using browser sources.");
+    }
+    return studio as Required<
+      Pick<
+        WasmStudioInstance,
+        | "source_add"
+        | "source_get"
+        | "source_save_edit"
+        | "source_chop"
+        | "source_rename"
+        | "source_delete"
+        | "source_design"
+        | "source_prepare_upload"
+        | "bounce_plan"
+        | "bounce_save"
+        | "bounce_prepare_upload"
+      >
+    >;
   }
 
   async function runCommand<K extends CommandName>(
@@ -821,6 +1044,8 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
       "design_library",
       "design_get",
       "design_for_slot",
+      "source_get",
+      "bounce_plan",
       "samples",
       "sample_directory",
       "backup_status",
@@ -967,7 +1192,7 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
           result = JSON.parse(mod.design_preset(requireString(req, "name"))) as SoundDesign;
           break;
         case "design_preview":
-          result = JSON.parse(mod.design_preview(JSON.stringify(req.design))) as DesignPreview;
+          result = previewDesignJson(mod, studio, JSON.stringify(req.design));
           break;
         case "design_vary": {
           const amount = typeof req.amount === "number" ? req.amount : 0.3;
@@ -1024,7 +1249,7 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
           break;
         }
         case "design_library":
-          result = designLibraryList();
+          result = designLibraryList(studio);
           break;
         case "design_for_slot":
           result = null;
@@ -1232,29 +1457,207 @@ export function createBrowserStudioTransport(options: BrowserStudioOptions = {})
             throw new CommandError("Connect an EP-133 over USB before uploading sounds.");
           }
           const design = req.design as SoundDesign;
-          const preview = JSON.parse(mod.design_preview(JSON.stringify(design))) as DesignPreview;
-          const wav = base64ToUint8Array(preview.wav);
-          const slot = typeof req.slot === "number" ? req.slot : await suggestFreeSlot(hw);
-          const sampleName = (preview.design.name || "ep133 sound").slice(0, 16);
-          const uploaded = await hw.uploadSample(slot, sampleName, wav, () => {
-            emit({ type: "upload", time: nowSeconds(), stage: "writing", slot, name: sampleName });
+          const preview = previewDesignJson(mod, studio, JSON.stringify(design));
+          result = await uploadPreparedSample(
+            hw,
+            {
+              wav: preview.wav,
+              name: preview.design.name || "ep133 sound",
+              settings: preview.device.settings,
+              notes: preview.device.notes,
+            },
+            req.slot,
+          );
+          break;
+        }
+        case "source_add": {
+          const wasm = requireSourceSupport(studio);
+          const wav = base64ToUint8Array(requireString(req, "wav"));
+          const sourceName = typeof req.name === "string" && req.name.trim() ? req.name.trim() : "source";
+          const origin = typeof req.origin === "string" && req.origin.trim() ? req.origin.trim() : "file";
+          result = JSON.parse(
+            wasm.source_add(wav, sourceName, origin, new Date().toISOString()),
+          ) as SourceInfo;
+          emit({ type: "designs", time: nowSeconds(), stage: "changed" });
+          break;
+        }
+        case "source_get": {
+          const wasm = requireSourceSupport(studio);
+          const editsJson = Array.isArray(req.edits) ? JSON.stringify(req.edits) : undefined;
+          result = JSON.parse(wasm.source_get(requireString(req, "id"), editsJson)) as SourceAudio;
+          break;
+        }
+        case "source_save_edit": {
+          const wasm = requireSourceSupport(studio);
+          const editsJson = JSON.stringify(Array.isArray(req.edits) ? req.edits : []);
+          const editName = typeof req.name === "string" && req.name.trim() ? req.name.trim() : undefined;
+          result = JSON.parse(
+            wasm.source_save_edit(requireString(req, "id"), editsJson, editName, new Date().toISOString()),
+          ) as SourceInfo;
+          emit({ type: "designs", time: nowSeconds(), stage: "changed" });
+          break;
+        }
+        case "source_chop": {
+          const wasm = requireSourceSupport(studio);
+          const editsJson = Array.isArray(req.edits) ? JSON.stringify(req.edits) : undefined;
+          const startsJson = Array.isArray(req.starts) ? JSON.stringify(req.starts) : undefined;
+          const slices = typeof req.slices === "number" ? Math.trunc(req.slices) : undefined;
+          const sensitivity = typeof req.sensitivity === "number" ? req.sensitivity : 0.5;
+          result = JSON.parse(
+            wasm.source_chop(
+              requireString(req, "id"),
+              editsJson,
+              startsJson,
+              slices,
+              sensitivity,
+              new Date().toISOString(),
+            ),
+          ) as SourceInfo[];
+          emit({ type: "designs", time: nowSeconds(), stage: "changed" });
+          break;
+        }
+        case "source_rename": {
+          const wasm = requireSourceSupport(studio);
+          result = JSON.parse(
+            wasm.source_rename(requireString(req, "id"), requireString(req, "name")),
+          ) as SourceInfo;
+          emit({ type: "designs", time: nowSeconds(), stage: "changed" });
+          break;
+        }
+        case "source_delete": {
+          const wasm = requireSourceSupport(studio);
+          wasm.source_delete(requireString(req, "id"));
+          emit({ type: "designs", time: nowSeconds(), stage: "changed" });
+          result = null;
+          break;
+        }
+        case "source_design": {
+          const wasm = requireSourceSupport(studio);
+          const designName = typeof req.name === "string" && req.name.trim() ? req.name.trim() : undefined;
+          result = JSON.parse(wasm.source_design(requireString(req, "id"), designName)) as SoundDesign;
+          break;
+        }
+        case "source_upload": {
+          const hw = activeHardware();
+          if (!hw) {
+            throw new CommandError("Connect an EP-133 over USB before uploading sounds.");
+          }
+          const wasm = requireSourceSupport(studio);
+          const playmode = typeof req.playmode === "string" ? req.playmode : "oneshot";
+          const rootJson = JSON.stringify(req.root ?? "auto");
+          const loopMode = typeof req.loop === "string" ? req.loop : "off";
+          const prepared = JSON.parse(
+            wasm.source_prepare_upload(requireString(req, "id"), playmode, rootJson, loopMode),
+          ) as { wav: string; name: string; settings?: Record<string, unknown>; notes?: string[] };
+          result = await uploadPreparedSample(hw, prepared, req.slot);
+          break;
+        }
+        case "slices_upload": {
+          const hw = activeHardware();
+          if (!hw) {
+            throw new CommandError("Connect an EP-133 over USB before uploading slices.");
+          }
+          const wasm = requireSourceSupport(studio);
+          const ids = Array.isArray(req.ids)
+            ? req.ids.filter((id): id is string => typeof id === "string" && id.length > 0).slice(0, 12)
+            : [];
+          if (ids.length === 0) {
+            throw new CommandError("Choose at least one slice to upload.");
+          }
+          const firstSlot = typeof req.first_slot === "number" ? req.first_slot : null;
+          const slots = await findFreeSlots(hw, ids.length, firstSlot);
+          const padLabels = [".", "0", "enter", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+          const items = ids.map((id, index) => {
+            const slot = slots[index];
+            if (slot === undefined)
+              throw new CommandError("Not enough empty sample slots left on the EP-133.");
+            const prepared = JSON.parse(
+              wasm.source_prepare_upload(id, "oneshot", JSON.stringify("none"), "off"),
+            ) as { wav: string; name: string };
+            return {
+              pad: `A${padLabels[index] ?? index + 1}`,
+              name: prepared.name,
+              wav: base64ToUint8Array(prepared.wav),
+              slot,
+            };
           });
-          cachedListing = null;
-          cachedDirectory = null;
-          emit({ type: "upload", time: nowSeconds(), stage: "done", slot, name: uploaded.sound.name });
-          emit({ type: "samples", time: nowSeconds(), stage: "changed" });
-          result = {
-            slot,
-            name: uploaded.sound.name,
-            message: `uploaded '${uploaded.sound.name}' to slot ${slot}`,
-            settings: preview.device.settings,
-            notes: preview.device.notes,
-          } satisfies UploadResult;
+          result = startBatchUpload(hw, items);
+          break;
+        }
+        case "kit_upload": {
+          const hw = activeHardware();
+          if (!hw) {
+            throw new CommandError("Connect an EP-133 over USB before uploading a kit.");
+          }
+          const style = typeof req.style === "string" && req.style.trim() ? req.style.trim() : undefined;
+          const rawDesigns = Array.isArray(req.designs) ? (req.designs as SoundDesign[]) : null;
+          const kitItems = rawDesigns
+            ? rawDesigns.map((design, index) => ({
+                pad: `A${index + 1}`,
+                design,
+              }))
+            : style
+              ? (JSON.parse(mod.make_kit(style)) as KitItem[]).map((item) => ({
+                  pad: item.pad,
+                  design: item.design,
+                }))
+              : [];
+          if (kitItems.length === 0) {
+            throw new CommandError("Provide a kit style or designs list to upload.");
+          }
+          const firstSlot = typeof req.first_slot === "number" ? req.first_slot : null;
+          const slots = await findFreeSlots(hw, kitItems.length, firstSlot);
+          const items = kitItems.map((item, index) => {
+            const slot = slots[index];
+            if (slot === undefined)
+              throw new CommandError("Not enough empty sample slots left on the EP-133.");
+            const preview = previewDesignJson(mod, studio, JSON.stringify(item.design));
+            return {
+              pad: item.pad,
+              name: preview.design.name || "kit sound",
+              wav: base64ToUint8Array(preview.wav),
+              slot,
+            };
+          });
+          result = startBatchUpload(hw, items, style);
           break;
         }
         case "kit_status":
-          result = { running: false };
+          result = kitStatus;
           break;
+        case "bounce_plan": {
+          const wasm = requireSourceSupport(studio);
+          result = JSON.parse(wasm.bounce_plan(requireString(req, "what"))) as BouncePlan;
+          break;
+        }
+        case "bounce_save": {
+          const wasm = requireSourceSupport(studio);
+          const wav = base64ToUint8Array(requireString(req, "wav"));
+          const bounceName = typeof req.name === "string" && req.name.trim() ? req.name.trim() : "bounce";
+          const bars = typeof req.bars === "number" ? req.bars : 1;
+          const bpm = typeof req.bpm === "number" ? req.bpm : 120;
+          const latency = typeof req.latency === "number" ? req.latency : 0;
+          result = JSON.parse(
+            wasm.bounce_save(wav, bounceName, bars, bpm, latency, new Date().toISOString()),
+          ) as SourceInfo;
+          emit({ type: "designs", time: nowSeconds(), stage: "changed" });
+          break;
+        }
+        case "bounce_upload": {
+          const hw = activeHardware();
+          if (!hw) {
+            throw new CommandError("Connect an EP-133 over USB before uploading a bounce.");
+          }
+          const wasm = requireSourceSupport(studio);
+          const prepared = JSON.parse(wasm.bounce_prepare_upload(requireString(req, "id"))) as {
+            wav: string;
+            name: string;
+            settings?: Record<string, unknown>;
+            notes?: string[];
+          };
+          result = await uploadPreparedSample(hw, prepared, req.slot);
+          break;
+        }
         case "packs":
           result = { packs: [], status: { running: false } };
           break;

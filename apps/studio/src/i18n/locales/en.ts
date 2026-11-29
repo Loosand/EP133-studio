@@ -293,6 +293,8 @@ export interface Messages {
     engineLabels: Record<string, string>;
     effectLabels: Record<string, string>;
     recordEp133: string;
+    recordMic: string;
+    recordTab: string;
     stopRec: string;
     loadFile: string;
     currentPattern: string;
@@ -401,6 +403,21 @@ export interface Messages {
     noCustomAliases: string;
     remove: string;
     allKitNames: string;
+    archiveReview: {
+      title: string;
+      chooseFile: string;
+      inspecting: string;
+      emptyHint: string;
+      readonlyNote: string;
+      kindProject: string;
+      kindSystem: string;
+      samplesCount: string;
+      projectsCount: string;
+      conflictsCount: string;
+      newSlotsCount: string;
+      conflictBadge: string;
+      clear: string;
+    };
   };
   hoverTips: {
     playPattern: HoverTipContent;
@@ -822,6 +839,8 @@ export const enMessages: Messages = {
     engineLabels: {},
     effectLabels: {},
     recordEp133: "● Record EP-133",
+    recordMic: "Mic",
+    recordTab: "Tab audio",
     stopRec: "■ Stop rec",
     loadFile: "Load file",
     currentPattern: "current pattern",
@@ -930,6 +949,22 @@ export const enMessages: Messages = {
     noCustomAliases: "No custom aliases yet. Map friendly names to pads (A.) or channels (ch1).",
     remove: "Remove",
     allKitNames: "All Kit Names",
+    archiveReview: {
+      title: "Official Archive Review (.pak / .ppak)",
+      chooseFile: "Inspect .pak / .ppak",
+      inspecting: "Inspecting archive…",
+      emptyHint:
+        "Select an official Teenage Engineering .pak or .ppak backup to inspect its samples before touching your EP-133.",
+      readonlyNote: "Read-only inspection in your browser — nothing is uploaded or overwritten.",
+      kindProject: "Project backup",
+      kindSystem: "User backup",
+      samplesCount: "samples",
+      projectsCount: "projects",
+      conflictsCount: "slot conflicts",
+      newSlotsCount: "empty slots",
+      conflictBadge: "occupied",
+      clear: "Clear",
+    },
   },
   hoverTips: {
     playPattern: {

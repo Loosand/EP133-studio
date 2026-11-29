@@ -88,6 +88,45 @@ export async function openDeviceInput(): Promise<{
   return { stream, label: match.label || "EP-133 Audio" };
 }
 
+export async function openMicrophoneInput(): Promise<{
+  stream: MediaStream;
+  label: string;
+}> {
+  if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+    throw new Error("Browser audio input is unavailable in this environment.");
+  }
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: {
+      echoCancellation: false,
+      noiseSuppression: false,
+      autoGainControl: false,
+    },
+  });
+  const label = stream.getAudioTracks()[0]?.label || "Microphone";
+  return { stream, label };
+}
+
+export async function openTabAudioInput(): Promise<{
+  stream: MediaStream;
+  label: string;
+}> {
+  if (typeof navigator === "undefined" || !navigator.mediaDevices?.getDisplayMedia) {
+    throw new Error("Browser tab audio capture is unavailable in this browser.");
+  }
+  const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+  const audioTracks = stream.getAudioTracks();
+  if (audioTracks.length === 0) {
+    for (const track of stream.getTracks()) track.stop();
+    throw new Error("No tab audio track shared. Pick a browser tab and enable 'Share tab audio'.");
+  }
+  for (const videoTrack of stream.getVideoTracks()) {
+    videoTrack.stop();
+    stream.removeTrack(videoTrack);
+  }
+  const label = audioTracks[0]?.label || "Browser tab";
+  return { stream, label };
+}
+
 export class LiveStripEngine {
   private ctx: AudioContext | null = null;
   private source: MediaStreamAudioSourceNode | null = null;

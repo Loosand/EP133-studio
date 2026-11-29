@@ -22,6 +22,12 @@ function fakeWasmModule(): WasmStudioModule {
     private patterns: Record<string, { text: string; saved: string }> = {};
     private songs: Record<string, { arrangement: string; bpm: number | null; saved: string }> = {};
     private aliases: Record<string, string> = {};
+    private sources = new Map<
+      string,
+      { id: string; name: string; origin: string; seconds: number; channels: number }
+    >();
+    private sourceOrder: string[] = [];
+    private nextSourceId = 1;
 
     constructor(snapshot?: string) {
       if (snapshot) {
@@ -166,6 +172,145 @@ function fakeWasmModule(): WasmStudioModule {
 
     export_musicxml_for() {
       return '<score-partwise version="4.0"/>';
+    }
+
+    source_list_json() {
+      return JSON.stringify(
+        [...this.sourceOrder]
+          .reverse()
+          .map((id) => this.sources.get(id))
+          .filter(Boolean),
+      );
+    }
+
+    source_add(_wav: Uint8Array, name: string, origin: string) {
+      const id = `src-${this.nextSourceId++}`;
+      const info = { id, name, origin, seconds: 0.5, channels: 1 };
+      this.sources.set(id, info);
+      this.sourceOrder.push(id);
+      return JSON.stringify(info);
+    }
+
+    source_get(id: string) {
+      const info = this.sources.get(id);
+      if (!info) throw new Error(`no audio source '${id}'`);
+      return JSON.stringify({
+        info,
+        wav: "UklGRg==",
+        analysis: { seconds: info.seconds, channels: info.channels },
+        onsets: [0, 0.25],
+        fits_device: true,
+      });
+    }
+
+    source_save_edit(id: string, _editsJson: string, name?: string) {
+      const orig = this.sources.get(id);
+      if (!orig) throw new Error(`no audio source '${id}'`);
+      const nextId = `src-${this.nextSourceId++}`;
+      const info = {
+        id: nextId,
+        name: name ?? `${orig.name} edit`,
+        origin: "edit",
+        seconds: 0.4,
+        channels: 1,
+      };
+      this.sources.set(nextId, info);
+      this.sourceOrder.push(nextId);
+      return JSON.stringify(info);
+    }
+
+    source_chop(id: string, _editsJson?: string, _startsJson?: string, slices?: number) {
+      const orig = this.sources.get(id);
+      if (!orig) throw new Error(`no audio source '${id}'`);
+      const count = slices ?? 2;
+      const created = [];
+      for (let i = 1; i <= count; i += 1) {
+        const nextId = `src-${this.nextSourceId++}`;
+        const info = { id: nextId, name: `${orig.name} ${i}`, origin: "slice", seconds: 0.2, channels: 1 };
+        this.sources.set(nextId, info);
+        this.sourceOrder.push(nextId);
+        created.push(info);
+      }
+      return JSON.stringify(created);
+    }
+
+    source_rename(id: string, name: string) {
+      const orig = this.sources.get(id);
+      if (!orig) throw new Error(`no audio source '${id}'`);
+      const updated = { ...orig, name };
+      this.sources.set(id, updated);
+      return JSON.stringify(updated);
+    }
+
+    source_delete(id: string) {
+      this.sources.delete(id);
+      this.sourceOrder = this.sourceOrder.filter((existing) => existing !== id);
+    }
+
+    source_design(id: string, name?: string) {
+      const orig = this.sources.get(id);
+      if (!orig) throw new Error(`no audio source '${id}'`);
+      return JSON.stringify({
+        name: name ?? orig.name,
+        length: orig.seconds,
+        stereo: false,
+        normalise: -1,
+        layers: [{ engine: "sample", params: { source: id } }],
+        effects: [],
+        instrument: { playmode: "oneshot", root: "auto", loop: "off" },
+      });
+    }
+
+    source_prepare_upload(id: string) {
+      const orig = this.sources.get(id);
+      if (!orig) throw new Error(`no audio source '${id}'`);
+      return JSON.stringify({
+        wav: "UklGRg==",
+        name: orig.name,
+        settings: { "sound.playmode": "oneshot" },
+        notes: ["detected A3"],
+      });
+    }
+
+    bounce_plan(what: string) {
+      return JSON.stringify({
+        what,
+        seconds: 2,
+        record_seconds: 3,
+        bars: 1,
+        bpm: 120,
+        fits_device: true,
+      });
+    }
+
+    bounce_save(_wav: Uint8Array, name: string, bars: number, bpm: number) {
+      const id = `src-${this.nextSourceId++}`;
+      const info = { id, name, origin: "bounce", seconds: 2, channels: 2, bars, bpm };
+      this.sources.set(id, info);
+      this.sourceOrder.push(id);
+      return JSON.stringify(info);
+    }
+
+    bounce_prepare_upload(id: string) {
+      const orig = this.sources.get(id);
+      if (!orig) throw new Error(`no audio source '${id}'`);
+      return JSON.stringify({
+        wav: "UklGRg==",
+        name: orig.name,
+        settings: { "time.mode": "bpm" },
+        notes: ["tempo sync on"],
+      });
+    }
+
+    preview_design(designJson: string) {
+      return JSON.stringify({
+        design: JSON.parse(designJson),
+        wav: "UklGRg==",
+        analysis: {},
+        device: { settings: {}, notes: [], seconds: 0.4, bytes: 100, upload_seconds: 0.1 },
+        similar: [],
+        fingerprints: {},
+      });
     }
   }
 
@@ -375,5 +520,111 @@ describe("BrowserStudioTransport", () => {
     });
     expect(hw.protectSavedBackup).toHaveBeenCalledWith("tok-1", expect.any(Function));
     vi.unstubAllGlobals();
+  });
+
+  it("supports browser sampler edits, chop, bounce, slices upload, and design_library sources", async () => {
+    let connected = false;
+    const hw: HardwareDeviceTransport = {
+      connect: vi.fn(async () => {
+        connected = true;
+      }),
+      disconnect: vi.fn(() => {
+        connected = false;
+      }),
+      isConnected: () => connected,
+      portName: () => (connected ? "EP-133" : null),
+      sendMidi: vi.fn(),
+      clearMidi: vi.fn(),
+      readSamples: vi.fn(async () => ({ kind: "directory" as const, chunkBytes: 433, sounds: [] })),
+      readSampleDirectory: vi.fn(async () => ({ kind: "directory" as const, chunkBytes: 433, sounds: [] })),
+      readPadGroup: vi.fn(async (group) => ({ kind: "pad-group" as const, project: 1, group, pads: [] })),
+      assignPad: vi.fn(async (_p, before, slot) => ({
+        kind: "assign-pad" as const,
+        pad: { ...before, slot },
+      })),
+      captureBackup: vi.fn(async () => ({
+        kind: "capture-backup" as const,
+        token: "tok-2",
+        filename: "b.zip",
+        archive: new Uint8Array([1]),
+        sounds: 0,
+        projects: 0,
+        reused: 0,
+      })),
+      protectSavedBackup: vi.fn(async () => ({ kind: "protect-backup" as const, sounds: 0, projects: 0 })),
+      uploadSample: vi.fn(async (slot, name) => ({
+        kind: "upload" as const,
+        occupied: 1,
+        sound: { slot, name, bytes: 100, crc: 1, metadata: {} },
+      })),
+    };
+
+    const transport = createBrowserStudioTransport({
+      loadWasm: async () => fakeWasmModule(),
+      storage: memoryStorage(),
+      createHardwareTransport: () => hw,
+    });
+    const events: StudioEvent[] = [];
+    cleanups.push(
+      transport.listenEvents(
+        (event) => events.push(event),
+        () => {},
+      ),
+    );
+
+    const added = await transport.command("source_add", { wav: "UklGRg==", name: "snare", origin: "file" });
+    expect(added.id).toBe("src-1");
+
+    const fetched = await transport.command("source_get", { id: added.id, edits: [{ op: "reverse" }] });
+    expect(fetched.wav).toBe("UklGRg==");
+    expect(fetched.fits_device).toBe(true);
+
+    const edited = await transport.command("source_save_edit", {
+      id: added.id,
+      edits: [{ op: "reverse" }],
+      name: "snare rev",
+    });
+    expect(edited.origin).toBe("edit");
+
+    const slices = await transport.command("source_chop", { id: added.id, slices: 2 });
+    expect(slices).toHaveLength(2);
+
+    const renamed = await transport.command("source_rename", { id: added.id, name: "crisp snare" });
+    expect(renamed.name).toBe("crisp snare");
+
+    const lib = await transport.command("design_library", {});
+    expect(lib.sources.length).toBeGreaterThanOrEqual(4);
+
+    const sampleDesign = await transport.command("source_design", { id: added.id });
+    expect(sampleDesign.layers[0]?.engine).toBe("sample");
+
+    const plan = await transport.command("bounce_plan", { what: "verse" });
+    expect(plan.bpm).toBe(120);
+
+    const bounced = await transport.command("bounce_save", {
+      wav: "UklGRg==",
+      name: "verse bounce",
+      bars: 1,
+      bpm: 120,
+      latency: 0.05,
+    });
+    expect(bounced.origin).toBe("bounce");
+
+    await transport.command("connect", { port: "EP-133", channel: 1 });
+    const singleUpload = await transport.command("source_upload", { id: added.id });
+    expect(singleUpload.slot).toBe(600);
+
+    const bounceUpload = await transport.command("bounce_upload", { id: bounced.id });
+    expect(bounceUpload.slot).toBe(600);
+
+    const batchStatus = await transport.command("slices_upload", { ids: slices.map((s) => s.id) });
+    expect(batchStatus.total).toBe(2);
+    await vi.waitFor(() => {
+      expect(events.some((e) => e.type === "kit" && e.stage === "done")).toBe(true);
+    });
+
+    await transport.command("source_delete", { id: added.id });
+    const afterDelete = await transport.command("design_library", {});
+    expect(afterDelete.sources.some((s) => s.id === added.id)).toBe(false);
   });
 });

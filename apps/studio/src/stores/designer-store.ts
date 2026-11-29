@@ -13,6 +13,7 @@ import type {
   SourceInfo,
 } from "@/api/types";
 import { Ep133Recorder } from "@/audio/ep133-recorder";
+import { openDeviceInput, openMicrophoneInput, openTabAudioInput } from "@/audio/live-strip";
 import { type AudioOutputDevice, bufferToWav, bytesToBase64, getPreviewOutput } from "@/audio/preview-output";
 import { studioToaster } from "@/components/ui/toast";
 import { realtimeBus } from "@/stores/realtime-bus";
@@ -203,7 +204,7 @@ interface DesignerStore {
   chopCurrentSource: () => Promise<void>;
   uploadSlices: () => Promise<void>;
   loadAudioFile: (file: File) => Promise<void>;
-  startRecording: (maxSeconds?: number) => Promise<void>;
+  startRecording: (maxSeconds?: number, input?: "device" | "mic" | "tab") => Promise<void>;
   stopRecording: (options?: { save?: boolean }) => Promise<AudioBuffer | null>;
   bouncePlayable: (choice: string) => Promise<void>;
   setSamplerStatus: (text: string) => void;
@@ -913,9 +914,11 @@ export const useDesignerStore = create<DesignerStore>((set, get) => ({
     }
   },
 
-  startRecording: async (maxSeconds = MAX_RECORD_SECONDS) => {
+  startRecording: async (maxSeconds = MAX_RECORD_SECONDS, input = "device") => {
     if (activeRecorder) return;
-    const recorder = new Ep133Recorder();
+    const opener =
+      input === "mic" ? openMicrophoneInput : input === "tab" ? openTabAudioInput : openDeviceInput;
+    const recorder = new Ep133Recorder(opener);
     activeRecorder = recorder;
     try {
       await recorder.start();

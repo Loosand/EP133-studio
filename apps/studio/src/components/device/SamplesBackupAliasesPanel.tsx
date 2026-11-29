@@ -3,7 +3,7 @@ import { Button, PlainButton } from "@ep133/ui/button";
 import { Checkbox } from "@ep133/ui/checkbox";
 import { Input } from "@ep133/ui/input";
 import { SelectField } from "@ep133/ui/select";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchSampleWav } from "@/api/client";
 import type { DeviceSound } from "@/api/types";
 import { drawWave } from "@/components/sounds/design-draw";
@@ -17,6 +17,8 @@ import { useStudioStore } from "@/stores/studio-store";
 
 const EMPTY_CUSTOM: Record<string, string> = {};
 const EMPTY_ALIASES: Record<string, string> = {};
+const OfficialArchiveReviewCard =
+  import.meta.env.MODE === "browser" ? lazy(() => import("./OfficialArchiveReviewCard")) : null;
 
 function formatMegabytes(bytes: number): string {
   return `${(bytes / 1e6).toFixed(1)} MB`;
@@ -372,6 +374,12 @@ export function SamplesBackupAliasesPanel() {
             )}
           </div>
         </div>
+
+        {OfficialArchiveReviewCard && (
+          <Suspense fallback={null}>
+            <OfficialArchiveReviewCard deviceSounds={listing?.sounds ?? []} />
+          </Suspense>
+        )}
       </div>
 
       {/* Right: Sound aliases */}
