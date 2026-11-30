@@ -10,6 +10,7 @@ export interface InstrumentSectionProps {
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   actions?: React.ReactNode;
+  variant?: "plate" | "flush";
   collapsible?: boolean;
   defaultOpen?: boolean;
   open?: boolean;
@@ -24,6 +25,7 @@ export function InstrumentSection({
   title,
   subtitle,
   actions,
+  variant = "plate",
   collapsible = false,
   defaultOpen = true,
   open,
@@ -32,6 +34,18 @@ export function InstrumentSection({
   bodyClassName,
   children,
 }: InstrumentSectionProps) {
+  const isFlush = variant === "flush";
+
+  const containerCls = isFlush
+    ? "border-t border-te-line-soft bg-transparent"
+    : "overflow-hidden rounded-sm border border-line bg-paper";
+
+  const headerCls = isFlush
+    ? "flex items-center justify-between gap-2 py-2"
+    : "flex items-center justify-between gap-2 border-b border-te-line-soft bg-te-plate px-3 py-1.5";
+
+  const bodyCls = isFlush ? "pt-1 pb-2" : "p-3";
+
   const headerContent = (
     <>
       <div className="flex min-w-0 items-center gap-2">
@@ -55,24 +69,22 @@ export function InstrumentSection({
     return (
       <Collapsible
         data-slot="instrument-section"
+        data-variant={variant}
         defaultOpen={defaultOpen}
         open={open}
         onOpenChange={onOpenChange}
-        className={cn(
-          "overflow-hidden rounded-md border border-line bg-paper shadow-[inset_0_1px_0_rgba(255,255,255,0.8),var(--shadow-te-sm)]",
-          className,
-        )}
+        className={cn(containerCls, className)}
       >
-        <div className="flex items-center justify-between gap-2 border-b border-line-subtle bg-paper-2/60 px-3 py-2">
+        <div className={headerCls}>
           <CollapsibleTrigger className="group min-w-0 flex-1 justify-start">
             <ChevronDownIcon
-              className="size-3.5 shrink-0 text-te-muted transition-transform duration-150 group-data-[open]:rotate-0 -rotate-90"
+              className="size-3.5 shrink-0 -rotate-90 text-te-muted transition-transform duration-150 group-data-[open]:rotate-0"
               aria-hidden="true"
             />
             <div className="flex min-w-0 flex-1 items-center gap-2">{headerContent}</div>
           </CollapsibleTrigger>
         </div>
-        <CollapsiblePanel className={cn("p-3", bodyClassName)}>{children}</CollapsiblePanel>
+        <CollapsiblePanel className={cn(bodyCls, bodyClassName)}>{children}</CollapsiblePanel>
       </Collapsible>
     );
   }
@@ -80,15 +92,11 @@ export function InstrumentSection({
   return (
     <section
       data-slot="instrument-section"
-      className={cn(
-        "overflow-hidden rounded-md border border-line bg-paper shadow-[inset_0_1px_0_rgba(255,255,255,0.8),var(--shadow-te-sm)]",
-        className,
-      )}
+      data-variant={variant}
+      className={cn(containerCls, className)}
     >
-      <header className="flex items-center justify-between gap-2 border-b border-line-subtle bg-paper-2/60 px-3 py-2">
-        {headerContent}
-      </header>
-      <div className={cn("p-3", bodyClassName)}>{children}</div>
+      <header className={headerCls}>{headerContent}</header>
+      <div className={cn(bodyCls, bodyClassName)}>{children}</div>
     </section>
   );
 }

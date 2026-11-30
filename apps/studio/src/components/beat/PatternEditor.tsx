@@ -1,6 +1,7 @@
 import { DEFAULT_GRID, GRID_STEPS_PER_BEAT, patternLength, setBars, stepsPerBar } from "@ep133/core/model";
 import { Button, PlainButton } from "@ep133/ui/button";
 import { Input } from "@ep133/ui/input";
+import { LcdReadout } from "@ep133/ui/lcd-readout";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ep133/ui/menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ep133/ui/select";
 import { Slider } from "@ep133/ui/slider";
@@ -22,7 +23,6 @@ import { PatternText } from "@/components/beat/PatternText";
 import { ScoreView } from "@/components/beat/ScoreView";
 import { StepGrid } from "@/components/beat/StepGrid";
 import { downloadAsset } from "@/components/ui/download";
-import { TermTip } from "@/components/ui/term-tip";
 import { type EditorTab, useEditorStore } from "@/stores/editor-store";
 import { useI18n } from "@/stores/i18n-store";
 import { useStudioStore } from "@/stores/studio-store";
@@ -90,7 +90,7 @@ export function PatternEditor() {
           onChange={(ev) => setName(ev.currentTarget.value)}
           placeholder={messages.beat.patternNamePlaceholder}
           aria-label={messages.beat.patternNameAria}
-          className="min-w-[140px] flex-1 max-w-[210px] rounded-[4px] border border-te-ink/20 bg-white px-2.5 py-1 font-mono text-xs text-te-ink focus:outline-2 focus:outline-te-orange"
+          className="min-w-[132px] max-w-[200px] flex-1 rounded-sm border border-line bg-te-white px-2.5 py-1 font-mono text-xs text-te-ink focus:outline-2 focus:outline-te-orange"
         />
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -141,7 +141,7 @@ export function PatternEditor() {
               <span>{messages.beat.exportMenuLabel}</span>
               <ChevronDownIcon className="size-3 text-te-muted" aria-hidden="true" />
             </MenuTrigger>
-            <MenuContent align="end" className="min-w-[160px]">
+            <MenuContent align="end" className="min-w-40">
               <MenuItem onSelect={() => void downloadAsset(exportScore("midi", text))}>
                 <span>{messages.beat.midi} (.mid)</span>
               </MenuItem>
@@ -160,58 +160,51 @@ export function PatternEditor() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 rounded-[5px] border border-te-ink/12 bg-paper-2/75 px-2.5 py-1.5 text-xs">
+      <div className="flex flex-wrap items-center gap-3 rounded-sm border border-line bg-te-plate px-2.5 py-1.5 text-xs">
         <div className="inline-flex items-center gap-1.5">
-          <div className="inline-flex items-center gap-1.5">
-            <span className="font-num text-[10px] uppercase tracking-[0.08em] text-te-muted">
-              {messages.beat.bpm}
-            </span>
-            <Input
-              variant="compact"
-              type="number"
-              min={40}
-              max={240}
-              aria-label={messages.beat.bpm}
-              value={String(model?.bpm ?? 120)}
-              onChange={(ev) => {
-                const val = Number(ev.currentTarget.value);
-                if (!Number.isFinite(val)) return;
-                editModel((draft) => {
-                  draft.bpm = Math.max(40, Math.min(240, Math.round(val)));
-                });
-              }}
-              className="w-[62px] h-auto rounded-[4px] border-te-ink/20 bg-white px-1.5 py-0.5"
-            />
-          </div>
-          <TermTip id="bpm" />
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-te-ink-2">
+            {messages.beat.bpm}
+          </span>
+          <LcdReadout
+            value={Math.round(model?.bpm ?? 120)}
+            min={40}
+            max={240}
+            step={1}
+            defaultValue={96}
+            tone="orange"
+            size="sm"
+            aria-label={messages.beat.bpm}
+            onValueChange={(next) => {
+              editModel((draft) => {
+                draft.bpm = Math.max(40, Math.min(240, Math.round(next)));
+              });
+            }}
+          />
+        </div>
+
+        <div className="inline-flex items-center gap-2">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-te-ink-2">
+            {messages.beat.swing}
+          </span>
+          <Slider
+            min={50}
+            max={75}
+            value={swing}
+            aria-label={messages.beat.swing}
+            onValueChange={(val) => {
+              editModel((draft) => {
+                draft.swing = val;
+              });
+            }}
+            className="w-24"
+          />
+          <span className="w-8 font-num text-xs tabular-nums text-te-ink">
+            {swing === 50 ? messages.beat.swingOff : `${swing}%`}
+          </span>
         </div>
 
         <div className="inline-flex items-center gap-1.5">
-          <div className="inline-flex items-center gap-2">
-            <span className="font-num text-[10px] uppercase tracking-[0.08em] text-te-muted">
-              {messages.beat.swing}
-            </span>
-            <Slider
-              min={50}
-              max={75}
-              value={swing}
-              aria-label={messages.beat.swing}
-              onValueChange={(val) => {
-                editModel((draft) => {
-                  draft.swing = val;
-                });
-              }}
-              className="w-[96px]"
-            />
-            <span className="w-8 font-num text-xs text-te-ink">
-              {swing === 50 ? messages.beat.swingOff : `${swing}%`}
-            </span>
-          </div>
-          <TermTip id="swing" />
-        </div>
-
-        <div className="inline-flex items-center gap-1.5">
-          <span className="font-num text-[10px] uppercase tracking-[0.08em] text-te-muted">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-te-ink-2">
             {messages.beat.grid}
           </span>
           <Select
@@ -234,11 +227,10 @@ export function PatternEditor() {
               ))}
             </SelectContent>
           </Select>
-          <TermTip id="grid" />
         </div>
 
         <div className="inline-flex items-center gap-1.5">
-          <span className="font-num text-[10px] uppercase tracking-[0.08em] text-te-muted">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-te-ink-2">
             {messages.beat.bars}
           </span>
           <Button
@@ -253,7 +245,9 @@ export function PatternEditor() {
           >
             −
           </Button>
-          <span className="min-w-6 text-center font-num text-xs font-semibold text-te-ink">{barLabel}</span>
+          <span className="min-w-6 text-center font-num text-xs font-semibold tabular-nums text-te-ink">
+            {barLabel}
+          </span>
           <Button
             size="sm"
             variant="default"
@@ -266,7 +260,6 @@ export function PatternEditor() {
           >
             +
           </Button>
-          <TermTip id="bars" />
         </div>
       </div>
 
@@ -294,7 +287,7 @@ export function PatternEditor() {
                 onClick={() => {
                   if (issue.line) focusIssueLine(issue.line, issue.column);
                 }}
-                className="block w-full rounded-[4px] border border-te-red/25 border-l-4 border-l-te-red bg-paper-2 px-2.5 py-1.5 text-left font-mono text-xs text-te-ink hover:bg-white"
+                className="block w-full rounded-sm border border-te-red/25 border-l-4 border-l-te-red bg-paper-2 px-2.5 py-1.5 text-left font-mono text-xs text-te-ink hover:bg-te-white"
               >
                 {prefix}
                 {issue.message}
@@ -306,13 +299,14 @@ export function PatternEditor() {
               <StatusPill
                 tone="warn"
                 count={warnings.length}
-                label={locale === "zh-CN" ? "音轨通道提示 · 点击查看详情" : "Track MIDI notes · inspect"}
-                title={locale === "zh-CN" ? "MIDI 通道与打击垫重叠提示" : "Track MIDI note details"}
+                label={locale === "zh-CN" ? "MIDI 键位冲突 · 点击核验" : "MIDI mapping notes · inspect"}
+                title={locale === "zh-CN" ? "音轨 MIDI 通道与打击垫重叠" : "Track MIDI note details"}
                 details={
                   <ul className="m-0 list-disc space-y-1.5 pl-4 font-mono text-[11px] leading-snug text-te-ink-2">
-                    {warnings.map((w) => (
-                      <li key={w}>{w}</li>
-                    ))}
+                    {warnings.map((w) => {
+                      const clean = w.replace(/\s*\(see DEVICE\.md\)\s*/gi, "").replace(/\s*see DEVICE\.md\s*/gi, "");
+                      return <li key={w}>{clean}</li>;
+                    })}
                   </ul>
                 }
               />

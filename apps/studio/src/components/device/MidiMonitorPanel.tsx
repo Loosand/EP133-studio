@@ -1,7 +1,6 @@
 import { Button } from "@ep133/ui/button";
 import { Checkbox } from "@ep133/ui/checkbox";
-import { useEffect } from "react";
-import { TermTip } from "@/components/ui/term-tip";
+import { useEffect, useState } from "react";
 import { useDeviceStore } from "@/stores/device-store";
 import { useI18n } from "@/stores/i18n-store";
 
@@ -25,10 +24,13 @@ export function MidiMonitorPanel() {
   const setMidiPaused = useDeviceStore((s) => s.setMidiPaused);
   const setMidiShowNoteOff = useDeviceStore((s) => s.setMidiShowNoteOff);
   const clearMidiLog = useDeviceStore((s) => s.clearMidiLog);
+  const [dirFilter, setDirFilter] = useState<"all" | "in" | "out">("all");
 
   useEffect(() => {
     return subscribeMidi();
   }, [subscribeMidi]);
+
+  const filteredLog = dirFilter === "all" ? midiLog : midiLog.filter((e) => e.direction === dirFilter);
 
   return (
     <div className="space-y-2.5 text-xs">
@@ -45,7 +47,19 @@ export function MidiMonitorPanel() {
           <Button type="button" size="sm" variant="ghost" onClick={clearMidiLog}>
             {messages.device.clear}
           </Button>
-          <TermTip id="midiMonitor" />
+          <div className="ml-1 inline-flex items-center gap-0.5">
+            {(["all", "in", "out"] as const).map((dir) => (
+              <Button
+                key={dir}
+                type="button"
+                size="xs"
+                variant={dirFilter === dir ? "dark" : "subtle"}
+                onClick={() => setDirFilter(dir)}
+              >
+                {dir.toUpperCase()}
+              </Button>
+            ))}
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
@@ -60,43 +74,45 @@ export function MidiMonitorPanel() {
             />
             {messages.device.noteOff}
           </label>
-          <span className="font-num rounded-[2px] bg-paper-2 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-te-ink">
+          <span className="font-num rounded-xs border border-line bg-te-plate px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-te-ink">
             {midiTotalHits} {messages.device.hits}
           </span>
         </div>
       </div>
 
-      <div className="max-h-[248px] overflow-y-auto thin-scroll rounded-[6px] border border-te-ink/30 bg-[#070708] p-2.5 font-mono text-[11px] text-[#ebe8de] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
-        {midiLog.length === 0 ? (
-          <p className="py-8 text-center text-[11px] text-[#ebe8de]/50">{messages.device.midiWaiting}</p>
+      <div className="max-h-62 overflow-y-auto thin-scroll rounded-sm border border-te-ink bg-te-screen p-2.5 font-mono text-[11px] text-te-screen-text">
+        {filteredLog.length === 0 ? (
+          <p className="py-8 text-center text-[11px] text-te-screen-text/50">{messages.device.midiWaiting}</p>
         ) : (
           <ul className="space-y-1">
-            {midiLog.map((entry) => (
+            {filteredLog.map((entry) => (
               <li
                 key={entry.id}
-                className="flex items-center justify-between gap-2 border-b border-white/10 pb-0.5 last:border-b-0"
+                className="flex items-center justify-between gap-2 border-b border-te-white/10 pb-0.5 last:border-b-0"
               >
                 <div className="flex min-w-0 items-center gap-1.5">
-                  <span className="font-num shrink-0 text-[10px] text-[#ebe8de]/50">
+                  <span className="font-num shrink-0 text-[10px] tabular-nums text-te-screen-text/50">
                     {formatClockTime(entry.time)}
                   </span>
                   <span
-                    className={`shrink-0 rounded-[2px] px-1 text-[9px] font-bold uppercase ${
+                    className={`shrink-0 rounded-xs px-1 text-[9px] font-bold uppercase ${
                       entry.direction === "out"
-                        ? "bg-[#f15a22]/25 text-[#f15a22]"
-                        : "bg-[#5394b5]/25 text-[#5394b5]"
+                        ? "bg-te-orange/25 text-te-screen-orange"
+                        : "bg-te-blue/25 text-te-screen-blue"
                     }`}
                   >
                     {entry.direction}
                   </span>
-                  <span className="font-num shrink-0 font-bold text-[#ebe8de]">{entry.pad ?? "—"}</span>
-                  <span className="truncate text-[10px] text-[#ebe8de]/75">
+                  <span className="font-num shrink-0 font-bold text-te-screen-text">
+                    {entry.pad ?? "—"}
+                  </span>
+                  <span className="truncate text-[10px] text-te-screen-text/75">
                     {entry.noteLabel} ({entry.note})
                   </span>
                 </div>
-                <div className="flex shrink-0 items-center gap-2 font-num text-[10px]">
-                  <span className="text-[#ebe8de]/55">ch{entry.channel}</span>
-                  <span className={entry.on ? "text-[#f15a22]" : "text-[#ebe8de]/40"}>
+                <div className="flex shrink-0 items-center gap-2 font-num text-[10px] tabular-nums">
+                  <span className="text-te-screen-text/55">ch{entry.channel}</span>
+                  <span className={entry.on ? "text-te-screen-orange" : "text-te-screen-text/40"}>
                     {entry.on ? `v${entry.velocity}` : "off"}
                   </span>
                 </div>

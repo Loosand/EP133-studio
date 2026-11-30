@@ -16,8 +16,10 @@
 
   body {
     background-color: var(--color-ground);
-    background-image: radial-gradient(var(--color-ground-dot) 1px, transparent 1.4px);
-    background-size: 16px 16px;
+    background-image:
+      linear-gradient(to right, var(--color-ground-grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--color-ground-grid) 1px, transparent 1px);
+    background-size: 24px 24px;
     color: var(--color-te-ink);
     font-family: var(--font-sans);
     font-size: 14px;

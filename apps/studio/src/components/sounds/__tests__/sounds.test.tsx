@@ -402,7 +402,7 @@ describe("M4 sounds view components", () => {
     }));
     vi.stubGlobal("fetch", fetchMock);
     render(<SampleLibrary />);
-    fireEvent.click(await screen.findByRole("button", { name: "Snare" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /Snare/i }));
     const first = await screen.findByRole("button", { name: /100 First snare/ });
     const second = screen.getByRole("button", { name: /101 Second snare/ });
     fireEvent.keyDown(first, { key: "ArrowDown", shiftKey: true });

@@ -1,4 +1,9 @@
 export {
+  BinderTabs,
+  type BinderTabItem,
+  type BinderTabsProps,
+} from "./binder-tabs";
+export {
   BrandLockup,
   type BrandLockupProps,
   BrandMark,
@@ -8,8 +13,20 @@ export {
 } from "./brand-logo";
 export { Button, type ButtonProps, buttonVariants, PlainButton } from "./button";
 export { Checkbox, type CheckboxProps } from "./checkbox";
+export {
+  ClipCapsule,
+  type ClipCapsuleProps,
+  type ClipCurvePoint,
+  type ClipMiniStep,
+} from "./clip-capsule";
 export { cn } from "./cn";
+export { CoachRing, type CoachRingProps } from "./coach-ring";
 export { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "./collapsible";
+export {
+  CommandTape,
+  type CommandTapeEntry,
+  type CommandTapeProps,
+} from "./command-tape";
 export {
   AlertDialog,
   AlertDialogBackdrop,
@@ -68,8 +85,23 @@ export {
   type TextareaProps,
   textareaVariants,
 } from "./input";
+export {
+  extractWaveEnvelope,
+  InkWave,
+  type InkWaveProps,
+} from "./ink-wave";
 export { InstrumentSection, type InstrumentSectionProps } from "./instrument-section";
+export {
+  ComboDiagram,
+  type ComboDiagramProps,
+  type ComboStep,
+  KeycapBadge,
+  type KeycapBadgeProps,
+  keycapVariants,
+} from "./keycap-badge";
 export { Knob, type KnobProps } from "./knob";
+export { LcdReadout, type LcdReadoutProps, type LcdReadoutTone } from "./lcd-readout";
+export { MemoryDial, type MemoryDialProps } from "./memory-dial";
 export { Menu, MenuContent, MenuGroup, MenuGroupLabel, MenuItem, MenuSeparator, MenuTrigger } from "./menu";
 export { Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue } from "./meter";
 export {
@@ -98,6 +130,7 @@ export {
   PopoverTrigger,
 } from "./popover";
 export { createResizableController, Resizable, ResizableHandle, ResizablePanel } from "./resizable";
+export { RulerBar, type RulerBarProps, type RulerScene } from "./ruler-bar";
 export {
   ScrollArea,
   ScrollAreaContent,
@@ -139,7 +172,7 @@ export {
 } from "./shortcuts";
 export { Slider, type SliderProps } from "./slider";
 export { StatusPill, type StatusPillProps, type StatusPillTone } from "./status-pill";
-export { Card, Panel } from "./surface";
+export { Card, Panel, type SurfaceProps, surfaceVariants } from "./surface";
 export { Switch, type SwitchProps, SwitchThumb } from "./switch";
 export {
   Tabs,

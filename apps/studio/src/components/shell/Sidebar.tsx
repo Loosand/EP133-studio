@@ -114,7 +114,7 @@ function SidebarContent({
             onClick={onToggleCollapse}
             aria-label={collapsed ? messages.sidebar.expand : messages.sidebar.collapse}
             title={collapsed ? messages.sidebar.expand : messages.sidebar.collapse}
-            className="rounded-[4px] border border-transparent p-1 text-te-muted hover:bg-paper/80 hover:text-te-ink cursor-pointer"
+            className="rounded-sm border border-transparent p-1 text-te-muted hover:bg-paper/80 hover:text-te-ink cursor-pointer"
           >
             {collapsed ? (
               <PanelLeftOpenIcon className="size-3.5" aria-hidden="true" />
@@ -330,8 +330,8 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
     <>
       <aside
         data-slot="studio-sidebar"
-        className={`hidden md:flex shrink-0 flex-col border-r border-te-ink/20 bg-te-chassis/95 transition-[width] duration-150 ${
-          collapsed ? "w-[56px]" : "w-[196px]"
+        className={`hidden md:flex shrink-0 flex-col border-r border-line bg-te-plate transition-[width] duration-150 ${
+          collapsed ? "w-14" : "w-48"
         }`}
       >
         <SidebarContent collapsed={collapsed} onToggleCollapse={toggleCollapsed} />

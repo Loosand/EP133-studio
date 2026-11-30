@@ -13,6 +13,8 @@ export interface KnobProps {
   label?: React.ReactNode;
   displayValue?: React.ReactNode;
   accent?: "orange" | "ink";
+  cap?: "white" | "orange" | "ink";
+  labelPlacement?: "top" | "bottom";
   size?: "sm" | "md";
   disabled?: boolean;
   "aria-label"?: string;
@@ -52,6 +54,8 @@ export function Knob({
   label,
   displayValue,
   accent = "orange",
+  cap = "white",
+  labelPlacement = "top",
   size = "md",
   disabled = false,
   "aria-label": ariaLabel,
@@ -133,11 +137,26 @@ export function Knob({
   };
 
   const strokeColor = accent === "ink" ? "var(--color-te-ink)" : "var(--color-te-orange)";
+  const capFill =
+    cap === "orange"
+      ? "var(--color-te-orange)"
+      : cap === "ink"
+        ? "var(--color-te-ink)"
+        : "var(--color-te-white)";
+  const capStroke = "var(--color-te-ink)";
+  const pointerStroke = cap === "white" ? strokeColor : "var(--color-te-white)";
   const trackPath = describeArc(cx, cy, arcR, -135, 135);
   const activePath = ratio > 0.005 ? describeArc(cx, cy, arcR, -135, angle) : null;
 
+  const labelEl = label ? (
+    <span className="whitespace-nowrap text-center font-mono text-[10px] leading-tight font-semibold uppercase tracking-[0.04em] text-te-ink-2">
+      {label}
+    </span>
+  ) : null;
+
   return (
     <div data-slot="knob" className={cn("inline-flex flex-col items-center gap-1 select-none", className)}>
+      {labelPlacement === "top" ? labelEl : null}
       <div
         role="slider"
         tabIndex={disabled ? -1 : 0}
@@ -163,39 +182,28 @@ export function Knob({
           <path
             d={trackPath}
             fill="none"
-            stroke="rgba(35,31,32,0.16)"
+            stroke="var(--color-line)"
             strokeWidth={2.5}
             strokeLinecap="round"
           />
           {activePath ? (
             <path d={activePath} fill="none" stroke={strokeColor} strokeWidth={2.5} strokeLinecap="round" />
           ) : null}
-          <circle
-            cx={cx}
-            cy={cy}
-            r={capR}
-            fill="var(--color-paper)"
-            stroke="rgba(35,31,32,0.28)"
-            strokeWidth={1}
-          />
+          <circle cx={cx} cy={cy} r={capR} fill={capFill} stroke={capStroke} strokeWidth={1.25} />
           <g transform={`rotate(${angle} ${cx} ${cy})`}>
             <line
               x1={cx}
               y1={cy - 3}
               x2={cx}
-              y2={cy - capR + 2}
-              stroke={strokeColor}
+              y2={cy - capR + 2.5}
+              stroke={pointerStroke}
               strokeWidth={2}
               strokeLinecap="round"
             />
           </g>
         </svg>
       </div>
-      {label ? (
-        <span className="max-w-[76px] text-center font-mono text-[10px] leading-tight font-medium text-te-ink-2">
-          {label}
-        </span>
-      ) : null}
+      {labelPlacement === "bottom" ? labelEl : null}
       {displayValue !== undefined ? (
         <span className="font-num text-[10px] font-semibold tabular-nums text-te-ink">{displayValue}</span>
       ) : null}

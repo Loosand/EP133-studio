@@ -60,8 +60,8 @@ export function PackListPanel() {
       </div>
 
       {showProgress && status && (
-        <div className="space-y-1 rounded-[5px] border border-te-ink/18 bg-paper-2 p-2">
-          <div className="h-2 w-full overflow-hidden rounded-[2px] bg-paper-3">
+        <div className="space-y-1 rounded-sm border border-line bg-te-plate p-2">
+          <div className="h-2 w-full overflow-hidden rounded-xs bg-paper-3">
             <div
               className={`h-full transition-all duration-150 ${
                 status.stage === "failed" ? "bg-te-red" : "bg-te-orange"
@@ -81,7 +81,7 @@ export function PackListPanel() {
       {error ? (
         <p className="font-mono text-xs text-te-red">Couldn&apos;t list packs: {error}</p>
       ) : packs.length === 0 ? (
-        <p className="rounded-[3px] border border-dashed border-te-ink/30 bg-paper-2/60 p-4 text-center font-mono text-[11px] text-te-muted">
+        <p className="rounded-xs border border-dashed border-line-strong bg-te-plate p-4 text-center font-mono text-[11px] text-te-muted">
           {messages.sounds.noPacks}
         </p>
       ) : (
@@ -97,16 +97,16 @@ export function PackListPanel() {
             return (
               <article
                 key={pack.name}
-                className={`flex flex-col justify-between space-y-2.5 rounded-[6px] border p-3 ${
-                  pack.installed ? "border-te-orange bg-paper" : "border-te-ink/18 bg-paper"
+                className={`flex flex-col justify-between space-y-2.5 rounded-sm border p-3 ${
+                  pack.installed ? "border-te-orange bg-paper" : "border-line bg-paper"
                 }`}
               >
                 <div className="space-y-1.5">
                   <div className="flex items-start justify-between gap-2">
                     <h4 className="font-semibold text-sm text-te-ink">{pack.title}</h4>
                     <span
-                      className={`shrink-0 rounded-[2px] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
-                        pack.installed ? "bg-te-orange text-te-ink" : "bg-paper-2 text-te-muted"
+                      className={`shrink-0 rounded-xs px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                        pack.installed ? "bg-te-orange text-te-white" : "bg-paper-2 text-te-muted"
                       }`}
                     >
                       {pack.installed
@@ -156,7 +156,7 @@ export function PackListPanel() {
                     aria-label={`Project to install ${pack.title} into`}
                     value={String(targetProject)}
                     onValueChange={(value) => setPackProject(pack.name, Number(value))}
-                    className="h-7 min-w-0 flex-1 rounded-[4px] border border-te-ink/20 bg-paper px-1.5 text-[11px] text-te-ink"
+                    className="h-7 min-w-0 flex-1 rounded-sm border border-line bg-te-white px-1.5 text-[11px] text-te-ink"
                     items={Array.from({ length: PROJECT_COUNT }, (_, index) => {
                       const project = index + 1;
                       const suffix =

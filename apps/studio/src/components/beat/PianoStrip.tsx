@@ -66,7 +66,7 @@ export function PianoStrip() {
   return (
     <div className="mt-2">
       <div
-        className="relative mx-auto h-[42px] max-w-[440px] overflow-hidden rounded-[4px] border border-te-ink/25 bg-te-ink shadow-[inset_0_1px_2px_rgba(0,0,0,0.25)]"
+        className="relative mx-auto h-11 max-w-110 overflow-hidden rounded-sm border border-te-ink/25 bg-te-ink"
         role="img"
         aria-label="MIDI pitched note monitor keyboard"
       >
@@ -80,12 +80,12 @@ export function PianoStrip() {
             className={
               k.isWhite
                 ? "absolute top-0 h-full border-r border-paper-3 bg-paper transition-colors [&.on]:!bg-te-orange"
-                : "absolute top-0 z-[1] h-[58%] rounded-b-[2px] bg-te-ink transition-colors [&.on]:!bg-te-orange"
+                : "absolute top-0 z-[1] h-[58%] rounded-b-xs bg-te-ink transition-colors [&.on]:!bg-te-orange"
             }
             style={{ left: `${k.leftPct}%`, width: `${k.widthPct}%` }}
           >
             {k.isWhite && k.note % 12 === 0 ? (
-              <span className="absolute bottom-[2px] left-[2px] font-num text-[8px] text-te-muted">
+              <span className="absolute bottom-1 left-0.5 font-num text-[8px] leading-none text-te-muted">
                 {k.label}
               </span>
             ) : null}

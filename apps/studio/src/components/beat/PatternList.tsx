@@ -58,7 +58,7 @@ export function PatternList() {
           onChange={(ev) => setFilter(ev.currentTarget.value)}
           placeholder={messages.beat.filterPlaceholder}
           aria-label={messages.beat.filterAria}
-          className="min-w-0 flex-1 rounded-[4px] border border-te-ink/20 bg-white px-2.5 py-1 font-mono text-xs text-te-ink focus:outline-2 focus:outline-te-orange"
+          className="min-w-0 flex-1 rounded-sm border border-line bg-te-white px-2.5 py-1 font-mono text-xs text-te-ink focus:outline-2 focus:outline-te-orange"
         />
         <span className="shrink-0 font-mono text-[11px] text-te-muted">
           {visible.length}/{patterns.length} {messages.beat.patternsCount}
@@ -66,11 +66,11 @@ export function PatternList() {
       </div>
 
       {patterns.length === 0 ? (
-        <div className="flex min-h-0 flex-1 items-center justify-center rounded-[3px] border border-dashed border-paper-3 p-4 text-center font-mono text-xs text-te-muted">
+        <div className="flex min-h-0 flex-1 items-center justify-center rounded-xs border border-dashed border-paper-3 p-4 text-center font-mono text-xs text-te-muted">
           {messages.beat.emptyPatterns}
         </div>
       ) : visible.length === 0 ? (
-        <div className="flex min-h-0 flex-1 items-center justify-center rounded-[3px] border border-dashed border-paper-3 p-4 text-center font-mono text-xs text-te-muted">
+        <div className="flex min-h-0 flex-1 items-center justify-center rounded-xs border border-dashed border-paper-3 p-4 text-center font-mono text-xs text-te-muted">
           {messages.beat.noMatchPatterns} &lsquo;{filter}&rsquo;.
         </div>
       ) : (
@@ -90,27 +90,29 @@ export function PatternList() {
                   isCurrent ? "bg-te-orange-soft/55" : "hover:bg-paper-2"
                 }`}
               >
-                <PlainButton
-                  type="button"
-                  draggable
-                  onDragStart={(ev) => {
-                    ev.dataTransfer.setData(DRAG_PATTERN_TYPE, p.name);
-                    ev.dataTransfer.setData("text/plain", p.name);
-                    ev.dataTransfer.effectAllowed = "copy";
-                  }}
-                  title="Open in the pattern editor (or drag to Song timeline)"
-                  onClick={() => loadPattern(p.name, p.text)}
-                  className="min-w-0 flex-1 truncate text-left font-mono font-semibold text-te-ink hover:text-te-orange cursor-pointer"
-                >
-                  {p.name}
-                </PlainButton>
-                <span className="shrink-0 font-num text-[11px] text-te-muted">
-                  {p.error ? (
-                    <span className="text-te-red">{messages.beat.badParse}</span>
-                  ) : (
-                    `${barCount} · ${typeof p.bpm === "number" ? Math.round(p.bpm) : "—"} BPM`
-                  )}
-                </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
+                  <PlainButton
+                    type="button"
+                    draggable
+                    onDragStart={(ev) => {
+                      ev.dataTransfer.setData(DRAG_PATTERN_TYPE, p.name);
+                      ev.dataTransfer.setData("text/plain", p.name);
+                      ev.dataTransfer.effectAllowed = "copy";
+                    }}
+                    title="Open in the pattern editor (or drag to Song timeline)"
+                    onClick={() => loadPattern(p.name, p.text)}
+                    className="w-full truncate text-left font-mono font-semibold text-te-ink hover:text-te-orange cursor-pointer"
+                  >
+                    {p.name}
+                  </PlainButton>
+                  <span className="font-num text-[10px] text-te-muted">
+                    {p.error ? (
+                      <span className="text-te-red">{messages.beat.badParse}</span>
+                    ) : (
+                      `${barCount} · ${typeof p.bpm === "number" ? Math.round(p.bpm) : "—"} BPM`
+                    )}
+                  </span>
+                </div>
 
                 <Button
                   type="button"
@@ -148,10 +150,10 @@ export function PatternList() {
                   aria-label={confirming ? `Confirm delete ${p.name}` : `Delete ${p.name}`}
                   title={`Delete '${p.name}' from the library`}
                   onClick={() => void handleDelete(p.name)}
-                  className={`inline-flex h-6 items-center justify-center rounded-[2px] border px-1.5 font-mono text-[10px] cursor-pointer ${
+                  className={`inline-flex h-6 items-center justify-center rounded-xs border px-1.5 font-mono text-[10px] cursor-pointer ${
                     confirming
                       ? "border-te-ink bg-warn font-bold text-te-ink"
-                      : "border-transparent text-te-muted hover:border-te-ink hover:bg-white hover:text-te-red"
+                      : "border-transparent text-te-muted hover:border-te-ink hover:bg-te-white hover:text-te-red"
                   }`}
                 >
                   {confirming ? (

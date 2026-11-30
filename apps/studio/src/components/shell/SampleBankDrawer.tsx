@@ -157,7 +157,7 @@ export function SampleBankBody({
               type="button"
               onClick={() => setOpen(false)}
               aria-label={messages.sampleBank.closeAria}
-              className="rounded-[3px] border border-te-ink/20 bg-paper p-1 text-te-ink hover:border-te-ink cursor-pointer"
+              className="rounded-sm border border-te-ink/20 bg-paper p-1 text-te-ink hover:border-te-ink cursor-pointer"
             >
               <XIcon className="size-3.5" aria-hidden="true" />
             </PlainButton>
@@ -189,7 +189,7 @@ export function SampleBankBody({
                   </span>
                   <ChevronDownIcon className="size-3.5 shrink-0 text-te-muted" aria-hidden="true" />
                 </MenuTrigger>
-                <MenuContent align="start" className="w-[280px]">
+                <MenuContent align="start" className="w-70">
                   {catalog.kits.map((kit) => {
                     const active = kit.id === activeKit?.id;
                     return (
@@ -213,14 +213,14 @@ export function SampleBankBody({
             </div>
 
             {/* 2. Collapsible Target Pad Strip */}
-            <div className="rounded-[4px] border border-te-ink/20 bg-paper-2/70 px-2 py-1.5">
+            <div className="rounded-sm border border-te-ink/20 bg-paper-2/70 px-2 py-1.5">
               <div className="flex items-center justify-between gap-1.5">
                 <PlainButton
                   type="button"
                   onClick={() => setPadPickerOpen((v) => !v)}
                   className="flex min-w-0 flex-1 items-center gap-1.5 text-left cursor-pointer"
                 >
-                  <span className="rounded-[2px] bg-te-orange px-1.5 py-0.5 font-mono text-[10px] font-bold text-te-ink">
+                  <span className="rounded-xs bg-te-orange px-1.5 py-0.5 font-mono text-[10px] font-bold text-te-ink">
                     {selectedPad}
                   </span>
                   <span className="truncate font-mono text-[11px] font-semibold text-te-ink">
@@ -278,7 +278,7 @@ export function SampleBankBody({
                             setGroup(g);
                             setSelectedPad(`${g}.`);
                           }}
-                          className={`rounded-[2px] border px-1.5 py-0.5 font-mono text-[10px] font-bold cursor-pointer ${
+                          className={`rounded-xs border px-1.5 py-0.5 font-mono text-[10px] font-bold cursor-pointer ${
                             group === g
                               ? "border-te-ink bg-te-ink text-paper"
                               : "border-te-ink/25 bg-paper text-te-ink hover:border-te-ink"
@@ -299,7 +299,7 @@ export function SampleBankBody({
                           key={label}
                           type="button"
                           onClick={() => setSelectedPad(label)}
-                          className={`flex items-center justify-center gap-0.5 rounded-[2px] border px-1 py-1 font-mono text-[10px] font-semibold cursor-pointer ${
+                          className={`flex items-center justify-center gap-0.5 rounded-xs border px-1 py-1 font-mono text-[10px] font-semibold cursor-pointer ${
                             selected
                               ? "border-te-ink bg-te-orange text-te-ink"
                               : isOverridden
@@ -342,7 +342,7 @@ export function SampleBankBody({
                     key={cat}
                     type="button"
                     onClick={() => setCategory(cat)}
-                    className={`rounded-[2px] border px-1.5 py-0.5 font-mono text-[9.5px] font-semibold uppercase cursor-pointer ${
+                    className={`rounded-xs border px-1.5 py-0.5 font-mono text-[9.5px] font-semibold uppercase cursor-pointer ${
                       active
                         ? "border-te-ink bg-te-ink text-paper"
                         : "border-te-ink/20 bg-paper text-te-ink-2 hover:border-te-ink/50"
@@ -361,7 +361,7 @@ export function SampleBankBody({
               {filteredSamples.length} / {catalog.samples.length} {messages.sampleBank.samplesCount}
             </div>
             {filteredSamples.length === 0 ? (
-              <p className="rounded-[3px] border border-dashed border-paper-3 p-4 text-center font-mono text-xs text-te-muted">
+              <p className="rounded-sm border border-dashed border-paper-3 p-4 text-center font-mono text-xs text-te-muted">
                 {messages.sampleBank.noMatches}
               </p>
             ) : (
@@ -375,10 +375,10 @@ export function SampleBankBody({
                   return (
                     <li
                       key={sample.id}
-                      className={`flex items-center justify-between gap-1.5 rounded-[4px] border px-2 py-1.5 transition-colors ${
+                      className={`flex items-center justify-between gap-1.5 rounded-sm border px-2 py-1.5 transition-colors ${
                         assigned
                           ? "border-te-orange bg-te-orange-soft"
-                          : "border-te-ink/12 bg-white/90 hover:border-te-ink/35"
+                          : "border-te-ink/12 bg-te-white/90 hover:border-te-ink/35"
                       }`}
                     >
                       <div className="min-w-0 flex-1">
@@ -386,7 +386,7 @@ export function SampleBankBody({
                           <span className="truncate font-mono text-[11px] font-semibold text-te-ink">
                             {sample.name}
                           </span>
-                          <span className="shrink-0 rounded-[2px] border border-te-ink/20 bg-paper-2 px-1 font-mono text-[8.5px] font-bold uppercase text-te-ink-2">
+                          <span className="shrink-0 rounded-xs border border-te-ink/20 bg-paper-2 px-1 font-mono text-[8.5px] font-bold uppercase text-te-ink-2">
                             {sample.license}
                           </span>
                         </div>
@@ -446,7 +446,7 @@ export function SampleBankDrawer() {
       <aside
         data-slot="sample-bank-rail"
         aria-label={messages.sampleBank.title}
-        className="flex w-[304px] shrink-0 flex-col border-l border-te-ink/20 bg-paper min-h-0"
+        className="flex w-76 shrink-0 flex-col border-l border-te-ink/20 bg-paper min-h-0"
       >
         <SampleBankBody docked />
       </aside>
@@ -456,7 +456,7 @@ export function SampleBankDrawer() {
   return (
     <Drawer open={open} onOpenChange={setOpen} side="right">
       <DrawerBackdrop />
-      <DrawerContent aria-label={messages.sampleBank.title} className="sm:max-w-[420px]">
+      <DrawerContent aria-label={messages.sampleBank.title} className="sm:max-w-md">
         <SampleBankBody docked={false} />
       </DrawerContent>
     </Drawer>

@@ -44,14 +44,14 @@ export function LiveStripBar() {
           width={240}
           height={24}
           aria-label="EP-133 stereo level and spectrum meter"
-          className="h-[24px] w-[240px] rounded-[2px] border border-te-ink bg-[#141313]"
+          className="h-6 w-60 rounded-xs border border-te-ink bg-te-screen"
         />
-        <span className="w-[54px] text-right font-num text-xs tabular-nums text-te-ink">
+        <span className="w-14 text-right font-num text-xs tabular-nums text-te-ink">
           {metrics.peakDb !== null ? `${metrics.peakDb.toFixed(1)} dB` : "-inf dB"}
         </span>
         <span
-          className={`inline-block rounded-[2px] border border-te-ink px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
-            metrics.clipping ? "bg-te-red text-paper" : "bg-paper-2 text-te-muted"
+          className={`inline-block rounded-xs border border-te-ink px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
+            metrics.clipping ? "bg-te-red text-te-white" : "bg-paper-2 text-te-muted"
           }`}
         >
           CLIP

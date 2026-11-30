@@ -153,7 +153,7 @@ describe("M6 i18n & beginner/pro mode", () => {
     render(<App />);
 
     expect(screen.getByRole("tab", { name: enMessages.nav.beat })).toBeInTheDocument();
-    expect(screen.getByText(enMessages.guides.views.beat.title)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: enMessages.topbar.playPattern })).toBeInTheDocument();
 
     fireEvent.click(screen.getByLabelText(enMessages.topbar.languageAria));
     const zhOption = await screen.findByText(zhCNMessages.meta.label);
@@ -164,11 +164,11 @@ describe("M6 i18n & beginner/pro mode", () => {
       expect(document.documentElement.lang).toBe("zh-CN");
       expect(window.localStorage.getItem(`${STORAGE_PREFIX}locale`)).toBe("zh-CN");
       expect(screen.getByRole("tab", { name: zhCNMessages.nav.beat })).toBeInTheDocument();
-      expect(screen.getByText(zhCNMessages.guides.views.beat.title)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: zhCNMessages.topbar.playPattern })).toBeInTheDocument();
     });
   });
 
-  it("shows guide banner, HoverTip card, and TermTip in Beginner mode and hides them in Pro mode", async () => {
+  it("shows HoverTip card and TermTip in Beginner mode and toggles cleanly to Pro mode", async () => {
     useI18nStore.getState().setLocale("zh-CN");
     window.location.hash = "#beat";
 
@@ -196,14 +196,14 @@ describe("M6 i18n & beginner/pro mode", () => {
 
     cleanup();
     render(<App />);
-    expect(screen.getByText(zhCNMessages.guides.views.beat.title)).toBeInTheDocument();
+    expect(screen.getByText(zhCNMessages.topbar.beginnerMode)).toBeInTheDocument();
 
     fireEvent.click(screen.getByLabelText(zhCNMessages.topbar.modeAria));
 
     await waitFor(() => {
       expect(useI18nStore.getState().mode).toBe("pro");
       expect(window.localStorage.getItem(`${STORAGE_PREFIX}mode`)).toBe("pro");
-      expect(screen.queryByText(zhCNMessages.guides.views.beat.title)).not.toBeInTheDocument();
+      expect(screen.getByText(zhCNMessages.topbar.proMode)).toBeInTheDocument();
     });
   });
 

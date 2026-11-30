@@ -1,4 +1,3 @@
-import { motion } from "@ep133/ui/motion";
 import { useEffect, useRef } from "react";
 import { useI18n } from "@/stores/i18n-store";
 import { computePlaybackPosition } from "@/stores/realtime-bus";
@@ -50,7 +49,7 @@ export function NowPlayingBar() {
   return (
     <div
       data-slot="now-playing"
-      className="flex min-w-[136px] max-w-[172px] flex-col gap-1 rounded-[3px] border-[1.5px] border-te-ink bg-te-screen px-2 py-1 text-te-screen-text"
+      className="flex min-w-34 max-w-44 flex-col gap-1 rounded-sm border border-te-ink bg-te-screen px-2 py-1 text-te-screen-text"
       aria-live="off"
     >
       <div className="flex items-center justify-between gap-2 font-mono text-[10px] leading-none">
@@ -61,23 +60,10 @@ export function NowPlayingBar() {
           <span ref={posRef}>—</span>
         </span>
       </div>
-      <div className="h-[5px] w-full overflow-hidden rounded-[1px] bg-[#1f1d1d]">
-        <motion.div
+      <div className="h-1 w-full overflow-hidden rounded-xs bg-te-white/15">
+        <div
           ref={fillRef}
           className={pass ? "h-full bg-te-orange" : "h-full w-0 bg-te-orange"}
-          style={
-            pass
-              ? {
-                  backgroundImage:
-                    "repeating-linear-gradient(-45deg, var(--color-te-orange) 0 4px, #ff7d4d 4px 8px)",
-                  backgroundSize: "16px 16px",
-                }
-              : undefined
-          }
-          animate={pass ? { backgroundPositionX: ["0px", "16px"] } : { backgroundPositionX: "0px" }}
-          transition={
-            pass ? { repeat: Number.POSITIVE_INFINITY, duration: 0.8, ease: "linear" } : { duration: 0 }
-          }
         />
       </div>
     </div>

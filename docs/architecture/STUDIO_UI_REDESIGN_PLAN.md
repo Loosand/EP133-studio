@@ -12,6 +12,7 @@
 | [DESIGN.md](../../DESIGN.md) | 终态设计规范（基调、色彩、深度、字体、图形语言、模块定调与红线） | 设计师、前端开发者与 AI 协作者 |
 | **本文（STUDIO_UI_REDESIGN_PLAN.md）** | 现状实测病灶诊断、M0–M7 代码映射与组件重构蓝图、Phase 0–4 实施计划 | 负责执行改造与回归验收的工程师 / Agent |
 | [DESIGN_POLISH_AND_UI_ARCHITECTURE.md](./DESIGN_POLISH_AND_UI_ARCHITECTURE.md) | `@ui-sdk/react`、Tailwind v4 与 `motion` 底层工程迁移清单 | 负责组件库地基整理的工程师 |
+| [OFFICIAL_TUTORIAL_MODULE_ARCHITECTURE.md](./OFFICIAL_TUTORIAL_MODULE_ARCHITECTURE.md) | 独立 `learn` 视图的 50/50 分屏架构、四阶段规则编译管线、5 类页面原型与真机校验边界 | 负责实现与维护联动官方教程的工程师 |
 
 ### 1.2 实测参考资产
 - **官网产品页高清资产**：`docs/.local/ep133-reference/assets/product-page/`（28 张高清 WebP + 工程矢量图）。
@@ -63,15 +64,17 @@ flowchart TD
   Shell --> M4["M4 · 音色合成与声学示波 (Sound Synth Lab)"]
   Shell --> M5["M5 · 音色与采样库管理 (EP Sample Tool 活页夹)"]
   Shell --> M6["M6 · 硬件连接、MIDI 监视与系统设置 (Device Telemetry)"]
-  Shell --> M7["M7 · AI Agent × 官方 2.5D 互动真机教学 (副驾驶协同)"]
+  Shell --> M7A["M7A · AI Agent 接线板 (MCP 独立演进)"]
+  Shell --> M7B["M7B · 联动式官方教程 (learn 50/50 分屏，零 AI 依赖)"]
 
   M1 <-->|"Group / Pad / X·Y / 播放头双向同步"| M2
   M1 <-->|"真机点按 ↔ 槽位试听"| M5
-  M1 <-->|"步骤点亮高亮环"| M7
+  M1 <-->|"正向步骤高亮 / 反向查章 / LCD PREVIEW"| M7B
   M4 -->|"合成渲染 46.875 kHz WAV 入库"| M5
   M2 -->|"Pattern 点阵嵌入 Scene"| M3
-  M7 -->|"MCP 工具流直接驱动"| M2
-  M7 -->|"MCP 音色/采样写入"| M4
+  M7A -->|"MCP 工具流直接驱动"| M2
+  M7A -->|"MCP 音色/采样写入"| M4
+  M7A -.->|"后续可按需桥接教学卡片"| M7B
 ```
 
 ---
@@ -225,8 +228,22 @@ flowchart TD
 
 ---
 
-### M7 · AI Agent × 互动真机教学协同（`apps/studio/src/components/shell/RemoteMcpDrawer.tsx`、`GuideDrawer.tsx`、`components/learn/`）
-- **定位**：将远程 MCP 控制与官方 420 SVG 资产整合为极客玩家的**「Agent 接线板 × 真机视觉教练」双通道副驾驶**。
+### M7 · AI Agent × 联动式官方教程（`RemoteMcpDrawer.tsx`、`GuideDrawer.tsx`、`components/learn/`）
+- **定位与解耦策略**：将远程 MCP 控制（`7A · Agent Patch Bay`）与官方教程体系（`7B · 联动式官方教程与视觉教练`）划分为可独立演进的双轨——**`7B` 可先以纯本地、零 AI/LLM/MCP 依赖形态在左侧栏独立 `learn` 视图完整交付**，后续再通过 `AgentToCoachBridge` 与 `7A` 衔接；全量规范参见 [OFFICIAL_TUTORIAL_MODULE_ARCHITECTURE.md](./OFFICIAL_TUTORIAL_MODULE_ARCHITECTURE.md)。
+- **`learn` 视图空间线框（50/50 双栏，无顶栏冗余横幅）**：
+```text
++--------------------------------------+-----------------------------------------------+
+|  [◀ 目录]  7.2 用步进音序写节拍 [中|EN] |  USB 已连 P.06 · Group A · 单步 3/19 [步|整] |
++--------------------------------------+-----------------------------------------------+
+|  [ 点左侧按键查章节 ]                 |  (1) (2) [3] (4) ... (19)                      |
+|  +--------------------------------+  |  ## 3. 选择 Group A，按下 Pad 6              |
+|  |  EP-133 1:1 硬件真机            |  |  [按住 MAIN] + [点按 PAD 6]                   |
+|  |  [LCD: PREVIEW P.06 / 1.1.1]   |  |  -------------------------------------------  |
+|  |  Super Segment + 无发光 CoachRing|  |  ▸ 新手编曲补课（Collapsible 折叠说明）         |
+|  +--------------------------------+  |  ▸ 听觉示范对比（BrowserSynth 四踩 / Swing）    |
+|  操作引导胶囊：按住 MAIN + 点按 PAD 6   |  [ ○ 真机/演练/手动过关 ]       [ 上步 | 下步 ]  |
++--------------------------------------+-----------------------------------------------+
+```
 
 | 子系统 | 目标组件 | 视觉与交互规则 |
 | :--- | :--- | :--- |
@@ -235,10 +252,12 @@ flowchart TD
 | | **`HardwareWriteProtectSwitch`** | 物理拨动开关样式防擦写保护锁：默认 `PROTECTED`，允许写硬件时拨片亮警示红 |
 | | **`AgentCommandTape`** | `#050506` 黑底指令纸带：每条 AI 操作均带 `[试听]`、`[跳转视图]`、`[撤销此步]` 微操作 |
 | | **`GeekPromptRecipes`** | 玩家实战指令配方胶囊（如「写 96 BPM Bossa Lo-Fi」「合成 808 底鼓」），一键带上下文复制 |
-| **7B · Visual Coach** | **`ComboDiagramCard`** | 基于 `05-guide-conventions/` SVG 的 2.5D 键帽图例（`HOLD`/`TAP` 弧线 + `+`/`→` + `X/Y` 旋钮箭头）+ 1–2 句短指令 |
-| | **`HardwareCoachOverlay`** | 叠加在 `Ep133Unit` 上的序号引导脉冲环（`① → ②`），玩家点击或按真机按键自动打勾过关 |
-| | **`InteractiveLcdAtlas`** | 66 图标 LCD 交互图鉴：点选屏幕任意图标即高亮并展示触发组合键 |
-| | **`AgentToCoachBridge`** | Agent 生成作品或回答真机技巧时，同步弹出对应 `ComboDiagramCard` 并点亮左侧真机引导环 |
+| **7B · 联动式官方教程与视觉教练** | **`LearnSplitStage`** | 桌面端固定左半屏 `Ep133Unit`（仅通过 `useLearnStore` 契约联动）+ 右半屏 `TutorialWorkbench`；本地镜像缺失时自动降级到 `GuideDrawer` 或原创基础课 |
+| | **`RuleCompiledTutorialView`** | 四阶段规则编译器将 89 篇 OS 2.5 官方 Markdown 自动归入 5 种页面原型（`hub` / `step-flow` / `table-ref` / `topic-cards` / `simple-note`），全部采用 `flush` 细线切分与 `@ep133/ui` 原语（`SegmentedControl`、`Collapsible`、`StatusPill`、`Input`），零嵌套阴影卡片 |
+| | **`CoachRing` & `ScreenPreviewOverlay`** | 左侧真机高亮改用 `@ep133/ui/motion` 与零发光 `1.5px` 工程框（依 `tokens.css` 语义色区分 `press`/`hold`/`turn`/`slide`/`verified`）；开启「点左侧按键查章节」后可反向跳章；`Ep133Screen` 支持以授权段码暖沙色 `--color-te-screen-sand` 叠加预期读数与 `PREVIEW` 角标 |
+| | **`SparseOverlayDeck` & `VerifyEngine`** | 仅向高频章节按需挂载 `ChapterOverlay`（`BrowserSynth` 节奏/Swing 对比示范并同步点亮打击垫、折叠乐理补课、USB 状态条与结果态间接校验），同时保留虚拟面板演练与手动确认兜底 |
+| | **`ComboDiagramCard` & `InteractiveLcdAtlas`** | 复用 `05-guide-conventions/` 2.5D 键帽图例原语与 66 图标 LCD 图鉴；教程内全部组件与覆层严格执行 §5.2 样式纪律与 §5.3 动效约束，禁止自建 `.css`、任意值或发光阴影 |
+| | **`AgentToCoachBridge`** | 后期衔接 `7A`：Agent 生成作品或回答真机技巧时，可按相同 `ControlHighlight` 契约弹出教学卡并点亮左侧 `CoachRing` |
 
 ---
 
@@ -257,7 +276,28 @@ flowchart TD
 | **新增原语** | `KeycapBadge` / `ComboDiagram` | M1, M7 | 官方 `05-guide-conventions` 同源 2.5D 按键组合图例 |
 | **新增原语** | `CommandTape` & `CoachRing` | M7 | 可试听回滚的 Agent 指令流水带 + 真机交互式引导序号环 |
 
-### 5.2 动效与 60fps 性能硬约束
+### 5.2 Tailwind v4 样式纪律、主题锁定与反漂移工程约束
+为了从代码层面彻底压低后续迭代与 AI 协作时的视觉漂移和幻觉，Phase 0–4 全程执行以下硬约束：
+
+- **Tailwind v4 `@theme` 单源语义类优先**：所有色板、字体、圆角、边框、阴影统一声明在 `packages/ui/src/tokens.css` 的 `@theme` 块中，业务组件统一使用生成的 Tailwind 语义类（`bg-ground`、`bg-te-plate`、`text-te-ink`、`border-line`、`rounded-sm`、`shadow-te-key`、`font-num`、`font-mono`）。禁止在 `apps/studio/src/` 内新建组件级原生 `.css` / `.module.css` 文件（仅保留全局入口 `apps/studio/src/styles/index.css` 负责 `@import`、切割垫底纹与壳层视口锁高）。
+- **封禁任意值逃生舱与静态内联样式**：
+  - 禁止使用 Tailwind arbitrary values 绕过主题系统（如 `bg-[#...]`、`text-[#...]`、`border-[#...]`、`text-[11.5px]`、`rounded-[5px]`、`shadow-[...]`）。若确需新增高频视觉档位，必须先沉淀到 `packages/ui/src/tokens.css`，再由语义类消费。
+  - 禁止用 `style={{ ... }}` 写静态配色、间距、圆角或字号；`style` **仅允许**用于动态几何与 60fps 运行时绑定（播放头 `transform`、旋钮旋转角、步进力度柱高度、比例时间轴宽度、CSS 变量透传）。
+- **单主题锁定（禁 `dark:` 分支漂移）**：Studio 固定单一冷中性 `light` 切割垫主题，不引入 `dark:` 类名、主题 Context 或主题切换器；所有 `#050506` 黑底仪窗（`LcdReadout`、`DarkLcdScopeDeck`、`MidiProtocolConsole`、`AgentCommandTape`）均作为自包含原语封装其内部段码色与对比度，禁止在业务页面手拼暗色块。
+- **标准 `@ui-sdk/react` 封装契约**：
+  - 所有交互型基础组件与新增乐器原语统一在 `packages/ui/src/` 内基于 `@ui-sdk/react/*` 无头原语标准封装，遵循统一骨架：`"use client"` + `data-slot` + `data-[selected]`/`data-[pressed]`/`data-[disabled]` 状态类 + `cva` 变体 + `cn()`，并同步注册到 `packages/ui/src/index.ts` 与 `packages/ui/package.json#exports`。
+  - 新增乐器原语优先建立在对应 `@ui-sdk/react` 行为之上（如 `BinderTabs` → `@ui-sdk/react/tabs`、`LcdReadout` 拖拽调值 → `@ui-sdk/react/number-input`、`Fader` → `@ui-sdk/react/slider`、`MemoryDial` → `@ui-sdk/react/meter`、`HardwareWriteProtectSwitch` → `@ui-sdk/react/switch`、`AlertDialog` 写前保护锁 → `@ui-sdk/react/dialog`），禁止重复造焦点管理、键盘导航和弹层状态机。
+  - 业务应用（`apps/studio`、`apps/site`）**严禁直接 import `@ui-sdk/react` / `@ui-sdk/core`**，严禁手写裸 `<select>` / `<dialog>` / 自制弹层或 Tab 状态；遇到通用交互缺口，先沉淀为 `@ep133/ui` 标准封装并补齐 Storybook 用例再在业务层调用。
+- **封闭的 `cva` 变体矩阵与 `className` 边界**：
+  - `@ep133/ui` 基础原语的 `variant` / `size` 枚举保持封闭小集合，禁止为单一页面需求随手扩张变体：
+    - `Button`：`variant` 限于 `ghost | default | tactile | primary | danger`，`size` 限于 `sm | md`；
+    - `InstrumentSection`：`variant` 限于 `plate | flush`；
+    - `Knob`：`cap` 限于 `white | orange | ink`；
+    - `StatusPill`：`tone` 限于 `neutral | active | hardware | warn | danger`。
+  - 页面向 `@ep133/ui` 传 `className` 时**仅允许外部布局与定位类**（`w-full`、`flex-1`、`min-w-0`、`shrink-0`、`col-span-*`），不得覆写原语自身的底色、边框、圆角、字号或阴影。
+- **PR 级自动化反漂移扫描**：每阶段合并前在 `apps/studio/src` 执行静态检查，确认无新增组件 `.css`、无 `bg-[#`/`text-[#`/`border-[#`/`shadow-[` 硬编码、无 `dark:` 漂移，用代码约束让后续 AI 改动天然落在轨道内。
+
+### 5.3 动效与 60fps 性能硬约束
 - 全部交互动画通过 `@ep133/ui/motion` 使用预设曲线（`TACTILE_PRESS`、`SPRING_KEYCAP`、`SPRING_INDICATOR`、`SPRING_OVERLAY`），清除手写 CSS `@keyframes`，根部包在 `<MotionConfig reducedMotion="user">` 中。
 - 步进播放头、Song 扫描竖线、USB 实时频谱/VU 表、示波器扫描头与段码跳动**禁止经 React/Zustand 触发组件树重渲染**，一律使用 `requestAnimationFrame` 直接操作 DOM `transform` / `classList` 或 `Canvas 2D`。
 
@@ -275,7 +315,7 @@ flowchart TD
 
 ## 7. PR 审查清单与分阶段施工路线图
 
-### 7.1 PR Review 检查清单（12 项红线）
+### 7.1 PR Review 检查清单（14 项红线）
 - [ ] **01 底面**：冷中性 `#eceeed` + `24px` 正交网格，与官网同色温。
 - [ ] **02 层级**：使用 `flush` 细线切分，无卡片内套圆角阴影二级卡片。
 - [ ] **03 投影**：仅 2.5D 物理实体使用克制侧壁，常规容器无 `5px 5px 0` 硬投影。
@@ -288,21 +328,24 @@ flowchart TD
 - [ ] **10 离线**：未连真机时默认呈现内置 Lo-Fi 工程与 222 CC0 样本，无大块死黑空洞。
 - [ ] **11 协同**：消灭一排 `(?)`；上线 `ComboDiagram` + `CoachRing` + 可回滚 `AgentCommandTape`。
 - [ ] **12 适配**：`1024–1440px` 全视图零横向溢出，4 张官网截图达画报级标准。
+- [ ] **13 样式纪律**：全站走 Tailwind v4 `@theme` 语义类，无新增组件 `.css`、无 `[#hex]`/`shadow-[...]` 任意值、无 `dark:` 漂移、无 `@ep133/ui` 变体泛滥。
+- [ ] **14 SDK 封装**：所有交互控件与新增原语按 `@ui-sdk/react` 标准封装在 `@ep133/ui` 中；`apps/studio` 零直引 `@ui-sdk/*`，零手写裸表单/自制弹层状态机。
 
 ### 7.2 分阶段施工路线图（Phase 0–4）
 
 1. **Phase 0 · `@ep133/ui` 令牌与乐器原语升级**
-   - 更新 `packages/ui/src/tokens.css` 与 `apps/studio/src/styles/index.css`（冷中性切割垫 + 正交网格）。
-   - 升级 `Button` / `InstrumentSection` / `Knob` / `Fader`，研发 `LcdReadout`、`RulerBar`、`ClipCapsule`、`InkWave`、`BinderTabs`、`MemoryDial`、`ComboDiagram`、`CommandTape` 并在 `@ep133/storybook` 立项验证。
+   - 更新 `packages/ui/src/tokens.css` 与 `apps/studio/src/styles/index.css`（冷中性切割垫 + 正交网格），收敛封闭的 `cva` 变体枚举并确立 Tailwind v4 `@theme` 语义类反漂移基线。
+   - 升级 `Button` / `InstrumentSection` / `Knob` / `Fader`，研发 `LcdReadout`、`RulerBar`、`ClipCapsule`、`InkWave`、`BinderTabs`、`MemoryDial`、`KeycapBadge`、`ComboDiagram`、`CoachRing`、`CommandTape` 并在 `@ep133/storybook` 立项验证，为 M0–M6 重构与后续 `learn` 联动教程提供唯一共用地基。
 2. **Phase 1 · M0 壳层减负与 M1/M2 Beat 节拍工作台重塑**
-   - 落地 `MinimalIconRail` + `SingleRowTopbar`（44px 走带胶囊），移除 `ViewGuideBanner`。
+   - 实现 `MinimalIconRail` + `SingleRowTopbar`（44px 走带胶囊），移除 `ViewGuideBanner`。
    - 修复 `1041px` Beat 横向裁切；升级 `StepGrid` 为上下拖拽调力度、右缘拉连音、音高胶囊与单枚中文 `MidiConflictStatusPill`。
 3. **Phase 2 · M5 Sounds 活页夹与 M4 Sound Designer 仪器化**
-   - 合并双套重复 Pad 为唯一 `UnifiedPadMatrix`；用 `SampleBinder` + `BinderIndexTabs` + `MemoryDial` 复刻 EP Sample Tool，打通离线 222 CC0 样本。
+   - 合并双套重复 Pad 为唯一 `UnifiedPadMatrix`；用 `SampleBinder` + `BinderIndexTabs` + `MemoryDial` 复刻 EP Sample Tool，提供离线 222 CC0 样本与预设套件。
    - 重构 `DesignControls.tsx` 为 `DarkLcdScopeDeck` + `OscKnobBank` + `AdsrFaderBank` + `VaryMorphConsole`。
 4. **Phase 3 · M3 Song `PROJECT.01` 编排与 M6 Device 均衡收口**
    - 改造 `SongArranger`（`ProjectStackHeader` + `SceneRulerBar` + `GroupKeycapRail` + 多态 `ClipCapsule`），收起 `<textarea>`。
-   - 均衡 `Device` 双栏布局，落地 `SystemCodePanel`、分色 `MidiProtocolConsole`、`AlertDialog` 安全锁及全站漏翻清理。
-5. **Phase 4 · M7 Agent × 互动教学闭环 & 官网画报回归**
-   - 升级 `RemoteMcpDrawer`、`TutorialWorkbench` 与 `GuideDrawer`，打通 `AgentToCoachBridge` 与真机引导环。
+   - 均衡 `Device` 双栏布局，完成 `SystemCodePanel`、分色 `MidiProtocolConsole`、`AlertDialog` 安全锁及全站漏翻清理。
+5. **Phase 4 · M7 联动官方教程（`learn` P0–P4）、Agent 协同与官网画报回归**
+   - 基于 Phase 0–3 的新壳层、冷中性切割垫与 `@ep133/ui` 原语，按 [OFFICIAL_TUTORIAL_MODULE_ARCHITECTURE.md](./OFFICIAL_TUTORIAL_MODULE_ARCHITECTURE.md) 推进 `learn` 视图 P0–P4（规则编译器 + 5 原型工作台 + `CoachRing` / `PREVIEW` 双向联动 + `7.1`/`7.2` 及 8–12 章听觉示范与 USB 过关校验）。
+   - 同步升级 `RemoteMcpDrawer` 与 `GuideDrawer`，通过 `AgentToCoachBridge` 复用 `ComboDiagram` 与 `CoachRing`。
    - 执行 `node apps/site/scripts/sync-studio.mjs` 同步产物，在 `1041px` / `1440px`、中/英文下全量验收，重拍 `apps/site` 4 张案例截图。

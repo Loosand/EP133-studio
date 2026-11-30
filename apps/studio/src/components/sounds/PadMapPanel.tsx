@@ -5,7 +5,6 @@ import { SelectField } from "@ep133/ui/select";
 import { Slider } from "@ep133/ui/slider";
 import { useEffect, useState } from "react";
 import type { PadSetParams, PadSettings, PlayMode } from "@/api/types";
-import { TermTip } from "@/components/ui/term-tip";
 import { useEditorStore } from "@/stores/editor-store";
 import { useI18n } from "@/stores/i18n-store";
 import { devicePadLabel, GROUPS, PROJECT_COUNT, usePadsStore } from "@/stores/pads-store";
@@ -112,7 +111,6 @@ export function PadMapPanel() {
         <div className="flex items-center gap-1.5">
           <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-te-muted">
             {messages.sounds.project}
-            <TermTip id="projectSlots" />
           </span>
           <fieldset className="m-0 flex flex-wrap gap-1 border-0 p-0" aria-label="Device project">
             {Array.from({ length: PROJECT_COUNT }, (_, n) => n + 1).map((projNum) => {
@@ -126,10 +124,10 @@ export function PadMapPanel() {
                     void openProject(projNum);
                   }}
                   title={projNum >= 6 ? `Project ${projNum} (starts empty)` : `Project ${projNum}`}
-                  className={`font-num h-6 min-w-5 rounded-[3px] border px-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                  className={`font-num h-6 min-w-5 rounded-xs border px-1 text-[11px] font-bold transition-colors cursor-pointer ${
                     active
-                      ? "border-te-orange bg-te-orange text-white"
-                      : "border-te-ink/20 bg-paper text-te-ink hover:border-te-ink/45 hover:bg-white"
+                      ? "border-te-ink bg-te-orange text-te-white shadow-te-key"
+                      : "border-line bg-te-white text-te-ink hover:border-te-ink"
                   }`}
                 >
                   {projNum}
@@ -153,7 +151,7 @@ export function PadMapPanel() {
 
       {/* Group switcher A-D */}
       <div className="flex items-center justify-between gap-2">
-        <div className="inline-flex rounded-[5px] border border-te-ink/18 bg-paper-2 p-0.5">
+        <div className="inline-flex items-center gap-1">
           {GROUPS.map((g) => {
             const active = group === g;
             return (
@@ -161,8 +159,10 @@ export function PadMapPanel() {
                 key={g}
                 type="button"
                 onClick={() => setGroup(g)}
-                className={`rounded-[2px] px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase cursor-pointer transition-colors ${
-                  active ? "bg-te-ink text-paper" : "text-te-ink-2 hover:text-te-ink"
+                className={`rounded-xs border px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase cursor-pointer transition-colors ${
+                  active
+                    ? "border-te-ink bg-te-ink text-te-white shadow-te-key"
+                    : "border-line bg-te-plate text-te-ink-2 hover:border-te-ink hover:bg-te-white hover:text-te-ink"
                 }`}
               >
                 {messages.sounds.groupPrefix} {g}
@@ -196,12 +196,12 @@ export function PadMapPanel() {
                     ? `${label}: ${displayName} (slot ${soundNum})${chTag ? `, ${chTag}` : ""}, ${pad?.mode ?? "oneshot"}`
                     : `${label}: ${displayName}`
                 }
-                className={`pad-map-cell flex min-h-[52px] min-w-0 flex-col justify-between rounded-[4px] border p-1.5 text-left transition-all cursor-pointer ${
+                className={`pad-map-cell flex min-h-13 min-w-0 flex-col justify-between rounded-sm border p-1.5 text-left transition-all cursor-pointer ${
                   selected
-                    ? "border-te-orange bg-te-ink text-paper shadow-[0_0_0_1px_var(--color-te-orange)]"
+                    ? "border-te-orange bg-te-ink text-te-white ring-1 ring-te-orange"
                     : soundNum
-                      ? "border-te-ink/25 bg-paper text-te-ink hover:border-te-ink/50 hover:bg-white"
-                      : "border-te-ink/15 bg-paper-2/70 text-te-muted hover:border-te-ink/35"
+                      ? "border-line-strong bg-te-white text-te-ink hover:border-te-ink"
+                      : "border-line bg-te-plate text-te-muted hover:border-line-strong"
                 }`}
               >
                 <div className="flex w-full min-w-0 items-center justify-between gap-1">
@@ -225,13 +225,13 @@ export function PadMapPanel() {
       </section>
 
       {/* Selected pad inspector */}
-      <div className="space-y-2 rounded-[6px] border border-te-ink/15 bg-paper-2/60 p-2.5">
+      <div className="space-y-2 rounded-sm border border-line bg-te-plate p-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="rounded-[2px] bg-te-ink px-1.5 py-0.5 font-num text-[11px] font-bold text-paper">
+            <span className="rounded-xs bg-te-ink px-1.5 py-0.5 font-num text-[11px] font-bold text-te-white">
               {selectedPad}
             </span>
-            <span className="font-mono text-[11px] font-semibold text-te-ink truncate">
+            <span className="truncate font-mono text-[11px] font-semibold text-te-ink">
               {currentPad?.name ||
                 (currentPad?.sound ? `slot ${currentPad.sound}` : messages.sounds.emptyPad)}
             </span>
@@ -274,7 +274,7 @@ export function PadMapPanel() {
               placeholder={messages.sounds.empty}
               value={draft.sound}
               onChange={(e) => setDraft((d) => ({ ...d, sound: e.target.value }))}
-              className="rounded-[4px] border border-te-ink/20"
+              className="rounded-sm border border-line bg-te-white"
             />
           </div>
 
@@ -286,7 +286,7 @@ export function PadMapPanel() {
               aria-label={messages.sounds.midiChannel}
               value={draft.channel}
               onValueChange={(channel) => setDraft((d) => ({ ...d, channel }))}
-              className="h-7 rounded-[4px] border border-te-ink/20 bg-paper px-1.5 text-xs text-te-ink"
+              className="h-7 rounded-sm border border-line bg-te-white px-1.5 text-xs text-te-ink"
               items={[
                 { value: "none", label: messages.sounds.channelNone },
                 ...Array.from({ length: 16 }, (_, i) => ({ value: String(i + 1), label: `ch ${i + 1}` })),
@@ -297,13 +297,12 @@ export function PadMapPanel() {
           <div className="flex flex-col gap-0.5">
             <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase text-te-muted">
               {messages.sounds.playMode}
-              <TermTip id="playMode" />
             </span>
             <SelectField
               aria-label={messages.sounds.playMode}
               value={draft.mode}
               onValueChange={(value) => setDraft((d) => ({ ...d, mode: value as PlayMode }))}
-              className="h-7 rounded-[4px] border border-te-ink/20 bg-paper px-1.5 text-xs text-te-ink"
+              className="h-7 rounded-sm border border-line bg-te-white px-1.5 text-xs text-te-ink"
               items={["oneshot", "key", "legato"].map((mode) => ({ value: mode, label: mode }))}
             />
           </div>
@@ -351,7 +350,7 @@ export function PadMapPanel() {
                 aria-label={messages.sounds.atk}
                 value={draft.attack}
                 onChange={(e) => setDraft((d) => ({ ...d, attack: e.target.value }))}
-                className="rounded-[4px] border border-te-ink/20 px-1.5"
+                className="rounded-sm border border-line bg-te-white px-1.5"
               />
             </div>
             <div className="flex flex-col gap-0.5">
@@ -364,7 +363,7 @@ export function PadMapPanel() {
                 aria-label={messages.sounds.rel}
                 value={draft.release}
                 onChange={(e) => setDraft((d) => ({ ...d, release: e.target.value }))}
-                className="rounded-[4px] border border-te-ink/20 px-1.5"
+                className="rounded-sm border border-line bg-te-white px-1.5"
               />
             </div>
           </div>

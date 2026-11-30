@@ -57,16 +57,16 @@ export function ModuleCard({
       data-span={span}
       data-collapsed={collapsed ? "true" : undefined}
       className={cn(
-        "flex min-h-0 min-w-0 flex-col rounded-[6px] border border-te-ink/15 bg-paper shadow-[inset_0_1px_0_rgba(255,255,255,0.8),var(--shadow-te-sm)]",
+        "flex min-h-0 min-w-0 flex-col rounded-sm border border-line bg-paper",
         !unconstrained && SPAN_CLASS[span],
         editing && "outline-2 outline-dashed outline-te-orange/70 outline-offset-2",
         className,
       )}
     >
-      <header className="flex min-h-[34px] shrink-0 items-center justify-between gap-2 border-b border-te-ink/10 bg-paper-2/60 px-3 py-1.5">
+      <header className="flex min-h-8 shrink-0 items-center justify-between gap-2 border-b border-te-line-soft bg-te-plate px-3 py-1">
         <div className="flex min-w-0 items-center gap-2" title={subtitle}>
           {index && (
-            <span className="inline-flex h-4 min-w-5 items-center justify-center rounded-[2px] border border-te-ink/18 bg-paper px-1 font-num text-[10px] font-bold tracking-[0.04em] text-te-orange">
+            <span className="inline-flex h-4 min-w-5 items-center justify-center rounded-xs border border-line bg-te-white px-1 font-num text-[10px] font-bold tracking-[0.04em] text-te-ink-2">
               {index}
             </span>
           )}
@@ -90,7 +90,7 @@ export function ModuleCard({
                 aria-label="Move module earlier"
                 disabled={!canMoveUp}
                 onClick={() => onMove?.(-1)}
-                className="inline-flex size-5 items-center justify-center rounded-[3px] border border-te-ink/20 bg-paper text-te-ink hover:border-te-ink/40 hover:bg-white disabled:opacity-35"
+                className="inline-flex size-5 items-center justify-center rounded-xs border border-line bg-paper text-te-ink hover:border-line-strong hover:bg-te-white disabled:opacity-35"
               >
                 <ArrowUpIcon className="size-3" aria-hidden="true" />
               </PlainButton>
@@ -99,7 +99,7 @@ export function ModuleCard({
                 aria-label="Move module later"
                 disabled={!canMoveDown}
                 onClick={() => onMove?.(1)}
-                className="inline-flex size-5 items-center justify-center rounded-[3px] border border-te-ink/20 bg-paper text-te-ink hover:border-te-ink/40 hover:bg-white disabled:opacity-35"
+                className="inline-flex size-5 items-center justify-center rounded-xs border border-line bg-paper text-te-ink hover:border-line-strong hover:bg-te-white disabled:opacity-35"
               >
                 <ArrowDownIcon className="size-3" aria-hidden="true" />
               </PlainButton>
@@ -111,10 +111,10 @@ export function ModuleCard({
                   aria-pressed={span === cols}
                   onClick={() => onSpanChange?.(cols)}
                   className={cn(
-                    "h-5 rounded-[3px] border px-1.5 font-mono text-[10px] font-semibold",
+                    "h-5 rounded-xs border px-1.5 font-mono text-[10px] font-semibold",
                     span === cols
-                      ? "border-te-orange bg-te-orange text-white"
-                      : "border-te-ink/20 bg-paper text-te-ink-2 hover:border-te-ink/40 hover:bg-white",
+                      ? "border-te-orange bg-te-orange text-te-white"
+                      : "border-line bg-paper text-te-ink-2 hover:border-line-strong hover:bg-te-white",
                   )}
                 >
                   {cols}
@@ -125,7 +125,7 @@ export function ModuleCard({
                 aria-label={collapsed ? "Expand module" : "Collapse module"}
                 aria-pressed={collapsed}
                 onClick={() => onToggleCollapse?.()}
-                className="inline-flex size-5 items-center justify-center rounded-[3px] border border-te-ink/20 bg-paper text-te-ink hover:border-te-ink/40 hover:bg-white"
+                className="inline-flex size-5 items-center justify-center rounded-xs border border-line bg-paper text-te-ink hover:border-line-strong hover:bg-te-white"
               >
                 {collapsed ? (
                   <ChevronRightIcon className="size-3" aria-hidden="true" />
@@ -137,7 +137,7 @@ export function ModuleCard({
                 type="button"
                 aria-label={`Hide ${title}`}
                 onClick={() => onHide?.()}
-                className="inline-flex size-5 items-center justify-center rounded-[3px] border border-te-ink/20 bg-paper text-te-ink hover:border-te-red hover:bg-te-red hover:text-paper"
+                className="inline-flex size-5 items-center justify-center rounded-xs border border-line bg-paper text-te-ink hover:border-te-red hover:bg-te-red hover:text-te-white"
               >
                 <EyeOffIcon className="size-3" aria-hidden="true" />
               </PlainButton>
@@ -149,7 +149,7 @@ export function ModuleCard({
                 aria-label={collapsed ? `Expand ${title}` : `Collapse ${title}`}
                 aria-expanded={!collapsed}
                 onClick={onToggleCollapse}
-                className="inline-flex size-5 items-center justify-center rounded-[2px] text-te-muted hover:bg-paper-3 hover:text-te-ink"
+                className="inline-flex size-5 items-center justify-center rounded-xs text-te-muted hover:bg-paper-3 hover:text-te-ink"
               >
                 {collapsed ? (
                   <ChevronRightIcon className="size-3.5" aria-hidden="true" />

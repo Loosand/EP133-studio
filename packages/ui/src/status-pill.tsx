@@ -4,13 +4,15 @@ import type * as React from "react";
 import { cn } from "./cn";
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "./popover";
 
-export type StatusPillTone = "neutral" | "good" | "warn" | "orange" | "danger";
+export type StatusPillTone = "neutral" | "good" | "warn" | "orange" | "danger" | "active" | "hardware";
 
 const TONE_CLASS: Record<StatusPillTone, string> = {
-  neutral: "border-line bg-paper-2 text-te-ink-2",
+  neutral: "border-line bg-te-plate text-te-ink-2",
   good: "border-good/40 bg-good/10 text-te-ink",
   warn: "border-warn/50 bg-warn/15 text-te-ink",
   orange: "border-te-orange/45 bg-te-orange-soft/45 text-te-ink",
+  active: "border-te-orange/50 bg-te-orange-soft/50 text-te-ink",
+  hardware: "border-te-blue/50 bg-te-blue/12 text-te-ink",
   danger: "border-te-red/45 bg-te-red/10 text-te-red",
 };
 
@@ -19,6 +21,8 @@ const DOT_CLASS: Record<StatusPillTone, string> = {
   good: "bg-good",
   warn: "bg-warn",
   orange: "bg-te-orange",
+  active: "bg-te-orange",
+  hardware: "bg-te-blue",
   danger: "bg-te-red",
 };
 
@@ -26,15 +30,31 @@ export interface StatusPillProps {
   tone?: StatusPillTone;
   label: React.ReactNode;
   count?: number;
+  pulse?: boolean;
   title?: string;
   details?: React.ReactNode;
   className?: string;
 }
 
-export function StatusPill({ tone = "neutral", label, count, title, details, className }: StatusPillProps) {
+export function StatusPill({
+  tone = "neutral",
+  label,
+  count,
+  pulse = false,
+  title,
+  details,
+  className,
+}: StatusPillProps) {
   const badge = (
-    <span className="inline-flex items-center gap-1.5">
-      <span className={cn("size-1.5 shrink-0 rounded-full", DOT_CLASS[tone])} aria-hidden="true" />
+    <span className="inline-flex min-w-0 items-center gap-1.5">
+      <span
+        className={cn(
+          "size-1.5 shrink-0 rounded-full",
+          DOT_CLASS[tone],
+          pulse && "animate-pulse motion-reduce:animate-none",
+        )}
+        aria-hidden="true"
+      />
       <span className="truncate font-mono text-[11px] font-medium">{label}</span>
       {count !== undefined ? (
         <span className="rounded-xs bg-te-ink/10 px-1 font-num text-[10px] font-bold">{count}</span>

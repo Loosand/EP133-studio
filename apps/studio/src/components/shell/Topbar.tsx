@@ -39,27 +39,27 @@ export function Topbar({ onOpenMobileNav }: TopbarProps) {
   const sampleCount = catalog?.samples.length ?? 222;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-te-ink/14 bg-paper/90 backdrop-blur-[6px] shadow-[0_1px_3px_rgba(35,31,32,0.05)]">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5">
+    <header className="sticky top-0 z-30 border-b border-line bg-paper">
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 px-3 py-1 md:flex-nowrap">
         <div className="flex min-w-0 items-center gap-2">
           {onOpenMobileNav ? (
             <PlainButton
               type="button"
               onClick={onOpenMobileNav}
               aria-label={messages.sidebar.openMenu}
-              className="rounded-[3px] border border-te-ink/25 bg-paper p-1 text-te-ink md:hidden cursor-pointer"
+              className="rounded-xs border border-line bg-paper p-1 text-te-ink md:hidden cursor-pointer"
             >
               <MenuIcon className="size-4" aria-hidden="true" />
             </PlainButton>
           ) : null}
-          <span className="font-mono text-xs font-bold uppercase tracking-[0.08em] text-te-ink">
+          <span className="truncate font-mono text-xs font-bold uppercase tracking-[0.08em] text-te-ink">
             {messages.nav[view]}
           </span>
         </div>
 
         <TransportControls />
 
-        <div className="flex min-w-[110px] items-center justify-end gap-1.5">
+        <div className="flex shrink-0 items-center justify-end gap-1.5">
           <Button
             size="sm"
             variant={mcpOpen ? "primary" : "default"}
@@ -71,7 +71,7 @@ export function Topbar({ onOpenMobileNav }: TopbarProps) {
                 mcpStatus === "connected"
                   ? "bg-good"
                   : mcpStatus === "connecting"
-                    ? "bg-warn animate-pulse"
+                    ? "bg-te-orange animate-pulse motion-reduce:animate-none"
                     : mcpStatus === "error"
                       ? "bg-te-red"
                       : "bg-te-muted"
@@ -90,7 +90,7 @@ export function Topbar({ onOpenMobileNav }: TopbarProps) {
             >
               <LibraryIcon className="size-3.5 shrink-0" aria-hidden="true" />
               <span>{messages.topbar.sampleBank}</span>
-              <span className="rounded-[2px] bg-te-ink/10 px-1 font-num text-[10px] font-bold text-te-ink">
+              <span className="rounded-xs bg-te-ink/10 px-1 font-num text-[10px] font-bold text-te-ink">
                 {sampleCount}
               </span>
               {sampleBankOpen ? (

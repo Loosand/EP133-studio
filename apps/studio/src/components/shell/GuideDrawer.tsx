@@ -9,6 +9,7 @@ import {
   DrawerTitle,
 } from "@ep133/ui/drawer";
 import { Input } from "@ep133/ui/input";
+import { ComboDiagram, type ComboStep, type KeycapBadgeProps } from "@ep133/ui/keycap-badge";
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ep133/ui/tabs";
 import {
   ArrowRightIcon,
@@ -64,6 +65,80 @@ const ATLAS_LAYERS: readonly ScreenLayerId[] = [
 
 const SCREEN_CATEGORY_ORDER: readonly ScreenCategory[] = ["mode", "group", "transport", "io"];
 
+const HARDWARE_KEY_PATTERN =
+  /\b(SHIFT|MAIN|SOUND|PLAY|REC|RECORD|ERASE|COMMIT|TEMPO|FX|KEYS|FADER|SAMPLE|SYSTEM|ENTER|HOLD|TIMING|LOOP|OUTPUT|COPY|PASTE|PAD)\b/;
+
+function inferKeycapTone(token: string): KeycapBadgeProps["tone"] {
+  const upper = token.toUpperCase();
+  if (/\b(REC|RECORD|FX|ENTER|COMMIT|SAMPLE)\b/.test(upper)) return "orange";
+  if (
+    /\b(SHIFT|MAIN|SOUND|TEMPO|ERASE|PLAY|SYSTEM|KEYS|FADER|TIMING|OUTPUT|LOOP|COPY|PASTE)\b/.test(
+      upper,
+    )
+  ) {
+    return "ink";
+  }
+  if (/^(A|B|C|D|A[–-]D|GROUP|PAD)/.test(upper)) return "grey";
+  return "chassis";
+}
+
+function parseComboSteps(raw: string): ComboStep[] | null {
+  const normalized = raw.trim();
+  if (!normalized) return null;
+  const hasComboSignal =
+    normalized.includes("+") ||
+    normalized.includes("→") ||
+    normalized.includes("->") ||
+    HARDWARE_KEY_PATTERN.test(normalized);
+  if (!hasComboSignal) return null;
+
+  const parts = normalized
+    .replace(/->/g, " → ")
+    .replace(/\+\s*\+(?=\s|$)/g, "+ __PLUS_KEY__")
+    .split(/(\+|→)/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  if (parts.length === 0) return null;
+
+  const steps: ComboStep[] = [];
+  for (const part of parts) {
+    if (part === "+" || part === "→") {
+      steps.push({ type: "op", symbol: part });
+      continue;
+    }
+
+    let gesture: KeycapBadgeProps["gesture"];
+    let label = part === "__PLUS_KEY__" ? "+" : part;
+    const holdMatch = /^(?:HOLD|长按|按住)\s+(.+)$/i.exec(label);
+    if (holdMatch?.[1]) {
+      gesture = "hold";
+      label = holdMatch[1].trim();
+    }
+
+    const knobMatch = /^(?:KNOB\s+)?(X|Y|VOL)$/i.exec(label);
+    if (knobMatch?.[1]) {
+      const knobLabel = knobMatch[1].toUpperCase() as "X" | "Y" | "VOL";
+      steps.push({ type: "knob", label: knobLabel, direction: "both" });
+      continue;
+    }
+
+    if (label.length > 26 && steps.length === 0 && !parts.includes("+") && !parts.includes("→")) {
+      return null;
+    }
+
+    steps.push({
+      type: "key",
+      label,
+      tone: inferKeycapTone(label),
+      size: "sm",
+      gesture,
+    });
+  }
+
+  return steps.some((step) => step.type !== "op") ? steps : null;
+}
+
 export function GuideDrawer() {
   const { locale, messages } = useI18n();
   const open = useGuideStore((s) => s.open);
@@ -109,6 +184,14 @@ export function GuideDrawer() {
   }, [content.cheatsheetItems, comboCategory, comboQuery]);
 
   const gd = messages.guideDrawer;
+  const activeWorkflowComboSteps = useMemo(
+    () => (activeWorkflow ? parseComboSteps(activeWorkflow.hardwareCombo) : null),
+    [activeWorkflow],
+  );
+  const commitComboSteps = useMemo(
+    () => parseComboSteps(content.commitCallout.keys),
+    [content.commitCallout.keys],
+  );
 
   const handleLoadDemo = () => {
     if (!activeLesson?.demoPattern) return;
@@ -124,13 +207,16 @@ export function GuideDrawer() {
   return (
     <Drawer open={open} onOpenChange={setOpen} side="right">
       <DrawerBackdrop />
-      <DrawerContent aria-label={gd.title} className="data-[side=right]:w-[min(580px,95vw)]">
-        <div className="flex items-center justify-between gap-2 border-b-[1.5px] border-te-ink bg-paper-2 px-4 py-3">
-          <div>
+      <DrawerContent
+        aria-label={gd.title}
+        className="overflow-x-hidden data-[side=right]:w-[min(580px,95vw)]"
+      >
+        <div className="flex min-w-0 items-center justify-between gap-2 border-b border-te-ink bg-paper-2 px-4 py-3">
+          <div className="min-w-0 flex-1">
             <DrawerTitle>{gd.title}</DrawerTitle>
             <DrawerDescription>{gd.subtitle}</DrawerDescription>
           </div>
-          <DrawerClose aria-label={gd.closeAria}>
+          <DrawerClose aria-label={gd.closeAria} className="shrink-0">
             <XIcon className="size-3.5" aria-hidden="true" />
           </DrawerClose>
         </div>
@@ -140,9 +226,9 @@ export function GuideDrawer() {
           onValueChange={(next) => {
             if (next) setTab(next as GuideTab);
           }}
-          className="flex min-h-0 flex-1 flex-col"
+          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden"
         >
-          <div className="border-b-[1.5px] border-te-ink bg-paper px-4 py-2">
+          <div className="border-b border-te-ink bg-paper px-4 py-2">
             <TabsList aria-label={gd.title} className="w-full justify-between">
               <TabsTab value="lessons" className="flex-1 text-[10.5px]">
                 {gd.tabs.lessons}
@@ -160,16 +246,16 @@ export function GuideDrawer() {
             </TabsList>
           </div>
 
-          <div className="thin-scroll flex-1 overflow-y-auto p-4">
-            <TabsPanel value="lessons" className="flex flex-col gap-3">
-              <div className="flex items-center justify-between gap-2 rounded-[3px] border border-te-ink/30 bg-paper-2 px-2.5 py-1.5 font-mono text-[11px]">
+          <div className="thin-scroll min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-4">
+            <TabsPanel value="lessons" className="flex min-w-0 flex-col gap-3">
+              <div className="flex items-center justify-between gap-2 rounded-sm border border-te-ink/30 bg-paper-2 px-2.5 py-1.5 font-mono text-[11px]">
                 <span className="text-te-ink-2">{gd.progressLabel}</span>
                 <span className="font-num font-bold text-te-orange">
                   {completedLessons.length} / {content.lessons.length}
                 </span>
               </div>
 
-              <div className="grid grid-cols-5 gap-1.5">
+              <div className="grid min-w-0 grid-cols-5 gap-1.5">
                 {content.lessons.map((lesson) => {
                   const selected = lesson.id === activeLesson?.id;
                   const done = completedLessons.includes(lesson.id);
@@ -178,7 +264,7 @@ export function GuideDrawer() {
                       key={lesson.id}
                       type="button"
                       onClick={() => setActiveLesson(lesson.id)}
-                      className={`flex flex-col items-start rounded-[3px] border-[1.5px] px-2 py-1.5 text-left transition-colors cursor-pointer ${
+                      className={`flex min-w-0 flex-col items-start rounded-sm border px-2 py-1.5 text-left transition-colors cursor-pointer ${
                         selected
                           ? "border-te-ink bg-te-orange text-te-ink shadow-te-key"
                           : "border-te-ink/40 bg-paper text-te-ink-2 hover:border-te-ink hover:text-te-ink"
@@ -195,15 +281,15 @@ export function GuideDrawer() {
               </div>
 
               {activeLesson ? (
-                <article className="space-y-3 rounded-[4px] border-[1.5px] border-te-ink bg-white p-3.5 shadow-[3px_3px_0_rgba(35,31,32,0.12)]">
+                <article className="min-w-0 space-y-3 break-words rounded-sm border border-te-ink bg-te-white p-3.5 shadow-te-bevel-soft">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded-[2px] bg-te-ink px-1.5 py-0.5 font-num text-[10px] font-bold text-paper">
+                    <span className="rounded-xs bg-te-ink px-1.5 py-0.5 font-num text-[10px] font-bold text-paper">
                       {activeLesson.num} · {activeLesson.duration}
                     </span>
                     <PlainButton
                       type="button"
                       onClick={() => toggleLessonDone(activeLesson.id)}
-                      className="inline-flex items-center gap-1 rounded-[2px] border border-te-ink/40 bg-paper px-2 py-0.5 font-mono text-[10px] font-semibold text-te-ink hover:border-te-ink cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-xs border border-te-ink/40 bg-paper px-2 py-0.5 font-mono text-[10px] font-semibold text-te-ink hover:border-te-ink cursor-pointer"
                     >
                       {completedLessons.includes(activeLesson.id) ? (
                         <>
@@ -233,7 +319,7 @@ export function GuideDrawer() {
                         key={`${activeLesson.id}-${stepText.slice(0, 24)}`}
                         className="flex items-start gap-2 text-xs text-te-ink"
                       >
-                        <span className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-[2px] border border-te-ink bg-paper-2 font-num text-[10px] font-bold text-te-ink">
+                        <span className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-xs border border-te-ink bg-paper-2 font-num text-[10px] font-bold text-te-ink">
                           {idx + 1}
                         </span>
                         <span className="leading-relaxed">{stepText}</span>
@@ -241,7 +327,7 @@ export function GuideDrawer() {
                     ))}
                   </ol>
 
-                  <div className="rounded-[3px] border border-te-ink/30 bg-te-orange-soft/60 px-2.5 py-2 text-[11px] leading-relaxed text-te-ink-2">
+                  <div className="rounded-sm border border-te-ink/30 bg-te-orange-soft/60 px-2.5 py-2 text-[11px] leading-relaxed text-te-ink-2">
                     <SparklesIcon className="mr-1 inline size-3.5 text-te-orange" aria-hidden="true" />
                     {activeLesson.tip}
                   </div>
@@ -277,7 +363,7 @@ export function GuideDrawer() {
                       <PlainButton
                         type="button"
                         onClick={() => setSelectedWorkflowId(node.id)}
-                        className={`rounded-[3px] border-[1.5px] px-2.5 py-1.5 font-mono text-[11px] font-bold transition-colors cursor-pointer ${
+                        className={`rounded-sm border px-2.5 py-1.5 font-mono text-[11px] font-bold transition-colors cursor-pointer ${
                           selected
                             ? "border-te-ink bg-te-orange text-te-ink shadow-te-key"
                             : "border-te-ink/50 bg-paper text-te-ink-2 hover:border-te-ink hover:text-te-ink"
@@ -294,17 +380,21 @@ export function GuideDrawer() {
               </div>
 
               {activeWorkflow ? (
-                <div className="space-y-2.5 rounded-[4px] border-[1.5px] border-te-ink bg-white p-3.5 shadow-[3px_3px_0_rgba(35,31,32,0.12)]">
+                <div className="space-y-2.5 rounded-sm border border-te-ink bg-te-white p-3.5 shadow-te-bevel-soft">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-bold text-te-ink">{activeWorkflow.title}</h3>
-                    <span className="rounded-[2px] border border-te-ink/35 bg-paper-2 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-te-ink">
+                    <span className="rounded-xs border border-te-ink/35 bg-paper-2 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-te-ink">
                       {activeWorkflow.badge}
                     </span>
                   </div>
                   <p className="text-xs leading-relaxed text-te-ink-2">{activeWorkflow.plainExplain}</p>
-                  <p className="font-mono text-[10.5px] font-semibold text-te-orange">
-                    {activeWorkflow.hardwareCombo}
-                  </p>
+                  {activeWorkflowComboSteps ? (
+                    <ComboDiagram steps={activeWorkflowComboSteps} />
+                  ) : (
+                    <p className="font-mono text-[10.5px] font-semibold text-te-orange">
+                      {activeWorkflow.hardwareCombo}
+                    </p>
+                  )}
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-paper-3 pt-2">
                     <span className="text-[11px] text-te-ink-2">{activeWorkflow.studioNote}</span>
                     <Button size="sm" variant="default" onClick={() => setView(activeWorkflow.studioView)}>
@@ -314,14 +404,18 @@ export function GuideDrawer() {
                 </div>
               ) : null}
 
-              <div className="rounded-[4px] border-[1.5px] border-te-ink bg-te-orange-soft/70 p-3">
+              <div className="rounded-sm border border-te-ink bg-te-orange-soft/70 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono text-xs font-bold text-te-ink">
                     {content.commitCallout.title}
                   </span>
-                  <kbd className="rounded-[2px] border border-te-ink bg-te-orange px-1.5 py-0.5 font-mono text-[10px] font-bold text-te-ink">
-                    {content.commitCallout.keys}
-                  </kbd>
+                  {commitComboSteps ? (
+                    <ComboDiagram steps={commitComboSteps} />
+                  ) : (
+                    <kbd className="rounded-xs border border-te-ink bg-te-orange px-1.5 py-0.5 font-mono text-[10px] font-bold text-te-ink">
+                      {content.commitCallout.keys}
+                    </kbd>
+                  )}
                 </div>
                 <p className="mt-1.5 text-xs leading-relaxed text-te-ink-2">{content.commitCallout.body}</p>
               </div>
@@ -330,7 +424,7 @@ export function GuideDrawer() {
             <TabsPanel value="screen" className="flex flex-col gap-3">
               <p className="text-xs text-te-ink-2">{gd.screenIntro}</p>
 
-              <div className="overflow-hidden rounded-[4px] border-[2px] border-te-ink bg-black p-2 shadow-[3px_3px_0_rgba(35,31,32,0.2)]">
+              <div className="overflow-hidden rounded-sm border-2 border-te-ink bg-te-screen p-2 shadow-te-bevel">
                 <svg
                   viewBox="0 0 890 251"
                   role="img"
@@ -371,10 +465,10 @@ export function GuideDrawer() {
               </div>
 
               {activeIconDoc ? (
-                <div className="rounded-[4px] border-[1.5px] border-te-ink bg-white p-3 shadow-[2px_2px_0_rgba(35,31,32,0.12)]">
+                <div className="rounded-sm border border-te-ink bg-te-white p-3 shadow-te-bevel-soft">
                   <div className="flex items-center justify-between gap-2">
                     <strong className="font-mono text-xs text-te-ink">{activeIconDoc.label}</strong>
-                    <span className="rounded-[2px] bg-paper-2 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-te-ink-2">
+                    <span className="rounded-xs bg-paper-2 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-te-ink-2">
                       {gd.screenCategories[activeIconDoc.category]}
                     </span>
                   </div>
@@ -402,7 +496,7 @@ export function GuideDrawer() {
                               type="button"
                               onClick={() => setSelectedScreenLayer(ic.layerId)}
                               onMouseEnter={() => setSelectedScreenLayer(ic.layerId)}
-                              className={`rounded-[2px] border px-2 py-1 font-mono text-[10.5px] font-semibold transition-colors cursor-pointer ${
+                              className={`rounded-xs border px-2 py-1 font-mono text-[10.5px] font-semibold transition-colors cursor-pointer ${
                                 selected
                                   ? "border-te-ink bg-te-orange text-te-ink"
                                   : "border-te-ink/35 bg-paper text-te-ink-2 hover:border-te-ink hover:text-te-ink"
@@ -431,7 +525,7 @@ export function GuideDrawer() {
                   onChange={(ev) => setComboQuery(ev.currentTarget.value)}
                   placeholder={gd.searchPlaceholder}
                   aria-label={gd.searchPlaceholder}
-                  className="w-full rounded-[3px] border-[1.5px] border-te-ink bg-white py-1.5 pl-8 pr-2.5 font-mono text-xs text-te-ink focus:outline-2 focus:outline-te-orange"
+                  className="w-full rounded-sm border border-te-ink bg-te-white py-1.5 pl-8 pr-2.5 font-mono text-xs text-te-ink focus:outline-2 focus:outline-te-orange"
                 />
               </div>
 
@@ -449,7 +543,7 @@ export function GuideDrawer() {
                     key={catId}
                     type="button"
                     onClick={() => setComboCategory(catId)}
-                    className={`rounded-[2px] border px-2 py-0.5 font-mono text-[10.5px] font-semibold cursor-pointer ${
+                    className={`rounded-xs border px-2 py-0.5 font-mono text-[10.5px] font-semibold cursor-pointer ${
                       comboCategory === catId
                         ? "border-te-ink bg-te-ink text-paper"
                         : "border-te-ink/35 bg-paper text-te-ink-2 hover:border-te-ink"
@@ -461,28 +555,36 @@ export function GuideDrawer() {
               </div>
 
               {filteredCombos.length === 0 ? (
-                <p className="rounded-[3px] border border-dashed border-paper-3 p-4 text-center font-mono text-xs text-te-muted">
+                <p className="rounded-sm border border-dashed border-paper-3 p-4 text-center font-mono text-xs text-te-muted">
                   {gd.noMatches}
                 </p>
               ) : (
                 <ul className="m-0 space-y-2 p-0 list-none">
-                  {filteredCombos.map((item) => (
-                    <li
-                      key={item.id}
-                      className="rounded-[3px] border-[1.5px] border-te-ink/45 bg-white p-2.5 text-xs"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <strong className="text-te-ink">{item.title}</strong>
-                        <kbd className="rounded-[2px] border border-te-ink bg-paper-2 px-1.5 py-0.5 font-mono text-[10px] font-bold text-te-orange">
-                          {item.keys}
-                        </kbd>
-                      </div>
-                      <p className="mt-1 leading-relaxed text-te-ink-2">{item.detail}</p>
-                      {item.knobHint ? (
-                        <p className="mt-1 font-mono text-[10px] text-te-muted">{item.knobHint}</p>
-                      ) : null}
-                    </li>
-                  ))}
+                  {filteredCombos.map((item) => {
+                    const comboSteps = parseComboSteps(item.keys);
+                    return (
+                      <li
+                        key={item.id}
+                        className="rounded-sm border border-te-ink/45 bg-te-white p-2.5 text-xs"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <strong className="text-te-ink">{item.title}</strong>
+                          {comboSteps ? (
+                            <span className="sr-only">{item.keys}</span>
+                          ) : (
+                            <kbd className="rounded-xs border border-te-ink bg-paper-2 px-1.5 py-0.5 font-mono text-[10px] font-bold text-te-orange">
+                              {item.keys}
+                            </kbd>
+                          )}
+                        </div>
+                        {comboSteps ? <ComboDiagram steps={comboSteps} className="mt-1.5" /> : null}
+                        <p className="mt-1.5 leading-relaxed text-te-ink-2">{item.detail}</p>
+                        {item.knobHint ? (
+                          <p className="mt-1 font-mono text-[10px] text-te-muted">{item.knobHint}</p>
+                        ) : null}
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </TabsPanel>

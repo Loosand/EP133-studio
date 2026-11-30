@@ -1,8 +1,9 @@
 import { type GroupId, PAD_KEYS } from "@ep133/core/device";
+import { BinderTabs } from "@ep133/ui/binder-tabs";
 import { Button, buttonVariants, PlainButton } from "@ep133/ui/button";
 import { FileInput, FileInputTrigger } from "@ep133/ui/file-input";
 import { Input } from "@ep133/ui/input";
-import { Meter, MeterIndicator, MeterTrack } from "@ep133/ui/meter";
+import { MemoryDial } from "@ep133/ui/memory-dial";
 import { Download, Pencil, Play, RefreshCw, Trash2, Upload } from "lucide-react";
 import {
   type DragEvent,
@@ -14,13 +15,28 @@ import {
   useState,
 } from "react";
 import { command } from "@/api/client";
+import type { SampleCategory } from "@/audio/sample-catalog";
 import { SampleLibraryInspector } from "@/components/sounds/SampleLibraryInspector";
 import { downloadSamples, encodeSampleFile, readSampleWave } from "@/components/sounds/sample-library-audio";
 import { useConfirmAction } from "@/components/sounds/use-confirm-action";
 import { useDeviceStore } from "@/stores/device-store";
 import { useI18n } from "@/stores/i18n-store";
 import { usePadsStore } from "@/stores/pads-store";
+import { useSampleBankStore } from "@/stores/sample-bank-store";
 import { useStudioStore } from "@/stores/studio-store";
+
+const BANK_CATEGORIES: readonly SampleCategory[][] = [
+  ["kicks"],
+  ["snares"],
+  ["hats"],
+  ["toms", "percussion"],
+  ["bass"],
+  ["keys", "winds_strings"],
+  [],
+  [],
+  [],
+  ["fx"],
+];
 
 const BANKS = [
   "Kick",
@@ -74,6 +90,9 @@ export function SampleLibrary() {
   const setGroup = usePadsStore((s) => s.setGroup);
   const selectPad = usePadsStore((s) => s.selectPad);
   const deviceSelection = usePadsStore((s) => s.deviceSelection);
+  const offlineCatalog = useSampleBankStore((s) => s.catalog);
+  const ensureOfflineLoaded = useSampleBankStore((s) => s.ensureLoaded);
+  const auditionOffline = useSampleBankStore((s) => s.auditionSample);
 
   const [bank, setBank] = useState(0);
   const [query, setQuery] = useState("");
@@ -104,6 +123,12 @@ export function SampleLibrary() {
   useEffect(() => {
     if (isSoundsView && port) void loadSamples();
   }, [isSoundsView, port, loadSamples]);
+
+  useEffect(() => {
+    if (isSoundsView && !port && !listing && !offlineCatalog) {
+      void ensureOfflineLoaded();
+    }
+  }, [isSoundsView, port, listing, offlineCatalog, ensureOfflineLoaded]);
 
   useEffect(() => {
     void port;
@@ -474,167 +499,234 @@ export function SampleLibrary() {
   const locked = !port || !listing || loading || busy;
   const deleteKey = `sample-delete:${selectedSlots.join(",")}`;
   const canDelete = selectedOrActive.length > 0 && selectedOrActive.every((sound) => sound.ours);
+  const usedMb = (listing?.bytes ?? 0) / 1e6;
+  const binderItems = BANKS.map((label, index) => ({
+    value: String(index),
+    label: zh ? (BANKS_ZH[index] ?? label) : label,
+    range: `${bankStart(index)}–${index * 100 + 99}`,
+    dark: index === 9,
+  }));
+  const offlineSamples = useMemo(() => {
+    if (!offlineCatalog?.samples.length) return [];
+    const term = query.trim().toLowerCase();
+    const cats = BANK_CATEGORIES[bank] ?? [];
+    return offlineCatalog.samples.filter((s) => {
+      if (term) {
+        return s.name.toLowerCase().includes(term) || s.category.toLowerCase().includes(term);
+      }
+      if (cats.length > 0) return cats.includes(s.category);
+      return true;
+    });
+  }, [offlineCatalog, query, bank]);
 
   return (
-    <div className="grid min-w-0 gap-3 text-xs lg:grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)]">
-      <section className="min-w-0 space-y-2" aria-label={t("真机采样槽位", "Device sample slots")}>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Input
-            type="search"
-            aria-label={t("搜索采样", "Search samples")}
-            placeholder={t("搜索名称或槽位", "Search name or slot")}
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setSelection([]);
-              setRename(null);
-            }}
-            className="h-7 min-w-28 flex-1"
-          />
-          <Button
-            type="button"
-            variant={occupiedOnly ? "dark" : "outline"}
-            aria-pressed={occupiedOnly}
-            onClick={() => setOccupiedOnly(!occupiedOnly)}
-          >
-            {t("隐藏空槽", "Hide empty slots")}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            aria-label={t("刷新采样库", "Refresh sample library")}
-            disabled={!port || loading || busy}
-            onClick={() => void loadSamples(true)}
-          >
-            <RefreshCw size={13} />
-          </Button>
-        </div>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 font-mono text-[10px] text-te-muted">
-          <span>
-            {listing
-              ? `${listing.occupied} / 999 · ${(listing.bytes / 1e6).toFixed(2)} MB`
-              : messages.device.scanHint}
-          </span>
-          {listing && (
-            <Meter
-              min={0}
-              max={999}
-              value={listing.occupied}
-              aria-label={t("采样槽位使用量", "Sample slots used")}
-              className="w-28"
+    <div className="grid min-w-0 gap-3 text-xs xl:grid-cols-[minmax(0,1.55fr)_minmax(240px,0.85fr)]">
+      <section className="min-w-0 space-y-2.5" aria-label={t("真机采样槽位", "Device sample slots")}>
+        <div className="flex items-start gap-0">
+          <div className="min-w-0 flex-1 overflow-hidden rounded-sm border border-te-ink bg-te-white shadow-te-stack">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-te-ink bg-te-orange px-3 py-1.5 text-te-white">
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-[11px] font-bold uppercase tracking-[0.08em]">
+                  SAMPLE LIBRARY
+                </span>
+                {listing ? (
+                  <span className="rounded-xs bg-te-ink/20 px-1.5 py-0.5 font-num text-[10px] font-bold tabular-nums">
+                    {listing.occupied}/999
+                  </span>
+                ) : offlineCatalog?.samples.length && !port ? (
+                  <span className="rounded-xs bg-te-ink/20 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold uppercase">
+                    {t("内置 222 CC0 离线库", "222 CC0 OFFLINE")}
+                  </span>
+                ) : null}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <MemoryDial usedMb={usedMb} totalMb={128} tone="on-orange" size="sm" />
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost-dark"
+                  aria-label={t("刷新采样库", "Refresh sample library")}
+                  disabled={!port || loading || busy}
+                  onClick={() => void loadSamples(true)}
+                >
+                  <RefreshCw size={12} />
+                </Button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-te-line-soft bg-te-plate px-2.5 py-1.5">
+              <Input
+                type="search"
+                aria-label={t("搜索采样", "Search samples")}
+                placeholder={t("搜索名称或槽位 001–999", "Search name or 001–999")}
+                value={query}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setSelection([]);
+                  setRename(null);
+                }}
+                className="h-7 min-w-28 flex-1"
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant={occupiedOnly ? "dark" : "outline"}
+                aria-pressed={occupiedOnly}
+                onClick={() => setOccupiedOnly(!occupiedOnly)}
+              >
+                {t("隐藏空槽", "Hide empty slots")}
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-[3.25rem_minmax(8rem,1fr)_3.25rem_4.25rem] gap-2 border-b border-te-line-soft bg-te-plate/70 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-te-ink-2">
+              <span>{t("槽位", "Slot")}</span>
+              <span>{t("采样", "Sample")}</span>
+              <span>{t("Pad", "Pad")}</span>
+              <span className="text-right">{t("时长", "Len")}</span>
+            </div>
+
+            <section
+              aria-label={t("采样列表", "Sample list")}
+              className="thin-scroll max-h-[320px] min-h-[150px] overflow-y-auto divide-y divide-te-line-soft/50"
+              onDragOver={(event) => {
+                if (event.dataTransfer.types.includes("Files") && port) event.preventDefault();
+              }}
+              onDrop={(event) => drop(event, {})}
             >
-              <MeterTrack>
-                <MeterIndicator />
-              </MeterTrack>
-            </Meter>
-          )}
-        </div>
-        <fieldset
-          className="m-0 flex flex-wrap gap-1 border-0 p-0"
-          aria-label={t("采样分类", "Sample banks")}
-        >
-          {BANKS.map((label, index) => (
-            <Button
-              key={label}
-              type="button"
-              size="xs"
-              variant={!query && bank === index ? "dark" : "subtle"}
-              aria-pressed={!query && bank === index}
-              title={`${bankStart(index)}–${index * 100 + 99}`}
-              onClick={() => selectBank(index)}
-            >
-              {zh ? BANKS_ZH[index] : label}
-            </Button>
-          ))}
-        </fieldset>
-        <div className="overflow-hidden rounded-md border border-te-ink/25 bg-paper">
-          <div className="grid grid-cols-[3.2rem_minmax(0,1fr)_3.2rem_4.4rem] gap-2 border-b border-te-ink/15 bg-paper-2 px-2 py-1.5 font-mono text-[10px] text-te-muted">
-            <span>{t("槽位", "Slot")}</span>
-            <span>{t("采样", "Sample")}</span>
-            <span>{t("Pad", "Pad")}</span>
-            <span className="text-right">{t("大小 / 时长", "Size / length")}</span>
-          </div>
-          <section
-            aria-label={t("采样列表", "Sample list")}
-            className="thin-scroll max-h-[300px] min-h-[130px] overflow-y-auto"
-            onDragOver={(event) => {
-              if (event.dataTransfer.types.includes("Files") && port) event.preventDefault();
-            }}
-            onDrop={(event) => drop(event, {})}
-          >
-            {!listing ? (
-              <p className="p-4 text-te-muted">
-                {loading
-                  ? messages.device.reading
-                  : t("连接 EP‑133 以读取采样。", "Connect an EP-133 to read its samples.")}
-              </p>
-            ) : rows.length ? (
-              rows.map((slot) => {
-                const sound = soundBySlot.get(slot);
-                const linked = targetsBySlot.get(slot) ?? [];
-                const isSelected = selectedSet.has(slot);
-                return (
-                  <PlainButton
-                    id={`sample-library-${slot}`}
-                    key={slot}
-                    type="button"
-                    tabIndex={cursor === slot || (rows[0] === slot && !rows.includes(cursor)) ? 0 : -1}
-                    draggable={Boolean(sound && port)}
-                    aria-label={`${slotLabel(slot)} ${sound?.name ?? t("空槽", "Empty slot")}`}
-                    aria-pressed={isSelected}
-                    title={linked.length ? `${slotLabel(slot)} · ${linked.join(", ")}` : slotLabel(slot)}
-                    onClick={(event) => clickRow(event, slot)}
-                    onDoubleClick={() => {
-                      if (sound) startRename(sound);
-                    }}
-                    onKeyDown={(event) => onKeyDown(event, slot)}
-                    onDragStart={(event) => {
-                      if (!sound) return;
-                      event.dataTransfer.setData(
-                        SAMPLE_DRAG_TYPE,
-                        (isSelected ? selectedSlots : [slot]).join(","),
-                      );
-                      event.dataTransfer.effectAllowed = "copy";
-                    }}
-                    onDragOver={(event) => {
-                      if (!event.dataTransfer.types.includes("Files") || !port) return;
-                      event.preventDefault();
-                      setDropSlot(slot);
-                    }}
-                    onDragLeave={() => setDropSlot(null)}
-                    onDrop={(event) => drop(event, { slot })}
-                    className={`grid min-h-7 w-full grid-cols-[3.2rem_minmax(0,1fr)_3.2rem_4.4rem] items-center gap-2 border-b border-te-ink/8 px-2 text-left outline-none hover:bg-paper-2 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-te-orange ${isSelected || dropSlot === slot ? "bg-te-orange-soft" : cursor === slot ? "bg-paper-2" : ""}`}
-                  >
-                    <span className="flex items-center gap-1 font-num font-semibold text-te-muted">
-                      {slotLabel(slot)}
-                      {uploadedSlots.has(slot) && (
+              {listing ? (
+                rows.length ? (
+                  rows.map((slot) => {
+                    const sound = soundBySlot.get(slot);
+                    const linked = targetsBySlot.get(slot) ?? [];
+                    const isSelected = selectedSet.has(slot);
+                    const isCurrent = cursor === slot;
+                    return (
+                      <PlainButton
+                        id={`sample-library-${slot}`}
+                        key={slot}
+                        type="button"
+                        tabIndex={cursor === slot || (rows[0] === slot && !rows.includes(cursor)) ? 0 : -1}
+                        draggable={Boolean(sound && port)}
+                        aria-label={`${slotLabel(slot)} ${sound?.name ?? t("空槽", "Empty slot")}`}
+                        aria-pressed={isSelected}
+                        title={linked.length ? `${slotLabel(slot)} · ${linked.join(", ")}` : slotLabel(slot)}
+                        onClick={(event) => clickRow(event, slot)}
+                        onDoubleClick={() => {
+                          if (sound) startRename(sound);
+                        }}
+                        onKeyDown={(event) => onKeyDown(event, slot)}
+                        onDragStart={(event) => {
+                          if (!sound) return;
+                          event.dataTransfer.setData(
+                            SAMPLE_DRAG_TYPE,
+                            (isSelected ? selectedSlots : [slot]).join(","),
+                          );
+                          event.dataTransfer.effectAllowed = "copy";
+                        }}
+                        onDragOver={(event) => {
+                          if (!event.dataTransfer.types.includes("Files") || !port) return;
+                          event.preventDefault();
+                          setDropSlot(slot);
+                        }}
+                        onDragLeave={() => setDropSlot(null)}
+                        onDrop={(event) => drop(event, { slot })}
+                        className={`grid min-h-7 w-full grid-cols-[3.25rem_minmax(8rem,1fr)_3.25rem_4.25rem] items-center gap-2 px-2.5 text-left outline-none hover:bg-te-plate focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-te-orange ${
+                          isSelected || dropSlot === slot
+                            ? "bg-te-orange-soft/50 ring-1 ring-inset ring-te-orange"
+                            : isCurrent
+                              ? "bg-te-plate"
+                              : ""
+                        }`}
+                      >
+                        <span className="flex items-center gap-1.5 font-num text-[11px] font-semibold text-te-ink-2">
+                          <span
+                            aria-hidden="true"
+                            className={`size-1.5 shrink-0 rounded-full ${
+                              uploadedSlots.has(slot)
+                                ? "bg-good"
+                                : isSelected || isCurrent
+                                  ? "bg-te-orange"
+                                  : sound
+                                    ? "bg-te-ink"
+                                    : "bg-te-line-soft"
+                            }`}
+                          />
+                          {slotLabel(slot)}
+                        </span>
                         <span
-                          role="img"
-                          aria-label={t("本次上传完成", "Uploaded in this batch")}
-                          title={t("本次上传完成", "Uploaded in this batch")}
-                          className="size-1.5 shrink-0 rounded-full bg-te-green"
-                        />
-                      )}
+                          className={
+                            sound
+                              ? "truncate font-mono text-[11px] font-medium uppercase text-te-ink"
+                              : "truncate font-mono text-[11px] text-te-muted/65"
+                          }
+                        >
+                          {sound?.name ?? t("空槽", "Empty slot")}
+                        </span>
+                        <span className="truncate font-num text-[10px] font-semibold text-te-ink-2">
+                          {linked.join(" ")}
+                        </span>
+                        <span className="text-right font-num text-[10px] tabular-nums text-te-ink-2">
+                          {sound?.seconds !== undefined
+                            ? `${sound.seconds.toFixed(2)}s`
+                            : sound
+                              ? `${(sound.bytes / 1024).toFixed(1)}KB`
+                              : "—"}
+                        </span>
+                      </PlainButton>
+                    );
+                  })
+                ) : (
+                  <p className="p-4 text-center font-mono text-xs text-te-muted">
+                    {messages.device.noSamplesMatch}
+                  </p>
+                )
+              ) : !loading && !port && offlineSamples.length > 0 ? (
+                offlineSamples.map((sample, idx) => (
+                  <PlainButton
+                    key={sample.id}
+                    type="button"
+                    onClick={() => auditionOffline(sample.id)}
+                    className="grid min-h-7 w-full grid-cols-[3.25rem_minmax(8rem,1fr)_3.25rem_4.25rem] items-center gap-2 px-2.5 text-left outline-none hover:bg-te-plate focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-te-orange cursor-pointer"
+                  >
+                    <span className="flex items-center gap-1.5 font-num text-[11px] font-semibold text-te-ink-2">
+                      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-te-ink" />
+                      {slotLabel(idx + 1)}
                     </span>
-                    <span className={sound ? "truncate font-medium" : "truncate text-te-muted/70"}>
-                      {sound?.name ?? t("空槽", "Empty slot")}
+                    <span className="truncate font-mono text-[11px] font-medium uppercase text-te-ink">
+                      {sample.name}
                     </span>
-                    <span className="truncate font-num text-[10px] text-te-muted">{linked.join(" ")}</span>
-                    <span className="text-right font-num text-[10px] text-te-muted">
-                      {sound?.seconds !== undefined
-                        ? `${sound.seconds.toFixed(2)} s`
-                        : sound
-                          ? `${(sound.bytes / 1024).toFixed(1)} KB`
-                          : "—"}
+                    <span className="truncate font-mono text-[9.5px] uppercase text-te-muted">
+                      {sample.category}
+                    </span>
+                    <span className="text-right font-num text-[10px] tabular-nums text-te-ink-2">
+                      {sample.duration.toFixed(2)}s
                     </span>
                   </PlainButton>
-                );
-              })
-            ) : (
-              <p className="p-4 text-te-muted">{messages.device.noSamplesMatch}</p>
-            )}
-          </section>
+                ))
+              ) : (
+                <p className="p-4 text-center font-mono text-xs text-te-muted">
+                  {loading
+                    ? messages.device.reading
+                    : t("连接 EP‑133 以读取硬件采样槽位。", "Connect an EP-133 to read device sample slots.")}
+                </p>
+              )}
+            </section>
+          </div>
+
+          <BinderTabs
+            value={String(bank)}
+            onValueChange={(val) => selectBank(Number(val))}
+            items={binderItems}
+            onDropOnTab={
+              port
+                ? (val, event) => drop(event, { slot: bankStart(Number(val)) })
+                : undefined
+            }
+            className="shrink-0 pt-9"
+          />
         </div>
+
         <div className="flex flex-wrap items-center gap-1.5">
           <FileInput
             value={[]}

@@ -1,12 +1,14 @@
 @theme {
-  /* 工作台环境与纸张层级 */
-  --color-ground: #e6e3dc;
-  --color-ground-dot: rgba(35, 31, 32, 0.11);
-  --color-paper: #f8f7f3;
-  --color-paper-2: #ecebe5;
-  --color-paper-3: #d9d7cf;
+  /* 工作台环境与图纸层级 (TE 420-SVG measured cool-neutral palette) */
+  --color-ground: #eceeed;
+  --color-ground-grid: rgba(35, 31, 32, 0.05);
+  --color-ground-dot: rgba(35, 31, 32, 0.09);
+  --color-paper: #f8f9f8;
+  --color-paper-2: #e5e5e5;
+  --color-paper-3: #d1d3d4;
 
   /* EP-133 硬件机身与表面 */
+  --color-te-white: #ffffff;
   --color-te-chassis: #e4e3df;
   --color-te-deck: #a8aaa9;
   --color-te-plate: #f1f2f2;
@@ -14,14 +16,14 @@
   --color-te-grey: #989fa5;
   --color-te-grey-dark: #818e95;
   --color-te-ink: #231f20;
-  --color-te-ink-2: #4a4950;
+  --color-te-ink-2: #4d5158;
   --color-te-muted: #75737b;
   --color-te-pad: #221f1f;
   --color-te-pad-text: #ebe8de;
 
-  /* TE 信号色 */
-  --color-te-orange: #f05a24;
-  --color-te-orange-hot: #f15a22;
+  /* TE 信号色 (<= 8% signal budget) */
+  --color-te-orange: #f15a22;
+  --color-te-orange-hot: #f05424;
   --color-te-orange-soft: #ffd8c7;
   --color-te-blue: #5394b5;
   --color-te-red: #e52817;
@@ -54,10 +56,13 @@
   --radius-md: 6px;
   --radius-lg: 8px;
 
-  /* 精密仪器阴影 */
-  --shadow-te: 0 1px 2px rgba(24, 22, 20, 0.05), 0 14px 32px -18px rgba(24, 22, 20, 0.16);
-  --shadow-te-sm: 0 1px 2px rgba(24, 22, 20, 0.05), 0 6px 16px -12px rgba(24, 22, 20, 0.12);
-  --shadow-te-key: 0 1.5px 0 rgba(35, 31, 32, 0.28);
+  /* 精密仪器与 2.5D 物理阴影 */
+  --shadow-te: 0 1px 2px rgba(35, 31, 32, 0.06);
+  --shadow-te-sm: none;
+  --shadow-te-key: 0 2px 0 rgba(35, 31, 32, 0.28);
+  --shadow-te-bevel: 2px 2px 0 #231f20;
+  --shadow-te-bevel-soft: 2px 2px 0 #818e95;
+  --shadow-te-stack: 3px 3px 0 #d1d3d4, 4px 4px 0 #231f20;
 }
 
 .font-num {

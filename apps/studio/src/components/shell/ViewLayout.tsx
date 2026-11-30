@@ -1,9 +1,8 @@
-import { PlainButton } from "@ep133/ui/button";
+import { Tabs, TabsIndicator, TabsList, TabsTab } from "@ep133/ui/tabs";
 import type * as React from "react";
 import { useState } from "react";
 import { SampleBankBody } from "@/components/shell/SampleBankDrawer";
 import { ModuleCard } from "@/components/ui/module-card";
-import { ViewGuideBanner } from "@/components/ui/view-guide-banner";
 import { useI18n } from "@/stores/i18n-store";
 import { MODULE_CATALOG, type ModuleId, useLayoutStore, type ViewId } from "@/stores/layout-store";
 
@@ -66,7 +65,6 @@ export function ViewLayout({ view, renderModule }: ViewLayoutProps) {
   if (editing) {
     return (
       <div data-view={view} className="view-grid grid grid-cols-12 gap-3 p-3">
-        <ViewGuideBanner view={view} />
         {visibleIds.map((id) => renderCard(id))}
       </div>
     );
@@ -80,12 +78,11 @@ export function ViewLayout({ view, renderModule }: ViewLayoutProps) {
     return (
       <div
         data-view={view}
-        className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-3 min-[920px]:overflow-hidden"
+        className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto p-3 min-[920px]:overflow-hidden"
       >
-        <ViewGuideBanner view={view} />
-        <div className="flex min-h-0 flex-1 flex-col gap-3 min-[920px]:flex-row min-[920px]:items-stretch">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 min-[920px]:flex-row min-[920px]:items-stretch">
           {hasUnit ? (
-            <div className="flex w-full min-h-0 flex-col gap-3 min-[920px]:w-[336px] xl:w-[368px] min-[920px]:shrink-0 min-[920px]:overflow-y-auto thin-scroll">
+            <div className="flex w-full min-h-0 flex-col gap-3 min-[920px]:w-[320px] xl:w-[348px] min-[920px]:shrink-0 min-[920px]:overflow-y-auto thin-scroll">
               {renderCard("ep-unit", { unconstrained: true, className: "shrink-0" })}
               {hasPatterns
                 ? renderCard("patterns", {
@@ -128,9 +125,10 @@ export function ViewLayout({ view, renderModule }: ViewLayoutProps) {
     return (
       <div
         data-view={view}
-        className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-3 lg:overflow-hidden"
+        className={`flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-3 ${
+          soundsTab === "packs" ? "xl:overflow-hidden" : "lg:overflow-hidden"
+        }`}
       >
-        <ViewGuideBanner view={view} />
         <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row lg:items-stretch">
           {hasParts ? (
             <div className="flex w-full min-h-0 flex-col lg:w-[272px] lg:shrink-0">
@@ -157,29 +155,27 @@ export function ViewLayout({ view, renderModule }: ViewLayoutProps) {
     return (
       <div
         data-view={view}
-        className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-3 lg:overflow-hidden"
+        className={`flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-3 ${
+          soundsTab === "packs" ? "xl:overflow-hidden" : "lg:overflow-hidden"
+        }`}
       >
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-1 rounded-[5px] border border-te-ink/20 bg-paper-2 p-0.5">
-            {(["studio", "bank", "packs"] as const).map((tab) => {
-              const active = soundsTab === tab;
-              return (
-                <PlainButton
-                  key={tab}
-                  type="button"
-                  onClick={() => setSoundsTab(tab)}
-                  className={`rounded-[3px] px-3 py-1 font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
-                    active ? "bg-te-ink text-paper" : "text-te-ink-2 hover:text-te-ink"
-                  }`}
-                >
+          <Tabs
+            value={soundsTab}
+            onValueChange={(next) => {
+              if (next) setSoundsTab(next as SoundsSubTab);
+            }}
+          >
+            <TabsList aria-label={messages.nav.sounds}>
+              {(["studio", "bank", "packs"] as const).map((tab) => (
+                <TabsTab key={tab} value={tab}>
                   {messages.soundsTabs[tab]}
-                </PlainButton>
-              );
-            })}
-          </div>
+                </TabsTab>
+              ))}
+              <TabsIndicator />
+            </TabsList>
+          </Tabs>
         </div>
-
-        <ViewGuideBanner view={view} />
 
         {soundsTab === "studio" ? (
           <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row lg:items-stretch">
@@ -195,11 +191,11 @@ export function ViewLayout({ view, renderModule }: ViewLayoutProps) {
             ) : null}
           </div>
         ) : soundsTab === "bank" ? (
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[5px] border border-te-ink/20 bg-paper shadow-[0_1px_3px_rgba(35,31,32,0.06)]">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-sm border border-line bg-paper">
             <SampleBankBody embedded />
           </div>
         ) : (
-          <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2">
+          <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1.85fr)_minmax(280px,0.85fr)]">
             {visibleIds.includes("sample-library")
               ? renderCard("sample-library", { unconstrained: true, className: "min-h-0 flex-1" })
               : null}
@@ -216,9 +212,10 @@ export function ViewLayout({ view, renderModule }: ViewLayoutProps) {
     return (
       <div
         data-view={view}
-        className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-3 lg:overflow-hidden"
+        className={`flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-3 ${
+          soundsTab === "packs" ? "xl:overflow-hidden" : "lg:overflow-hidden"
+        }`}
       >
-        <ViewGuideBanner view={view} />
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2 lg:auto-rows-fr">
           {visibleIds.map((id) => renderCard(id, { unconstrained: true, className: "min-h-0" }))}
         </div>
@@ -228,7 +225,6 @@ export function ViewLayout({ view, renderModule }: ViewLayoutProps) {
 
   return (
     <div data-view={view} className="view-grid grid grid-cols-12 gap-3 p-3">
-      <ViewGuideBanner view={view} />
       {visibleIds.map((id) => renderCard(id))}
     </div>
   );

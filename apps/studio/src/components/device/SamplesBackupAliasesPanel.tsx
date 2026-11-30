@@ -2,7 +2,7 @@ import { GROUP_BASE, GROUPS, PAD_KEYS } from "@ep133/core/device";
 import { Button, PlainButton } from "@ep133/ui/button";
 import { Checkbox } from "@ep133/ui/checkbox";
 import { Input } from "@ep133/ui/input";
-import { Meter, MeterIndicator, MeterTrack } from "@ep133/ui/meter";
+import { MemoryDial } from "@ep133/ui/memory-dial";
 import { SelectField } from "@ep133/ui/select";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchSampleWav } from "@/api/client";
@@ -10,9 +10,8 @@ import type { DeviceSound } from "@/api/types";
 import { drawWave } from "@/components/sounds/design-draw";
 import { useConfirmAction } from "@/components/sounds/use-confirm-action";
 import { downloadAsset } from "@/components/ui/download";
-import { TermTip } from "@/components/ui/term-tip";
 import { useDesignerStore } from "@/stores/designer-store";
-import { DEVICE_MEMORY_BYTES, useDeviceStore } from "@/stores/device-store";
+import { useDeviceStore } from "@/stores/device-store";
 import { useI18n } from "@/stores/i18n-store";
 import { useStudioStore } from "@/stores/studio-store";
 
@@ -21,12 +20,8 @@ const EMPTY_ALIASES: Record<string, string> = {};
 const OfficialArchiveReviewCard =
   import.meta.env.MODE === "browser" ? lazy(() => import("./OfficialArchiveReviewCard")) : null;
 
-function formatMegabytes(bytes: number): string {
-  return `${(bytes / 1e6).toFixed(1)} MB`;
-}
-
 export function SamplesBackupAliasesPanel() {
-  const { messages, isBeginner } = useI18n();
+  const { locale, messages } = useI18n();
   const isDeviceView = useStudioStore((s) => s.view === "device");
   const setView = useStudioStore((s) => s.setView);
   const customAliases = useStudioStore((s) => s.server?.kit.custom) ?? EMPTY_CUSTOM;
@@ -111,25 +106,21 @@ export function SamplesBackupAliasesPanel() {
     [allAliases],
   );
 
-  const memoryPct = listing ? Math.min(100, Math.round((listing.bytes / DEVICE_MEMORY_BYTES) * 100)) : 0;
-
   const backupTotal = backup?.total ?? 0;
   const backupDone = backup?.done ?? 0;
   const backupPct = backupTotal > 0 ? Math.round((backupDone / backupTotal) * 100) : 0;
   const backupMsg = typeof backup?.message === "string" ? backup.message : "";
   const backupReused = typeof backup?.reused === "number" ? backup.reused : 0;
   const showBackupProgress = Boolean(backup && (backupBusy || backup.stage));
+  const localizedWaveMessage =
+    waveMessage === "Choose a sample to inspect" && locale === "zh-CN"
+      ? "选择左侧采样查看波形"
+      : waveMessage;
 
   return (
     <div className="grid grid-cols-1 gap-4 text-xs xl:grid-cols-12">
       {/* Left: Sample library & Backup */}
       <div className="min-w-0 space-y-3 xl:col-span-8">
-        {isBeginner && (
-          <p className="rounded-[2px] border border-te-orange/40 bg-te-orange-soft/60 px-2.5 py-1.5 font-mono text-[10px] text-te-ink">
-            {messages.device.backupSafetyTip}
-          </p>
-        )}
-
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <Button
@@ -152,7 +143,7 @@ export function SamplesBackupAliasesPanel() {
               placeholder={messages.device.searchPlaceholder}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="h-7 w-44 rounded-[4px] border border-te-ink/20 bg-paper px-2 text-xs text-te-ink"
+              className="h-7 w-44 rounded-sm border border-line bg-te-white px-2 text-xs text-te-ink"
             />
 
             <label
@@ -169,7 +160,6 @@ export function SamplesBackupAliasesPanel() {
           </div>
 
           <div className="flex items-center gap-1.5">
-            <TermTip id="backup" />
             <Button
               type="button"
               size="sm"
@@ -189,26 +179,19 @@ export function SamplesBackupAliasesPanel() {
 
         {/* Memory meter */}
         {listing && (
-          <div className="space-y-1.5 rounded-[5px] border border-te-ink/15 bg-paper-2/65 p-2.5">
-            <div className="flex items-center justify-between font-mono text-[10px]">
-              <span className="font-semibold text-te-ink">
-                {listing.occupied} {messages.device.soundsWord} · {listing.empty}{" "}
-                {messages.device.emptySlotsWord} · {formatMegabytes(listing.bytes)}
-              </span>
-              <span className="font-num text-te-muted">{formatMegabytes(listing.bytes)} / ~128 MB</span>
-            </div>
-            <Meter min={0} max={100} value={memoryPct} aria-label="Device sample memory">
-              <MeterTrack>
-                <MeterIndicator accent="ink" />
-              </MeterTrack>
-            </Meter>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-te-plate p-2.5">
+            <span className="font-mono text-[10px] font-semibold text-te-ink">
+              {listing.occupied} {messages.device.soundsWord} · {listing.empty}{" "}
+              {messages.device.emptySlotsWord}
+            </span>
+            <MemoryDial usedMb={listing.bytes / 1e6} totalMb={128} label="MEM" size="sm" />
           </div>
         )}
 
         {/* Backup live progress */}
         {showBackupProgress && backup && (
-          <div className="space-y-1 rounded-[5px] border border-te-ink/18 bg-paper-2 p-2">
-            <div className="h-2 w-full overflow-hidden rounded-[2px] bg-paper-3">
+          <div className="space-y-1 rounded-sm border border-line bg-te-plate p-2">
+            <div className="h-2 w-full overflow-hidden rounded-xs bg-paper-3">
               <div
                 className={`h-full transition-all duration-150 ${
                   backup.stage === "failed" ? "bg-te-red" : "bg-te-orange"
@@ -232,7 +215,7 @@ export function SamplesBackupAliasesPanel() {
 
         {/* Sample list + inspector */}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
-          <div className="md:col-span-6 max-h-[290px] space-y-1 overflow-y-auto thin-scroll rounded-[6px] border border-te-ink/15 bg-paper p-1.5">
+          <div className="md:col-span-6 max-h-72 space-y-1 overflow-y-auto thin-scroll rounded-sm border border-line bg-paper p-1.5">
             {!listing ? (
               <p className="py-10 text-center font-mono text-[11px] text-te-muted">
                 {messages.device.scanHint}
@@ -249,10 +232,10 @@ export function SamplesBackupAliasesPanel() {
                     key={sound.slot}
                     type="button"
                     onClick={() => void selectSample(sound)}
-                    className={`flex w-full items-center justify-between gap-2 rounded-[2px] border px-2 py-1 text-left cursor-pointer transition-colors ${
+                    className={`flex w-full items-center justify-between gap-2 rounded-xs border px-2 py-1 text-left cursor-pointer transition-colors ${
                       active
-                        ? "border-te-ink bg-te-ink text-paper"
-                        : "border-transparent bg-paper-2/60 text-te-ink hover:border-te-ink/30"
+                        ? "border-te-ink bg-te-ink text-te-white"
+                        : "border-transparent bg-te-plate text-te-ink hover:border-line-strong"
                     }`}
                   >
                     <span className="font-num shrink-0 font-mono text-[11px] font-bold">
@@ -268,9 +251,9 @@ export function SamplesBackupAliasesPanel() {
             )}
           </div>
 
-          <div className="md:col-span-6 space-y-2 rounded-[6px] border border-te-ink/15 bg-paper-2/60 p-2.5">
+          <div className="md:col-span-6 space-y-2 rounded-sm border border-line bg-te-plate p-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] font-bold text-te-ink truncate">
+              <span className="truncate font-mono text-[11px] font-bold text-te-ink">
                 {selectedSound
                   ? `${String(selectedSound.slot).padStart(3, "0")} ${selectedSound.name}`
                   : messages.device.sampleInspector}
@@ -288,7 +271,7 @@ export function SamplesBackupAliasesPanel() {
                   <PlainButton
                     type="button"
                     onClick={() => void downloadAsset(fetchSampleWav(selectedSound.slot))}
-                    className="inline-flex h-6 items-center rounded-[4px] border border-te-ink/20 bg-paper px-2 font-mono text-[10px] font-semibold text-te-ink hover:border-te-ink/40 hover:bg-white"
+                    className="inline-flex h-6 items-center rounded-sm border border-line bg-te-white px-2 font-mono text-[10px] font-semibold text-te-ink hover:border-te-ink"
                   >
                     {messages.device.wav}
                   </PlainButton>
@@ -296,11 +279,11 @@ export function SamplesBackupAliasesPanel() {
               )}
             </div>
 
-            <div className="relative overflow-hidden rounded-[6px] border border-te-ink/30 bg-[#070708]">
-              <canvas ref={waveCanvasRef} className="block h-[88px] w-full" />
+            <div className="relative overflow-hidden rounded-sm border border-te-ink bg-te-screen">
+              <canvas ref={waveCanvasRef} className="block h-22 w-full" />
               {!waveBuffer && (
-                <div className="pointer-events-none absolute inset-0 flex items-center justify-center font-mono text-[11px] text-[#ebe8de]/55">
-                  {waveMessage}
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center font-mono text-[11px] text-te-screen-text/55">
+                  {localizedWaveMessage}
                 </div>
               )}
             </div>
@@ -308,29 +291,29 @@ export function SamplesBackupAliasesPanel() {
             {selectedSound && (
               <>
                 <dl className="grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[10px]">
-                  <div className="flex justify-between border-b border-te-ink/10 pb-0.5">
+                  <div className="flex justify-between border-b border-te-line-soft pb-0.5">
                     <dt className="text-te-muted uppercase">{messages.device.length}</dt>
                     <dd className="font-num text-te-ink">{selectedSound.seconds.toFixed(3)} s</dd>
                   </div>
-                  <div className="flex justify-between border-b border-te-ink/10 pb-0.5">
+                  <div className="flex justify-between border-b border-te-line-soft pb-0.5">
                     <dt className="text-te-muted uppercase">{messages.device.channels}</dt>
                     <dd className="text-te-ink">
                       {selectedSound.channels === 2 ? messages.sounds.stereo : messages.sounds.mono}
                     </dd>
                   </div>
-                  <div className="flex justify-between border-b border-te-ink/10 pb-0.5">
+                  <div className="flex justify-between border-b border-te-line-soft pb-0.5">
                     <dt className="text-te-muted uppercase">{messages.device.rate}</dt>
                     <dd className="font-num text-te-ink">{selectedSound.samplerate} Hz</dd>
                   </div>
-                  <div className="flex justify-between border-b border-te-ink/10 pb-0.5">
+                  <div className="flex justify-between border-b border-te-line-soft pb-0.5">
                     <dt className="text-te-muted uppercase">{messages.device.size}</dt>
                     <dd className="font-num text-te-ink">{(selectedSound.bytes / 1024).toFixed(1)} KB</dd>
                   </div>
-                  <div className="flex justify-between border-b border-te-ink/10 pb-0.5">
+                  <div className="flex justify-between border-b border-te-line-soft pb-0.5">
                     <dt className="text-te-muted uppercase">{messages.device.root}</dt>
                     <dd className="text-te-ink">{selectedSound.root || "—"}</dd>
                   </div>
-                  <div className="flex justify-between border-b border-te-ink/10 pb-0.5">
+                  <div className="flex justify-between border-b border-te-line-soft pb-0.5">
                     <dt className="text-te-muted uppercase">{messages.device.mode}</dt>
                     <dd className="text-te-ink">{selectedSound.playmode || "—"}</dd>
                   </div>
@@ -383,11 +366,10 @@ export function SamplesBackupAliasesPanel() {
       </div>
 
       {/* Right: Sound aliases */}
-      <div className="min-w-0 space-y-2.5 border-t border-te-ink/20 pt-3 xl:col-span-4 xl:border-l xl:border-t-0 xl:pl-4 xl:pt-0">
+      <div className="min-w-0 space-y-2.5 border-t border-te-line-soft pt-3 xl:col-span-4 xl:border-l xl:border-t-0 xl:pl-4 xl:pt-0">
         <div className="flex items-center justify-between">
-          <h4 className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-te-muted">
+          <h4 className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-te-ink-2">
             {messages.device.soundAliases}
-            <TermTip id="aliases" />
           </h4>
           <span className="font-mono text-[10px] text-te-muted">
             {customEntries.length} {messages.device.customCount}
@@ -409,13 +391,13 @@ export function SamplesBackupAliasesPanel() {
             placeholder={messages.device.aliasPlaceholder}
             value={aliasName}
             onChange={(e) => setAliasName(e.target.value)}
-            className="h-7 min-w-0 flex-1 rounded-[4px] border border-te-ink/20 bg-paper px-2 text-xs text-te-ink"
+            className="h-7 min-w-28 flex-1 rounded-sm border border-line bg-te-white px-2 text-xs text-te-ink"
           />
           <SelectField
             aria-label="Alias target"
             value={aliasTarget}
             onValueChange={setAliasTarget}
-            className="h-7 rounded-[4px] border border-te-ink/20 bg-paper px-1.5 font-mono text-xs text-te-ink"
+            className="h-7 rounded-sm border border-line bg-te-white px-1.5 font-mono text-xs text-te-ink"
             items={[
               ...GROUPS.map((group) => ({
                 type: "group" as const,
@@ -434,16 +416,16 @@ export function SamplesBackupAliasesPanel() {
           </Button>
         </form>
 
-        <div className="space-y-1 max-h-[160px] overflow-y-auto thin-scroll">
+        <div className="space-y-1 max-h-40 overflow-y-auto thin-scroll">
           {customEntries.length === 0 ? (
-            <p className="rounded-[2px] bg-paper-2/70 p-2 font-mono text-[10px] text-te-muted">
+            <p className="rounded-xs bg-te-plate p-2 font-mono text-[10px] text-te-muted">
               {messages.device.noCustomAliases}
             </p>
           ) : (
             customEntries.map(([name, target]) => (
               <div
                 key={name}
-                className="flex items-center justify-between gap-2 rounded-[2px] border border-te-ink/25 bg-paper px-2 py-1 font-mono text-[11px]"
+                className="flex items-center justify-between gap-2 rounded-xs border border-line bg-te-white px-2 py-1 font-mono text-[11px]"
               >
                 <span className="truncate font-semibold text-te-ink">
                   {name} <span className="text-te-muted">→</span> {target}
@@ -460,11 +442,11 @@ export function SamplesBackupAliasesPanel() {
           )}
         </div>
 
-        <details className="rounded-[2px] border border-te-ink/20 bg-paper-2/60 p-2">
-          <summary className="cursor-pointer font-mono text-[10px] font-semibold uppercase text-te-muted hover:text-te-ink">
+        <details className="rounded-xs border border-line bg-te-plate p-2">
+          <summary className="cursor-pointer font-mono text-[10px] font-semibold uppercase text-te-ink-2 hover:text-te-ink">
             {messages.device.allKitNames} ({builtInEntries.length})
           </summary>
-          <div className="mt-1.5 grid max-h-[150px] grid-cols-2 gap-1 overflow-y-auto thin-scroll font-mono text-[10px]">
+          <div className="mt-1.5 grid max-h-36 grid-cols-2 gap-1 overflow-y-auto thin-scroll font-mono text-[10px]">
             {builtInEntries.map(([name, target]) => (
               <div key={name} className="flex justify-between gap-1 truncate px-1">
                 <span className="truncate text-te-ink">{name}</span>

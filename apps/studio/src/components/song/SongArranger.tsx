@@ -1,18 +1,21 @@
 import { Button, PlainButton } from "@ep133/ui/button";
+import { ClipCapsule, type ClipCurvePoint, type ClipMiniStep } from "@ep133/ui/clip-capsule";
 import { Input, Textarea } from "@ep133/ui/input";
+import { KeycapBadge } from "@ep133/ui/keycap-badge";
+import { LcdReadout } from "@ep133/ui/lcd-readout";
 import { SelectField } from "@ep133/ui/select";
+import { Tabs, TabsIndicator, TabsList, TabsTab } from "@ep133/ui/tabs";
 import { Toggle } from "@ep133/ui/toggle";
 import { FilePlus2Icon, PlayIcon, RepeatIcon, SaveIcon, SquareIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { SongSummary } from "@/api/types";
-import { TermTip } from "@/components/ui/term-tip";
 import {
   DRAG_PATTERN_TYPE,
   DRAG_SECTION_TYPE,
   formatSeconds,
-  LANE_COLOURS,
   measureSection,
 } from "@/domain/arranger";
+import { useEditorStore } from "@/stores/editor-store";
 import { useI18n } from "@/stores/i18n-store";
 import { useSongStore } from "@/stores/song-store";
 import { useStudioStore } from "@/stores/studio-store";
@@ -20,9 +23,86 @@ import { useStudioStore } from "@/stores/studio-store";
 const EMPTY_SONGS: SongSummary[] = [];
 
 const ARR_TOOL_CLS =
-  "rounded-[3px] border border-transparent bg-transparent px-1 py-0.5 font-num text-[11px] leading-none text-te-ink-2 hover:border-te-ink/30 hover:bg-white hover:text-te-ink cursor-pointer";
+  "rounded-xs border border-transparent bg-transparent px-1 py-0.5 font-num text-[11px] leading-none text-te-ink-2 hover:border-line-strong hover:bg-te-white hover:text-te-ink cursor-pointer";
 const ARR_LANE_BASE_CLS =
-  "flex min-h-[38px] min-w-0 items-center gap-1.5 border-r border-b border-r-te-ink/20 border-b-paper-3 bg-paper px-1.5 py-1 [&.arr-drop]:shadow-[inset_0_0_0_2px_var(--color-te-orange)]";
+  "flex min-h-13 min-w-0 items-center gap-2 border-r border-b border-r-te-ink border-b-te-line-soft bg-paper px-2 py-1.5 [&.arr-drop]:ring-2 [&.arr-drop]:ring-inset [&.arr-drop]:ring-te-orange";
+const KEYCAP_GROUPS = ["A", "B", "C", "D"] as const;
+
+type DerivedClip =
+  | { kind: "midi-grid"; lanes: number; totalSteps: number; steps: ClipMiniStep[] }
+  | { kind: "ink-wave"; peaks: number[]; stereo: boolean }
+  | { kind: "automation-curve"; points: ClipCurvePoint[] };
+
+function deriveClipContent(lane: string, laneIdx: number, patternText?: string): DerivedClip {
+  if (/fader|auto|fx|sweep/i.test(lane)) {
+    return {
+      kind: "automation-curve",
+      points: [
+        { x: 0.05, y: 0.3 },
+        { x: 0.34, y: 0.72 },
+        { x: 0.66, y: 0.42 },
+        { x: 0.94, y: 0.8 },
+      ],
+    };
+  }
+
+  const lines = (patternText ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !line.startsWith("@") && !line.startsWith("#") && line.includes(":"));
+
+  if (/bass|chord|pad|vocal|sample|melod|lead|keys|bossa/i.test(lane) || (laneIdx % 3 === 1 && lines.length === 0)) {
+    const tokens = lines.map((line) => (line.split(":")[1] ?? "").replace(/[\s|]/g, "")).join("");
+    const peaks = Array.from({ length: 24 }, (_, idx) => {
+      if (tokens.length > 0) {
+        const ch = tokens[Math.floor((idx / 24) * tokens.length)] ?? ".";
+        if (ch === "X") return 0.95;
+        if (ch === "x" || /[5-9]/.test(ch)) return 0.72;
+        if (ch === "-") return 0.48;
+        if (ch === "o" || /[1-4]/.test(ch)) return 0.34;
+        return 0.08;
+      }
+      return idx % 6 === 0 ? 0.85 : idx % 3 === 0 ? 0.52 : 0.16;
+    });
+    return { kind: "ink-wave", peaks, stereo: laneIdx % 4 === 2 };
+  }
+
+  const steps: ClipMiniStep[] = [];
+  const trackLines = lines.slice(0, 3);
+  trackLines.forEach((line, rowIdx) => {
+    const seq = (line.split(":")[1] ?? "").replace(/[\s|]/g, "").slice(0, 16);
+    for (let stepIdx = 0; stepIdx < seq.length; stepIdx++) {
+      const ch = seq[stepIdx] ?? ".";
+      if (ch === "." || ch === "-") continue;
+      let holdLen = 1;
+      while (stepIdx + holdLen < seq.length && seq[stepIdx + holdLen] === "-") {
+        holdLen++;
+      }
+      steps.push({
+        lane: rowIdx,
+        step: stepIdx,
+        length: holdLen,
+        accent: ch === "X",
+      });
+    }
+  });
+
+  if (steps.length === 0) {
+    steps.push(
+      { lane: 0, step: 0, accent: true },
+      { lane: 0, step: 8, accent: true },
+      { lane: 1, step: 4 },
+      { lane: 1, step: 12 },
+    );
+  }
+
+  return {
+    kind: "midi-grid",
+    lanes: Math.max(2, Math.min(3, trackLines.length || 2)),
+    totalSteps: 16,
+    steps,
+  };
+}
 
 export function SongArranger() {
   const { messages } = useI18n();
@@ -59,6 +139,7 @@ export function SongArranger() {
 
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [draggingOver, setDraggingOver] = useState(false);
+  const [viewMode, setViewMode] = useState<"timeline" | "text">("timeline");
   const gridHostRef = useRef<HTMLElement>(null);
   const activeDropRef = useRef<HTMLElement | null>(null);
   const playingColRef = useRef<number | null>(null);
@@ -222,9 +303,15 @@ export function SongArranger() {
     }
   };
 
+  const primaryBpm = timings.find((t) => typeof t.bpm === "number")?.bpm ?? 120;
+  const patternByName = useMemo(
+    () => new Map((library?.patterns ?? []).map((pat) => [pat.name, pat])),
+    [library],
+  );
+
   return (
     <div className="space-y-3">
-      {/* Top Song Selector & Save Bar */}
+      {/* Top Song Selector, Save Bar & Timeline/Text Mode */}
       <div className="flex flex-wrap items-center gap-2">
         <SelectField
           aria-label="Open a saved song"
@@ -234,7 +321,7 @@ export function SongArranger() {
             const chosen = songs.find((s) => s.name === value);
             if (chosen) openSong(chosen);
           }}
-          className="min-w-[160px] max-w-[220px] rounded-[4px] border border-te-ink/20 bg-white px-2 py-1 font-mono text-xs text-te-ink disabled:opacity-50"
+          className="min-w-40 max-w-56 rounded-sm border border-line bg-te-white px-2 py-1 font-mono text-xs text-te-ink disabled:opacity-50"
           items={[
             {
               value: "",
@@ -253,7 +340,7 @@ export function SongArranger() {
           placeholder={messages.song.songNamePlaceholder}
           spellCheck={false}
           aria-label="Song name"
-          className="min-w-[130px] flex-1 max-w-[200px] rounded-[4px] border border-te-ink/20 bg-white px-2.5 py-1 font-mono text-xs text-te-ink focus:outline-2 focus:outline-te-orange"
+          className="min-w-32 max-w-52 flex-1 rounded-sm border border-line bg-te-white px-2.5 py-1 font-mono text-xs text-te-ink focus:outline-2 focus:outline-te-orange"
         />
 
         <Button size="sm" variant="primary" onClick={() => void saveSong()}>
@@ -283,276 +370,327 @@ export function SongArranger() {
           <FilePlus2Icon className="size-3.5" aria-hidden="true" />
           {messages.song.new}
         </Button>
+
+        <div className="ml-auto">
+          <Tabs
+            value={viewMode}
+            onValueChange={(next) => {
+              if (next) setViewMode(next as "timeline" | "text");
+            }}
+          >
+            <TabsList aria-label="Song view mode">
+              <TabsTab value="timeline">PROJECT.01</TabsTab>
+              <TabsTab value="text">{messages.beat.tabText}</TabsTab>
+              <TabsIndicator />
+            </TabsList>
+          </Tabs>
+        </div>
       </div>
 
-      <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.07em] text-te-muted">
-        <span>{messages.song.arrangeHint}</span>
-        <TermTip id="sectionLayer" />
-      </div>
-
-      {/* Interactive Arranger Grid */}
-      <section
-        ref={gridHostRef}
-        aria-label="Song arrangement timeline grid"
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-        className={`thin-scroll overflow-x-auto rounded-[6px] border border-te-ink/20 bg-white shadow-[var(--shadow-te-sm)] ${
-          draggingOver ? "outline-2 outline-dashed outline-te-orange outline-offset-2" : ""
-        }`}
-      >
-        <div className="grid min-w-max" style={{ gridTemplateColumns }}>
-          <div className="flex min-w-0 flex-col justify-between border-r border-b border-r-te-ink/20 border-b-te-ink/20 bg-paper px-2 py-1.5">
-            <span className="font-num text-[9px] uppercase tracking-[0.08em] text-te-muted">
-              {messages.song.cornerLabel}
-            </span>
-            {totalSeconds > 0 ? (
-              <span className="font-num text-[15px] font-bold text-te-ink">
-                {formatSeconds(totalSeconds)}
-              </span>
-            ) : null}
+      {viewMode === "timeline" ? (
+        <div className="space-y-2.5">
+          {/* PROJECT.01 2.5D Stacked Header */}
+          <div className="rounded-sm border border-te-ink bg-te-orange px-4 py-1 text-center font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-te-white shadow-te-stack">
+            PROJECT.01 · {(name.trim() || "UNTITLED").toUpperCase()}
           </div>
 
-          {sections.map((section, col) => {
-            const timing = timings[col] ?? { empty: true };
-            let detail = messages.song.emptySectionDetail;
-            if (timing.problem) detail = messages.song.cantPlaySection;
-            else if (timing.song && timing.seconds) detail = `song · ${formatSeconds(timing.seconds)}`;
-            else if (timing.seconds && timing.beats && timing.bpm) {
-              const barNum = +(timing.beats / 4).toFixed(2);
-              detail = `${barNum} ${timing.beats === 4 ? messages.beat.barUnit : messages.beat.barsUnit} · ${timing.bpm} · ${formatSeconds(timing.seconds)}`;
-            }
-
-            return (
-              <div
-                key={section.id}
-                data-column={col}
-                data-drop="section"
-                title={timing.problem}
-                className={`group relative min-w-0 cursor-grab select-none border-r border-b border-r-paper-3 border-b-te-ink/20 px-1.5 pt-1.5 pb-[7px] [&.arr-drop]:shadow-[inset_0_0_0_2px_var(--color-te-orange)] [&.arr-playing]:bg-te-orange-soft/65 [&.arr-playing_.arr-progress]:w-[calc(var(--arr-progress,0)*100%)] ${
-                  timing.problem ? "bg-[#ffe9c2]" : "bg-paper"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <PlainButton
-                    type="button"
-                    draggable
-                    aria-label={`Drag section ${col + 1} to reorder`}
-                    title="Drag to reorder section"
-                    onDragStart={(ev) => {
-                      ev.dataTransfer.setData(DRAG_SECTION_TYPE, String(col));
-                      ev.dataTransfer.effectAllowed = "move";
-                    }}
-                    className="cursor-grab border-0 bg-transparent p-0 text-left font-num text-[14px] font-bold text-te-ink"
-                  >
-                    {col + 1}
-                  </PlainButton>
-                  <span className="inline-flex items-center gap-[1px] font-num text-xs">
-                    <PlainButton
-                      type="button"
-                      className={ARR_TOOL_CLS}
-                      aria-label={`Play section ${col + 1} fewer times`}
-                      title="Play it fewer times"
-                      onClick={() => stepRepeat(col, -1)}
-                    >
-                      −
-                    </PlainButton>
-                    <span>×{section.repeat}</span>
-                    <PlainButton
-                      type="button"
-                      className={ARR_TOOL_CLS}
-                      aria-label={`Play section ${col + 1} more times`}
-                      title="Play it more times"
-                      onClick={() => stepRepeat(col, 1)}
-                    >
-                      +
-                    </PlainButton>
-                  </span>
-                </div>
-                <div
-                  className={`mt-0.5 truncate font-num text-[10px] ${
-                    timing.problem ? "text-[#9a5b00]" : "text-te-muted"
-                  }`}
-                >
-                  {detail}
-                </div>
-                <div className="mt-[3px] flex gap-[1px] opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-                  <PlainButton
-                    type="button"
-                    className={ARR_TOOL_CLS}
-                    aria-label={`Move section ${col + 1} earlier`}
-                    title="Move earlier"
-                    onClick={() => moveSection(col, col - 1)}
-                  >
-                    ←
-                  </PlainButton>
-                  <PlainButton
-                    type="button"
-                    className={ARR_TOOL_CLS}
-                    aria-label={`Move section ${col + 1} later`}
-                    title="Move later"
-                    onClick={() => moveSection(col, col + 1)}
-                  >
-                    →
-                  </PlainButton>
-                  <PlainButton
-                    type="button"
-                    className={ARR_TOOL_CLS}
-                    aria-label={`Duplicate section ${col + 1}`}
-                    title="Duplicate"
-                    onClick={() => duplicateSection(col)}
-                  >
-                    ⧉
-                  </PlainButton>
-                  <PlainButton
-                    type="button"
-                    className={ARR_TOOL_CLS}
-                    aria-label={`Remove section ${col + 1}`}
-                    title="Remove this section"
-                    onClick={() => removeSection(col)}
-                  >
-                    ✕
-                  </PlainButton>
-                </div>
-                <div className="arr-progress absolute -bottom-[1px] left-0 h-[3px] w-0 bg-te-orange" />
-              </div>
-            );
-          })}
-
-          <PlainButton
-            type="button"
-            data-drop="new-section"
-            style={{ gridArea: `1 / ${sections.length + 2}` }}
-            aria-label="Add section"
-            title="Add a section (copy of last one), or drop a pattern here"
-            onClick={() => {
-              const last = sections.at(-1);
-              addSection(last ? last.layers : []);
-            }}
-            className="min-w-0 cursor-pointer border-b border-b-te-ink/20 bg-paper-2 text-[20px] font-light text-te-ink-2 hover:bg-te-orange-soft/65 hover:text-te-ink [&.arr-drop]:shadow-[inset_0_0_0_2px_var(--color-te-orange)]"
-          >
-            +
-          </PlainButton>
-
-          {lanes.map((lane, laneIdx) => {
-            const color = LANE_COLOURS[laneIdx % LANE_COLOURS.length] ?? "#ff5a1f";
-            const missing = !knownNames.has(lane);
-            return (
-              <div key={lane} className="contents">
-                <div
-                  data-lane={lane}
-                  data-drop="lane"
-                  title={missing ? `no pattern or song named '${lane}'` : undefined}
-                  className={`group ${ARR_LANE_BASE_CLS}`}
-                >
-                  <span
-                    className="size-2.5 flex-none rounded-[2px] border border-te-ink/35"
-                    style={{ background: color }}
-                  />
-                  <PlainButton
-                    type="button"
-                    title="Click to hear it once"
-                    onClick={() => void auditionOnce(lane)}
-                    className={`min-w-0 flex-1 cursor-pointer truncate border-0 bg-transparent p-0 text-left font-mono text-xs font-semibold hover:text-te-orange ${
-                      missing ? "text-[#c23b0b] line-through" : "text-te-ink"
-                    }`}
-                  >
-                    {lane}
-                  </PlainButton>
-                  <span className="inline-flex opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-                    <PlainButton
-                      type="button"
-                      className={ARR_TOOL_CLS}
-                      aria-label={`Move lane ${lane} up`}
-                      title="Move lane up (top lit lane sets section BPM)"
-                      onClick={() => moveLane(lane, -1)}
-                    >
-                      ↑
-                    </PlainButton>
-                    <PlainButton
-                      type="button"
-                      className={ARR_TOOL_CLS}
-                      aria-label={`Move lane ${lane} down`}
-                      title="Move lane down"
-                      onClick={() => moveLane(lane, 1)}
-                    >
-                      ↓
-                    </PlainButton>
-                    <PlainButton
-                      type="button"
-                      className={ARR_TOOL_CLS}
-                      aria-label={`Remove lane ${lane}`}
-                      title="Remove lane from song"
-                      onClick={() => removeLane(lane)}
-                    >
-                      ✕
-                    </PlainButton>
-                  </span>
-                </div>
-
-                {sections.map((section, col) => {
-                  const on = section.layers.includes(lane);
-                  return (
-                    <PlainButton
-                      key={`${lane}-${section.id}`}
-                      type="button"
-                      data-column={col}
-                      data-lane={lane}
-                      data-drop="cell"
-                      aria-pressed={on}
-                      aria-label={`${on ? "Disable" : "Enable"} ${lane} in section ${col + 1}`}
-                      title={`${on ? "Stop playing" : "Play"} ${lane} in section ${col + 1}`}
-                      onClick={() => toggleCell(lane, col)}
-                      className={`relative min-h-[38px] min-w-0 cursor-pointer border-r border-b border-r-paper-3 border-b-paper-3 bg-transparent p-0 outline-none focus-visible:outline-2 focus-visible:outline-te-orange focus-visible:-outline-offset-3 [&.arr-drop]:shadow-[inset_0_0_0_2px_var(--color-te-orange)] [&.arr-playing]:bg-te-orange-soft/55 before:absolute before:inset-x-[5px] before:inset-y-[7px] before:rounded-[4px] before:content-[''] ${
-                        on
-                          ? "before:border before:border-te-ink/35 before:[background:var(--lane,var(--color-te-orange))] before:shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1px_2px_rgba(35,31,32,0.18)]"
-                          : "before:border before:border-dashed before:border-paper-3 hover:before:border-te-ink-2"
-                      }`}
-                      style={on ? ({ "--lane": color } as React.CSSProperties) : undefined}
-                    >
-                      {on && section.repeat > 1 ? (
-                        <span className="relative z-[1] float-right mr-[9px] font-num text-[10px] font-bold text-te-ink">
-                          ×{section.repeat}
-                        </span>
-                      ) : null}
-                    </PlainButton>
-                  );
-                })}
-
-                <div className="min-w-0 border-r border-b border-r-paper-3 border-b-paper-3 bg-paper-2" />
-              </div>
-            );
-          })}
-
-          <div
-            data-drop="new-lane"
-            title="Drag a pattern from the list onto this row to add a lane"
-            className={`${ARR_LANE_BASE_CLS} border-b-0 text-[11px] italic ${
-              draggingOver ? "text-te-ink" : "text-te-muted"
+          {/* Interactive Arranger Grid */}
+          <section
+            ref={gridHostRef}
+            aria-label="Song arrangement timeline grid"
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            className={`thin-scroll overflow-x-auto rounded-sm border border-te-ink bg-te-white ${
+              draggingOver ? "outline-2 outline-dashed outline-te-orange outline-offset-2" : ""
             }`}
           >
-            {messages.song.dropPatternHere}
-          </div>
-          {sections.map((section, col) => (
-            <div
-              key={`empty-${section.id}`}
-              data-column={col}
-              data-drop="new-lane"
-              className={`relative min-h-[38px] min-w-0 border-r border-r-paper-3 bg-transparent before:absolute before:inset-x-[5px] before:inset-y-[7px] before:rounded-[4px] before:border before:border-dashed before:content-[''] [&.arr-drop]:shadow-[inset_0_0_0_2px_var(--color-te-orange)] ${
-                draggingOver ? "before:border-paper-3" : "before:border-transparent"
-              }`}
-            />
-          ))}
-          <div className="min-w-0 border-r border-r-paper-3 bg-paper-2" />
-        </div>
+            <div className="grid min-w-max" style={{ gridTemplateColumns }}>
+              <div className="flex min-w-0 flex-col justify-between gap-1 border-r border-b border-r-te-ink border-b-te-ink bg-te-plate px-2 py-1.5">
+                <LcdReadout value={Math.round(primaryBpm)} unit="BPM" tone="white" size="sm" />
+                <span className="font-num text-[10px] font-bold tabular-nums text-te-ink-2">
+                  {totalSeconds > 0 ? formatSeconds(totalSeconds) : "0s"}
+                </span>
+              </div>
 
-        {sections.length === 0 && lanes.length === 0 ? (
-          <p className="m-0 p-3.5 text-xs text-te-muted">{messages.song.emptyState}</p>
-        ) : null}
-      </section>
+              {sections.map((section, col) => {
+                const timing = timings[col] ?? { empty: true };
+                let detail = messages.song.emptySectionDetail;
+                if (timing.problem) detail = messages.song.cantPlaySection;
+                else if (timing.song && timing.seconds) detail = `song · ${formatSeconds(timing.seconds)}`;
+                else if (timing.seconds && timing.beats && timing.bpm) {
+                  const barNum = +(timing.beats / 4).toFixed(2);
+                  detail = `${barNum} ${timing.beats === 4 ? messages.beat.barUnit : messages.beat.barsUnit} · ${formatSeconds(timing.seconds)}`;
+                }
+                const sceneCode = `S.${String(col + 1).padStart(2, "0")}`;
+
+                return (
+                  <div
+                    key={section.id}
+                    data-column={col}
+                    data-drop="section"
+                    title={timing.problem}
+                    className={`group relative min-w-0 cursor-grab select-none border-r border-b border-r-te-line-soft border-b-te-ink px-1.5 pt-1 pb-2 [&.arr-drop]:ring-2 [&.arr-drop]:ring-inset [&.arr-drop]:ring-te-orange [&.arr-playing]:bg-te-orange-soft/50 [&.arr-playing_.arr-progress]:w-[calc(var(--arr-progress,0)*100%)] ${
+                      timing.problem ? "bg-warn/25" : "bg-te-plate"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <PlainButton
+                        type="button"
+                        draggable
+                        aria-label={`Drag section ${col + 1} to reorder`}
+                        title="Drag to reorder section"
+                        onDragStart={(ev) => {
+                          ev.dataTransfer.setData(DRAG_SECTION_TYPE, String(col));
+                          ev.dataTransfer.effectAllowed = "move";
+                        }}
+                        className="cursor-grab border-0 bg-transparent p-0 text-left font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-te-ink"
+                      >
+                        {sceneCode}
+                      </PlainButton>
+                      <span className="inline-flex items-center gap-0.5 font-num text-xs">
+                        <PlainButton
+                          type="button"
+                          className={ARR_TOOL_CLS}
+                          aria-label={`Play section ${col + 1} fewer times`}
+                          title="Play it fewer times"
+                          onClick={() => stepRepeat(col, -1)}
+                        >
+                          −
+                        </PlainButton>
+                        <span className="font-bold">×{section.repeat}</span>
+                        <PlainButton
+                          type="button"
+                          className={ARR_TOOL_CLS}
+                          aria-label={`Play section ${col + 1} more times`}
+                          title="Play it more times"
+                          onClick={() => stepRepeat(col, 1)}
+                        >
+                          +
+                        </PlainButton>
+                      </span>
+                    </div>
+                    <div
+                      className={`mt-0.5 truncate font-num text-[10px] ${
+                        timing.problem ? "text-te-red" : "text-te-ink-2"
+                      }`}
+                    >
+                      {detail}
+                    </div>
+                    <div className="mt-0.5 flex items-center justify-between">
+                      <div className="flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                        <PlainButton
+                          type="button"
+                          className={ARR_TOOL_CLS}
+                          aria-label={`Move section ${col + 1} earlier`}
+                          title="Move earlier"
+                          onClick={() => moveSection(col, col - 1)}
+                        >
+                          ←
+                        </PlainButton>
+                        <PlainButton
+                          type="button"
+                          className={ARR_TOOL_CLS}
+                          aria-label={`Move section ${col + 1} later`}
+                          title="Move later"
+                          onClick={() => moveSection(col, col + 1)}
+                        >
+                          →
+                        </PlainButton>
+                        <PlainButton
+                          type="button"
+                          className={ARR_TOOL_CLS}
+                          aria-label={`Duplicate section ${col + 1}`}
+                          title="Duplicate"
+                          onClick={() => duplicateSection(col)}
+                        >
+                          ⧉
+                        </PlainButton>
+                        <PlainButton
+                          type="button"
+                          className={ARR_TOOL_CLS}
+                          aria-label={`Remove section ${col + 1}`}
+                          title="Remove this section"
+                          onClick={() => removeSection(col)}
+                        >
+                          ✕
+                        </PlainButton>
+                      </div>
+                      {/* Graduated tick strip */}
+                      <div className="flex items-end gap-1.5" aria-hidden="true">
+                        {[1, 2, 3, 4].map((tick) => (
+                          <span key={tick} className="flex flex-col items-center">
+                            <span className="font-num text-[8px] leading-none text-te-ink-2">{tick}</span>
+                            <span className="h-1 w-px bg-te-grey" />
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="arr-progress absolute bottom-0 left-0 h-0.5 w-0 bg-te-orange" />
+                  </div>
+                );
+              })}
+
+              <PlainButton
+                type="button"
+                data-drop="new-section"
+                style={{ gridArea: `1 / ${sections.length + 2}` }}
+                aria-label="Add section"
+                title="Add a section (copy of last one), or drop a pattern here"
+                onClick={() => {
+                  const last = sections.at(-1);
+                  addSection(last ? last.layers : []);
+                }}
+                className="min-w-0 cursor-pointer border-b border-b-te-ink bg-paper-2 text-lg font-light text-te-ink-2 hover:bg-te-orange-soft/65 hover:text-te-ink [&.arr-drop]:ring-2 [&.arr-drop]:ring-inset [&.arr-drop]:ring-te-orange"
+              >
+                +
+              </PlainButton>
+
+              {lanes.map((lane, laneIdx) => {
+                const missing = !knownNames.has(lane);
+                const keycapLabel = KEYCAP_GROUPS[laneIdx % KEYCAP_GROUPS.length] ?? String(laneIdx + 1);
+                const pat = patternByName.get(lane);
+                const clipContent = deriveClipContent(lane, laneIdx, pat?.text);
+
+                return (
+                  <div key={lane} className="contents">
+                    <div
+                      data-lane={lane}
+                      data-drop="lane"
+                      title={missing ? `no pattern or song named '${lane}'` : undefined}
+                      className={`group ${ARR_LANE_BASE_CLS}`}
+                    >
+                      <KeycapBadge label={keycapLabel} tone="grey" size="sm" />
+                      <PlainButton
+                        type="button"
+                        title="Click to hear it once"
+                        onClick={() => void auditionOnce(lane)}
+                        className={`min-w-0 flex-1 cursor-pointer truncate border-0 bg-transparent p-0 text-left font-mono text-xs font-semibold hover:text-te-orange ${
+                          missing ? "text-te-red line-through" : "text-te-ink"
+                        }`}
+                      >
+                        {lane}
+                      </PlainButton>
+                      <span className="inline-flex opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                        <PlainButton
+                          type="button"
+                          className={ARR_TOOL_CLS}
+                          aria-label={`Move lane ${lane} up`}
+                          title="Move lane up (top lit lane sets section BPM)"
+                          onClick={() => moveLane(lane, -1)}
+                        >
+                          ↑
+                        </PlainButton>
+                        <PlainButton
+                          type="button"
+                          className={ARR_TOOL_CLS}
+                          aria-label={`Move lane ${lane} down`}
+                          title="Move lane down"
+                          onClick={() => moveLane(lane, 1)}
+                        >
+                          ↓
+                        </PlainButton>
+                        <PlainButton
+                          type="button"
+                          className={ARR_TOOL_CLS}
+                          aria-label={`Remove lane ${lane}`}
+                          title="Remove lane from song"
+                          onClick={() => removeLane(lane)}
+                        >
+                          ✕
+                        </PlainButton>
+                      </span>
+                    </div>
+
+                    {sections.map((section, col) => {
+                      const on = section.layers.includes(lane);
+                      const clipTitle =
+                        section.repeat > 1 ? `${lane.toUpperCase()} ×${section.repeat}` : lane.toUpperCase();
+
+                      return (
+                        <PlainButton
+                          key={`${lane}-${section.id}`}
+                          type="button"
+                          data-column={col}
+                          data-lane={lane}
+                          data-drop="cell"
+                          aria-pressed={on}
+                          aria-label={`${on ? "Disable" : "Enable"} ${lane} in section ${col + 1}`}
+                          title={
+                            on
+                              ? `${lane} in section ${col + 1} · click to toggle, double-click to edit`
+                              : `Play ${lane} in section ${col + 1}`
+                          }
+                          onClick={() => toggleCell(lane, col)}
+                          onDoubleClick={() => {
+                            if (on && pat) {
+                              useEditorStore.getState().loadPattern(pat.name, pat.text);
+                              useStudioStore.getState().setView("beat");
+                            }
+                          }}
+                          className="relative flex min-h-13 min-w-0 cursor-pointer items-center border-r border-b border-r-te-line-soft border-b-te-line-soft bg-transparent p-1.5 text-left outline-none focus-visible:outline-2 focus-visible:outline-te-orange focus-visible:-outline-offset-3 [&.arr-drop]:ring-2 [&.arr-drop]:ring-inset [&.arr-drop]:ring-te-orange [&.arr-playing]:bg-te-orange-soft/35"
+                        >
+                          {on ? (
+                            <ClipCapsule label={clipTitle} {...clipContent} />
+                          ) : (
+                            <span className="h-9 w-full rounded-sm border border-dashed border-te-line-soft hover:border-te-ink/45" />
+                          )}
+                        </PlainButton>
+                      );
+                    })}
+
+                    <div className="min-w-0 border-r border-b border-r-te-line-soft border-b-te-line-soft bg-paper-2" />
+                  </div>
+                );
+              })}
+
+              <div
+                data-drop="new-lane"
+                title="Drag a pattern from the list onto this row to add a lane"
+                className={`${ARR_LANE_BASE_CLS} border-b-0 text-[11px] italic ${
+                  draggingOver ? "text-te-ink" : "text-te-muted"
+                }`}
+              >
+                {messages.song.dropPatternHere}
+              </div>
+              {sections.map((section, col) => (
+                <div
+                  key={`empty-${section.id}`}
+                  data-column={col}
+                  data-drop="new-lane"
+                  className={`relative min-h-11 min-w-0 border-r border-te-line-soft bg-transparent p-1.5 [&.arr-drop]:ring-2 [&.arr-drop]:ring-inset [&.arr-drop]:ring-te-orange ${
+                    draggingOver ? "opacity-100" : "opacity-40"
+                  }`}
+                >
+                  <div className="h-full w-full rounded-sm border border-dashed border-te-line-soft" />
+                </div>
+              ))}
+              <div className="min-w-0 border-r border-te-line-soft bg-paper-2" />
+            </div>
+
+            {sections.length === 0 && lanes.length === 0 ? (
+              <p className="m-0 p-3.5 text-xs text-te-muted">{messages.song.emptyState}</p>
+            ) : null}
+          </section>
+        </div>
+      ) : (
+        <div className="space-y-1">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-te-muted">
+            {messages.song.asText}
+          </span>
+          <Textarea
+            value={arrangement}
+            onChange={(ev) => setText(ev.currentTarget.value)}
+            placeholder={messages.song.asTextPlaceholder}
+            spellCheck={false}
+            aria-label="Arrangement as text"
+            className="min-h-28 w-full resize-y rounded-sm border border-line bg-te-white px-2.5 py-2 font-mono text-xs text-te-ink focus:outline-2 focus:outline-te-orange"
+          />
+        </div>
+      )}
 
       {issue ? (
-        <div className="rounded-[2px] border-l-4 border-te-red bg-paper-2 px-2.5 py-1.5 font-mono text-xs text-te-ink">
+        <div className="rounded-xs border-l-4 border-te-red bg-paper-2 px-2.5 py-1.5 font-mono text-xs text-te-ink">
           {issue}
         </div>
       ) : null}
@@ -575,20 +713,6 @@ export function SongArranger() {
           <RepeatIcon className="size-3" aria-hidden="true" />
           {messages.song.loop}
         </Toggle>
-      </div>
-
-      <div className="space-y-1">
-        <span className="font-num text-[10px] font-semibold uppercase tracking-[0.08em] text-te-muted">
-          {messages.song.asText}
-        </span>
-        <Textarea
-          value={arrangement}
-          onChange={(ev) => setText(ev.currentTarget.value)}
-          placeholder={messages.song.asTextPlaceholder}
-          spellCheck={false}
-          aria-label="Arrangement as text"
-          className="w-full min-h-[46px] resize-y rounded-[5px] border border-te-ink/20 bg-white px-2.5 py-1.5 font-mono text-xs text-te-ink focus:outline-2 focus:outline-te-orange"
-        />
       </div>
     </div>
   );

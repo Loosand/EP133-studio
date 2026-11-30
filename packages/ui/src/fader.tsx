@@ -18,12 +18,20 @@ export interface FaderProps {
   step?: number;
   orientation?: "vertical" | "horizontal";
   accent?: "orange" | "ink";
+  labelPlacement?: "top" | "bottom";
+  trackHeight?: "sm" | "md" | "lg";
   label?: React.ReactNode;
   displayValue?: React.ReactNode;
   disabled?: boolean;
   "aria-label"?: string;
   className?: string;
 }
+
+const TRACK_HEIGHT_CLS: Record<NonNullable<FaderProps["trackHeight"]>, string> = {
+  sm: "h-20 w-7",
+  md: "h-24 w-7",
+  lg: "h-32 w-7",
+};
 
 export function Fader({
   value,
@@ -33,6 +41,8 @@ export function Fader({
   step = 1,
   orientation = "vertical",
   accent = "orange",
+  labelPlacement = "top",
+  trackHeight = "md",
   label,
   displayValue,
   disabled,
@@ -40,6 +50,12 @@ export function Fader({
   className,
 }: FaderProps) {
   const vertical = orientation === "vertical";
+
+  const labelEl = label ? (
+    <span className="whitespace-nowrap font-mono text-[10px] font-semibold uppercase tracking-[0.04em] text-te-ink-2">
+      {label}
+    </span>
+  ) : null;
 
   return (
     <div
@@ -50,6 +66,7 @@ export function Fader({
         className,
       )}
     >
+      {vertical && labelPlacement === "top" ? labelEl : null}
       <SliderPrimitive<number>
         value={value}
         onValueChange={(next) => {
@@ -60,7 +77,7 @@ export function Fader({
         step={step}
         orientation={orientation}
         disabled={disabled}
-        className={cn("flex items-center justify-center", vertical ? "h-24 w-7" : "h-6 w-full")}
+        className={cn("flex items-center justify-center", vertical ? TRACK_HEIGHT_CLS[trackHeight] : "h-6 w-full")}
       >
         <SliderControl
           className={cn(
@@ -70,26 +87,26 @@ export function Fader({
         >
           <SliderTrack
             className={cn(
-              "relative rounded-xs border border-line bg-paper-2 shadow-[inset_0_1px_2px_rgba(35,31,32,0.16)]",
+              "relative rounded-xs border border-line-strong bg-paper-2",
               vertical ? "h-full w-2" : "h-2 w-full",
             )}
           >
             <SliderIndicator
-              className={cn("rounded-[1px]", accent === "ink" ? "bg-te-ink/75" : "bg-te-orange")}
+              className={cn("rounded-xs", accent === "ink" ? "bg-te-ink/80" : "bg-te-orange")}
             />
             <SliderThumb
               aria-label={ariaLabel ?? (typeof label === "string" ? label : undefined)}
               className={cn(
-                "border border-line-strong bg-paper shadow-[0_1.5px_2px_rgba(35,31,32,0.28)] outline-none transition-transform focus-visible:border-te-orange focus-visible:ring-2 focus-visible:ring-te-orange/35",
+                "border border-te-ink bg-te-plate shadow-te-key outline-none transition-transform focus-visible:border-te-orange focus-visible:ring-2 focus-visible:ring-te-orange/35",
                 vertical
-                  ? "h-3.5 w-6 rounded-xs after:absolute after:inset-x-1 after:top-1/2 after:h-px after:-translate-y-1/2 after:bg-te-ink/40"
+                  ? "h-3.5 w-6 rounded-xs after:absolute after:inset-x-1 after:top-1/2 after:h-px after:-translate-y-1/2 after:bg-te-ink"
                   : "h-5 w-3 rounded-xs",
               )}
             />
           </SliderTrack>
         </SliderControl>
       </SliderPrimitive>
-      {label ? <span className="font-mono text-[10px] font-medium text-te-ink-2">{label}</span> : null}
+      {!vertical || labelPlacement === "bottom" ? labelEl : null}
       {displayValue !== undefined ? (
         <span className="font-num text-[10px] font-semibold tabular-nums text-te-ink">{displayValue}</span>
       ) : null}

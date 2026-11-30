@@ -25,7 +25,7 @@ export function Switch({ className, children, ...props }: SwitchProps) {
       {children ?? (
         <SwitchThumbPrimitive
           data-slot="switch-thumb"
-          className="block size-3.5 rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.28)] transition-transform duration-150 group-data-[checked]:translate-x-4"
+          className="block size-3.5 rounded-full border border-te-ink/20 bg-te-white shadow-te-key transition-transform duration-150 group-data-[checked]:translate-x-4"
         />
       )}
     </SwitchPrimitive>
@@ -38,7 +38,7 @@ export function SwitchThumb({ className, ...props }: React.ComponentProps<typeof
       data-slot="switch-thumb"
       className={(state) =>
         cn(
-          "block size-3.5 rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.28)] transition-transform duration-150 data-[checked]:translate-x-4",
+          "block size-3.5 rounded-full border border-te-ink/20 bg-te-white shadow-te-key transition-transform duration-150 data-[checked]:translate-x-4",
           typeof className === "function" ? className(state) : className,
         )
       }

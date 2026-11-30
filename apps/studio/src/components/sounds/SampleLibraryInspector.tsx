@@ -1,5 +1,6 @@
 import { GROUPS, type GroupId, PAD_ROWS } from "@ep133/core/device";
 import { Button, PlainButton } from "@ep133/ui/button";
+import { extractWaveEnvelope, InkWave } from "@ep133/ui/ink-wave";
 import { Slider } from "@ep133/ui/slider";
 import { type DragEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import type { PadSettings, SampleDirectoryEntry } from "@/api/types";
@@ -120,11 +121,11 @@ export function SampleLibraryInspector({
 
   return (
     <section
-      className="min-w-0 space-y-2 rounded-md border border-te-ink/20 bg-paper-2/60 p-2.5"
+      className="min-w-0 space-y-2.5 rounded-sm border border-line bg-te-plate p-2.5"
       aria-label={t("Pad 与波形", "Pads and waveform")}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-mono font-semibold">
+        <span className="font-mono font-semibold text-te-ink">
           {project === null ? t("真机 Pad", "Device pads") : `P${project} · ${selectedPad}`}
         </span>
         <fieldset className="m-0 flex gap-1 border-0 p-0" aria-label={t("Pad 分组", "Pad groups")}>
@@ -165,7 +166,11 @@ export function SampleLibraryInspector({
               onDragOver={(event) => allowDrop(event, label)}
               onDragLeave={() => onDropTarget(null)}
               onDrop={(event) => onDrop(event, { pad: label })}
-              className={`min-w-0 rounded-sm border p-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-te-orange ${selectedPad === label ? "border-te-ink bg-te-ink text-paper" : "border-te-ink/20 bg-paper hover:border-te-ink/60"} ${linked || dropPad === label ? "ring-1 ring-te-orange" : ""}`}
+              className={`min-w-0 rounded-xs border p-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-te-orange ${
+                selectedPad === label
+                  ? "border-te-ink bg-te-ink text-te-white shadow-te-key"
+                  : "border-line bg-te-white text-te-ink hover:border-te-ink"
+              } ${linked || dropPad === label ? "ring-1 ring-te-orange" : ""}`}
             >
               <span className="flex justify-between gap-1 font-mono text-[10px] font-bold">
                 {label}
@@ -219,22 +224,25 @@ export function SampleLibraryInspector({
         )}
       </div>
 
-      <div className="space-y-2 border-t border-te-ink/15 pt-2">
+      <div className="space-y-2 border-t border-te-line-soft pt-2">
         <div className="flex min-w-0 items-baseline justify-between gap-2">
-          <span className="truncate font-semibold">
+          <span className="truncate font-semibold text-te-ink">
             {sound?.name ?? t("选择采样以查看波形", "Select a sample to inspect")}
           </span>
           {sound && (
-            <span className="shrink-0 font-mono text-[10px] text-te-muted">
+            <span className="shrink-0 font-num text-[10px] tabular-nums text-te-ink-2">
               #{sound.slot} · {sampleRate ? `${sampleRate} Hz · ` : ""}
               {(sound.bytes / 1024).toFixed(1)} KB
             </span>
           )}
         </div>
-        <div ref={waveform} className="relative overflow-hidden rounded-sm bg-[#0b0b0c]">
+        {wave ? (
+          <InkWave peaks={extractWaveEnvelope(wave.getChannelData(0), 64)} framed height={34} />
+        ) : null}
+        <div ref={waveform} className="relative overflow-hidden rounded-sm border border-te-ink bg-te-screen">
           <canvas ref={canvas} className="block h-20 w-full" />
           {sound && !wave && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 px-2 text-center font-mono text-[10px] text-paper/80">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 px-2 text-center font-mono text-[10px] text-te-screen-text/80">
               {waveLoading ? (
                 <span role="status">{t("正在读取波形…", "Reading waveform…")}</span>
               ) : (

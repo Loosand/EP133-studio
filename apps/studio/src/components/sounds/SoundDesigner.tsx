@@ -11,7 +11,6 @@ import { drawSpectrogram, drawSpectrum, drawWave } from "@/components/sounds/des
 import { KitTab } from "@/components/sounds/KitTab";
 import { SampleTab } from "@/components/sounds/SampleTab";
 import { useConfirmAction } from "@/components/sounds/use-confirm-action";
-import { TermTip } from "@/components/ui/term-tip";
 import { type DesignerTab, LOCK_CHOICES, useDesignerStore } from "@/stores/designer-store";
 import { useI18n } from "@/stores/i18n-store";
 import { useStudioStore } from "@/stores/studio-store";
@@ -25,7 +24,8 @@ function variationKey(name: string, layersLen: number, firstPitch: number): stri
 }
 
 export function SoundDesigner() {
-  const { messages, isBeginner } = useI18n();
+  const { locale, messages } = useI18n();
+  const isZh = locale === "zh-CN";
   const isSoundsView = useStudioStore((s) => s.view === "sounds");
 
   const loaded = useDesignerStore((s) => s.loaded);
@@ -78,6 +78,7 @@ export function SoundDesigner() {
 
   const [uploadSlot, setUploadSlot] = useState("");
   const [varying, setVarying] = useState(false);
+  const [scopeMode, setScopeMode] = useState<"all" | "wave" | "spec" | "gram">("all");
   const waveRef = useRef<HTMLCanvasElement | null>(null);
   const specRef = useRef<HTMLCanvasElement | null>(null);
   const gramRef = useRef<HTMLCanvasElement | null>(null);
@@ -174,12 +175,18 @@ export function SoundDesigner() {
 
   const similarSummary = preview
     ? preview.similar.length > 0
-      ? `Closest on device: ${preview.similar.map((s) => `${s.slot} ${s.name}`).join(" · ")}`
+      ? isZh
+        ? `机内最相近：${preview.similar.map((s) => `${s.slot} ${s.name}`).join(" · ")}`
+        : `Closest on device: ${preview.similar.map((s) => `${s.slot} ${s.name}`).join(" · ")}`
       : preview.fingerprints?.building
-        ? "Comparing with EP-133 sounds…"
+        ? isZh
+          ? "正在比对 EP-133 机内音色…"
+          : "Comparing with EP-133 sounds…"
         : preview.fingerprints?.ready
           ? ""
-          : "Back up device to compare with its sounds"
+          : isZh
+            ? "备份真机采样后可比对机内相近音色"
+            : "Back up device to compare with its sounds"
     : "";
 
   const slotNumber = uploadSlot.trim() ? Number(uploadSlot) : null;
@@ -195,7 +202,7 @@ export function SoundDesigner() {
       className="space-y-3 text-xs"
     >
       {/* Top toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-te-ink/20 pb-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-te-line-soft pb-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
           <SelectField
             aria-label="Start from preset or saved design"
@@ -204,7 +211,7 @@ export function SoundDesigner() {
             onValueChange={(value) => {
               if (value) void startFrom(value);
             }}
-            className="h-7 rounded-[4px] border border-te-ink/20 bg-paper px-2 text-xs text-te-ink"
+            className="h-7 rounded-sm border border-line bg-te-white px-2 text-xs text-te-ink"
             items={[
               { value: "", label: messages.sounds.startFrom },
               {
@@ -238,7 +245,7 @@ export function SoundDesigner() {
             placeholder={messages.sounds.designNamePlaceholder}
             value={design?.name ?? ""}
             onChange={(e) => setDesignName(e.target.value)}
-            className="h-7 w-40 rounded-[4px] border border-te-ink/20 bg-paper px-2 text-xs font-medium text-te-ink"
+            className="h-7 w-40 rounded-sm border border-line bg-te-white px-2 text-xs font-medium text-te-ink"
           />
 
           <Button
@@ -263,7 +270,7 @@ export function SoundDesigner() {
           )}
 
           {statusText && (
-            <span className="font-mono text-[10px] text-te-orange font-semibold">{statusText}</span>
+            <span className="font-mono text-[10px] font-semibold text-te-orange">{statusText}</span>
           )}
         </div>
 
@@ -274,12 +281,6 @@ export function SoundDesigner() {
           <TabsIndicator />
         </TabsList>
       </div>
-
-      {isBeginner && (
-        <p className="rounded-[2px] border border-te-ink/20 bg-paper-2/80 px-2.5 py-1 font-mono text-[10px] text-te-ink-2">
-          {messages.sounds.tabHints[tab]}
-        </p>
-      )}
 
       {/* Design tab */}
       <TabsPanel value="design" className="min-h-0">
@@ -305,12 +306,68 @@ export function SoundDesigner() {
 
             {/* Scopes, transport, analysis, explore & upload column */}
             <div className="min-w-0 min-[1080px]:col-span-6 space-y-2.5">
-              {/* Multi-scope glass panel */}
-              <div className="space-y-1.5 rounded-[6px] border border-te-ink/30 bg-[#070708] p-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
-                <canvas ref={waveRef} className="block h-[94px] w-full rounded-[3px]" />
-                <div className="grid grid-cols-2 gap-1.5">
-                  <canvas ref={specRef} className="block h-[76px] w-full rounded-[3px]" />
-                  <canvas ref={gramRef} className="block h-[76px] w-full rounded-[3px]" />
+              {/* Switchable Dark LCD Scope */}
+              <div className="space-y-1.5 rounded-sm border border-te-ink bg-te-screen p-2">
+                <div className="flex items-center justify-between gap-2 border-b border-te-white/15 pb-1">
+                  <span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.08em] text-te-screen-text/70">
+                    ACOUSTIC SCOPE · 46.875 KHZ
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {(["all", "wave", "spec", "gram"] as const).map((mode) => (
+                      <PlainButton
+                        key={mode}
+                        type="button"
+                        onClick={() => setScopeMode(mode)}
+                        className={`rounded-xs px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase cursor-pointer ${
+                          scopeMode === mode
+                            ? "bg-te-orange text-te-white"
+                            : "text-te-screen-text/60 hover:text-te-screen-text"
+                        }`}
+                      >
+                        {mode}
+                      </PlainButton>
+                    ))}
+                  </div>
+                </div>
+                <canvas
+                  ref={waveRef}
+                  className={
+                    scopeMode === "all"
+                      ? "block h-24 w-full rounded-xs"
+                      : scopeMode === "wave"
+                        ? "block h-44 w-full rounded-xs"
+                        : "hidden"
+                  }
+                />
+                <div
+                  className={
+                    scopeMode === "all"
+                      ? "grid grid-cols-2 gap-1.5"
+                      : scopeMode === "spec" || scopeMode === "gram"
+                        ? "grid grid-cols-1"
+                        : "hidden"
+                  }
+                >
+                  <canvas
+                    ref={specRef}
+                    className={
+                      scopeMode === "all"
+                        ? "block h-20 w-full rounded-xs"
+                        : scopeMode === "spec"
+                          ? "block h-44 w-full rounded-xs"
+                          : "hidden"
+                    }
+                  />
+                  <canvas
+                    ref={gramRef}
+                    className={
+                      scopeMode === "all"
+                        ? "block h-20 w-full rounded-xs"
+                        : scopeMode === "gram"
+                          ? "block h-44 w-full rounded-xs"
+                          : "hidden"
+                    }
+                  />
                 </div>
               </div>
 
@@ -351,7 +408,7 @@ export function SoundDesigner() {
                       ? "Route previews through your computer or EP-133 USB output"
                       : "Output device switching is available in Chromium browsers"
                   }
-                  className="h-7 max-w-[200px] rounded-[4px] border border-te-ink/20 bg-paper px-1.5 text-xs text-te-ink disabled:opacity-55"
+                  className="h-7 max-w-52 rounded-sm border border-line bg-te-white px-1.5 text-xs text-te-ink disabled:opacity-55"
                   items={[
                     { value: "", label: messages.sounds.outputComputer },
                     ...outputs
@@ -366,18 +423,15 @@ export function SoundDesigner() {
 
               {/* Audio & Device Facts */}
               {facts.length > 0 && (
-                <div className="space-y-1.5 rounded-[6px] border border-te-ink/15 bg-paper-2/60 p-2.5">
-                  <div className="flex items-center justify-end">
-                    <TermTip id="lufs" />
-                  </div>
+                <div className="space-y-1.5 rounded-sm border border-line bg-te-plate p-2.5">
                   <dl className="grid grid-cols-3 gap-x-3 gap-y-1 sm:grid-cols-4">
                     {facts.map(([label, val]) => (
                       <div
                         key={label}
-                        className="flex items-baseline justify-between gap-1 border-b border-te-ink/10 pb-0.5"
+                        className="flex items-baseline justify-between gap-1 border-b border-te-line-soft pb-0.5"
                       >
-                        <dt className="font-mono text-[9px] uppercase text-te-muted">{label}</dt>
-                        <dd className="font-num text-[11px] font-semibold text-te-ink">{val}</dd>
+                        <dt className="font-mono text-[9px] uppercase text-te-ink-2">{label}</dt>
+                        <dd className="font-num text-[11px] font-semibold tabular-nums text-te-ink">{val}</dd>
                       </div>
                     ))}
                   </dl>
@@ -393,7 +447,7 @@ export function SoundDesigner() {
               )}
 
               {/* Explore: Vary & Morph */}
-              <div className="space-y-2 rounded-[6px] border border-te-ink/15 bg-paper p-2.5 shadow-[var(--shadow-te-sm)]">
+              <div className="space-y-2 rounded-sm border border-line bg-paper p-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Button
@@ -408,7 +462,6 @@ export function SoundDesigner() {
                     >
                       {varying ? messages.sounds.varying : messages.sounds.varyBtn}
                     </Button>
-                    <TermTip id="vary" />
                     <div className="flex items-center gap-1.5 font-mono text-[10px] text-te-muted">
                       <span>{messages.sounds.amt}</span>
                       <Slider
@@ -419,7 +472,7 @@ export function SoundDesigner() {
                         onValueChange={(v) => setVaryAmount(v / 100)}
                         className="w-20"
                       />
-                      <span className="font-num w-7 text-te-ink">{varyAmount.toFixed(2)}</span>
+                      <span className="font-num w-7 tabular-nums text-te-ink">{varyAmount.toFixed(2)}</span>
                     </div>
                   </div>
 
@@ -452,7 +505,7 @@ export function SoundDesigner() {
                     {variations.map((v, idx) => (
                       <div
                         key={variationKey(v.name, v.layers.length, Number(v.layers[0]?.params.pitch ?? idx))}
-                        className="flex items-center justify-between rounded-[2px] border border-te-ink/30 bg-paper-2 px-1 py-0.5"
+                        className="flex items-center justify-between rounded-xs border border-te-ink bg-te-white px-1.5 py-1 shadow-te-key"
                       >
                         <PlainButton
                           type="button"
@@ -464,7 +517,7 @@ export function SoundDesigner() {
                         <PlainButton
                           type="button"
                           onClick={() => void openDesign(v, { saved: null })}
-                          className="font-mono text-[9px] uppercase text-te-muted hover:text-te-ink cursor-pointer"
+                          className="font-mono text-[9px] uppercase text-te-ink-2 hover:text-te-ink cursor-pointer"
                         >
                           {messages.sounds.useVariation}
                         </PlainButton>
@@ -473,16 +526,15 @@ export function SoundDesigner() {
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center gap-2 border-t border-te-ink/15 pt-2">
-                  <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase text-te-muted">
+                <div className="flex flex-wrap items-center gap-2 border-t border-te-line-soft pt-2">
+                  <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase text-te-ink-2">
                     {messages.sounds.morphTo}
-                    <TermTip id="morph" />
                   </span>
                   <SelectField
                     aria-label="Morph target"
                     value={morphTarget}
                     onValueChange={setMorphTarget}
-                    className="h-6 min-w-0 flex-1 rounded-[4px] border border-te-ink/20 bg-paper px-1.5 text-[11px]"
+                    className="h-6 min-w-0 flex-1 rounded-sm border border-line bg-te-white px-1.5 text-[11px]"
                     items={[
                       ...presetGroups.map(([label, names]) => ({
                         type: "group" as const,
@@ -511,7 +563,9 @@ export function SoundDesigner() {
                     onValueChange={(v) => setMorphT(v / 100)}
                     className="w-20"
                   />
-                  <span className="font-num w-8 font-mono text-[10px] text-te-ink">{morphT.toFixed(2)}</span>
+                  <span className="font-num w-8 font-mono text-[10px] tabular-nums text-te-ink">
+                    {morphT.toFixed(2)}
+                  </span>
                   <Button
                     type="button"
                     size="sm"
@@ -525,9 +579,9 @@ export function SoundDesigner() {
               </div>
 
               {/* Upload to device */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-te-ink/15 bg-paper-2/70 p-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-te-plate p-2.5">
                 <div className="flex items-center gap-1.5">
-                  <span className="font-mono text-[10px] uppercase text-te-muted">
+                  <span className="font-mono text-[10px] uppercase text-te-ink-2">
                     {messages.sounds.targetSlot}
                   </span>
                   <Input
@@ -539,7 +593,7 @@ export function SoundDesigner() {
                     placeholder={messages.sounds.targetSlotAuto}
                     value={uploadSlot}
                     onChange={(e) => setUploadSlot(e.target.value)}
-                    className="w-16 rounded-[4px] border border-te-ink/20 px-1.5 text-center"
+                    className="w-24 rounded-sm border border-line bg-te-white px-1.5 text-center"
                   />
                 </div>
 

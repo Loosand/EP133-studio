@@ -1,4 +1,5 @@
 import { Button, PlainButton } from "@ep133/ui/button";
+import { CommandTape, type CommandTapeEntry } from "@ep133/ui/command-tape";
 import {
   Drawer,
   DrawerBackdrop,
@@ -8,7 +9,9 @@ import {
   DrawerTitle,
 } from "@ep133/ui/drawer";
 import { Input } from "@ep133/ui/input";
-import { Toggle } from "@ep133/ui/toggle";
+import { StatusPill, type StatusPillTone } from "@ep133/ui/status-pill";
+import { Switch } from "@ep133/ui/switch";
+import { Tabs, TabsIndicator, TabsList, TabsTab } from "@ep133/ui/tabs";
 import {
   BotIcon,
   CheckIcon,
@@ -16,17 +19,86 @@ import {
   PlugIcon,
   RefreshCwIcon,
   ShieldAlertIcon,
+  TerminalIcon,
   Trash2Icon,
   UnplugIcon,
   XIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useEditorStore } from "@/stores/editor-store";
 import { useI18n } from "@/stores/i18n-store";
+import type { ViewId } from "@/stores/layout-store";
 import { buildMcpEndpoint, useRemoteMcpStore } from "@/stores/remote-mcp-store";
+import { useStudioStore } from "@/stores/studio-store";
 
 type ClientTab = "codex" | "claude" | "json";
 
-function CopyButton({ value, label, copiedLabel }: { value: string; label: string; copiedLabel: string }) {
+interface PromptRecipe {
+  id: string;
+  tag: string;
+  prompt: string;
+}
+
+const PROMPT_RECIPES_ZH: readonly PromptRecipe[] = [
+  {
+    id: "bossa",
+    tag: "BEAT",
+    prompt: "写一段 96 BPM Bossa Lo-Fi 鼓点并加入 Ghost Snare",
+  },
+  {
+    id: "subkick",
+    tag: "SYNTH",
+    prompt: "在 Sound Designer 里捏一个 808 Sub Kick 音色",
+  },
+  {
+    id: "song",
+    tag: "SONG",
+    prompt: "把当前节奏编排成 Intro / Main / Break 三段式 Song",
+  },
+];
+
+const PROMPT_RECIPES_EN: readonly PromptRecipe[] = [
+  {
+    id: "bossa",
+    tag: "BEAT",
+    prompt: "Write a 96 BPM Bossa Lo-Fi beat with ghost snares",
+  },
+  {
+    id: "subkick",
+    tag: "SYNTH",
+    prompt: "Synthesize a punchy 808 Sub Kick in Sound Designer",
+  },
+  {
+    id: "song",
+    tag: "SONG",
+    prompt: "Arrange the current beat into Intro / Main / Break song sections",
+  },
+];
+
+function formatCallTime(ts: number): string {
+  const date = new Date(ts);
+  if (Number.isNaN(date.getTime())) return "--:--:--";
+  return date.toTimeString().slice(0, 8);
+}
+
+function targetViewForTool(tool: string): ViewId {
+  if (/song|arrang/i.test(tool)) return "song";
+  if (/sound|sample|pad|design|synth|kit/i.test(tool)) return "sounds";
+  if (/device|midi|sys|backup|alias/i.test(tool)) return "device";
+  return "beat";
+}
+
+function CopyButton({
+  value,
+  label,
+  copiedLabel,
+  size = "sm",
+}: {
+  value: string;
+  label: string;
+  copiedLabel: string;
+  size?: "xs" | "sm";
+}) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = () => {
@@ -38,7 +110,7 @@ function CopyButton({ value, label, copiedLabel }: { value: string; label: strin
   };
 
   return (
-    <Button size="sm" variant="default" onClick={handleCopy}>
+    <Button size={size} variant="default" onClick={handleCopy}>
       {copied ? (
         <CheckIcon className="size-3 text-good" aria-hidden="true" />
       ) : (
@@ -50,7 +122,8 @@ function CopyButton({ value, label, copiedLabel }: { value: string; label: strin
 }
 
 export function RemoteMcpDrawer() {
-  const { messages } = useI18n();
+  const { locale, messages } = useI18n();
+  const isZh = locale === "zh-CN";
   const mcp = messages.remoteMcp;
 
   const open = useRemoteMcpStore((s) => s.open);
@@ -69,7 +142,11 @@ export function RemoteMcpDrawer() {
   const disconnect = useRemoteMcpStore((s) => s.disconnect);
   const clearCalls = useRemoteMcpStore((s) => s.clearCalls);
 
+  const historyCount = useEditorStore((s) => s.history.length);
+  const setView = useStudioStore((s) => s.setView);
+
   const [clientTab, setClientTab] = useState<ClientTab>("codex");
+  const [undoneIds, setUndoneIds] = useState<Set<string>>(() => new Set());
 
   const endpointUrl = buildMcpEndpoint(relayUrl, token);
   const codexSnippet = `codex mcp add ep133-studio --url "${endpointUrl}"`;
@@ -93,14 +170,14 @@ export function RemoteMcpDrawer() {
   const isConnected = status === "connected";
   const isConnecting = status === "connecting";
 
-  const statusDotClass =
+  const statusTone: StatusPillTone =
     status === "connected"
-      ? "bg-good"
+      ? "good"
       : status === "connecting"
-        ? "bg-warn animate-pulse"
+        ? "warn"
         : status === "error"
-          ? "bg-te-red"
-          : "bg-te-muted";
+          ? "danger"
+          : "neutral";
 
   const statusLabel =
     status === "connected"
@@ -111,11 +188,70 @@ export function RemoteMcpDrawer() {
           ? mcp.statusError
           : mcp.statusDisconnected;
 
+  const recipes = isZh ? PROMPT_RECIPES_ZH : PROMPT_RECIPES_EN;
+
+  const tapeEntries = useMemo<CommandTapeEntry[]>(() => {
+    const entries: CommandTapeEntry[] = [];
+    if (activeTool) {
+      entries.push({
+        id: "__active__",
+        tool: activeTool,
+        summary: isZh ? "执行中…" : "Running...",
+        timestamp: "LIVE",
+        status: "running",
+      });
+    }
+    for (const call of recentCalls) {
+      const undone = undoneIds.has(call.id);
+      entries.push({
+        id: call.id,
+        tool: call.tool,
+        summary: call.summary ? `${call.summary} (${call.durationMs}ms)` : `${call.durationMs}ms`,
+        timestamp: formatCallTime(call.time),
+        status: undone ? "undone" : call.ok ? "done" : "error",
+        canAudition: call.ok && /pattern|song|beat|play|design|sound|synth|sample/i.test(call.tool),
+        canLocate: call.ok,
+        canUndo: call.ok && historyCount > 0 && /pattern|beat|step|edit/i.test(call.tool),
+      });
+    }
+    return entries;
+  }, [activeTool, historyCount, isZh, recentCalls, undoneIds]);
+
+  const callsById = useMemo(() => {
+    return new Map(recentCalls.map((call) => [call.id, call]));
+  }, [recentCalls]);
+
+  const handleAudition = (id: string) => {
+    const call = callsById.get(id);
+    if (!call) return;
+    if (/song/i.test(call.tool)) {
+      void useStudioStore.getState().playWhat("song");
+      return;
+    }
+    void useStudioStore.getState().playWhat("pattern");
+  };
+
+  const handleLocate = (id: string) => {
+    const call = callsById.get(id);
+    if (!call) return;
+    setView(targetViewForTool(call.tool));
+    setOpen(false);
+  };
+
+  const handleUndo = (id: string) => {
+    useEditorStore.getState().undo();
+    setUndoneIds((prev) => {
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+  };
+
   return (
     <Drawer open={open} onOpenChange={setOpen} side="right">
       <DrawerBackdrop />
-      <DrawerContent aria-label={mcp.title} className="w-[460px] max-w-[95vw]">
-        <div className="flex items-center justify-between gap-2 border-b-[1.5px] border-te-ink bg-paper-2 px-4 py-3">
+      <DrawerContent aria-label={mcp.title} className="w-115 max-w-[95vw]">
+        <div className="flex items-center justify-between gap-2 border-b border-te-ink bg-paper-2 px-4 py-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <BotIcon className="size-4 text-te-orange" aria-hidden="true" />
@@ -130,17 +266,16 @@ export function RemoteMcpDrawer() {
 
         <div className="thin-scroll flex-1 space-y-4 overflow-y-auto p-4 text-xs">
           {/* Status + Connect/Disconnect */}
-          <section className="space-y-2.5 rounded-[4px] border border-te-ink/20 bg-paper-2/70 p-3">
+          <section className="space-y-2.5 rounded-sm border border-te-ink/20 bg-paper-2/70 p-3">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span
-                  className={`inline-block size-2.5 rounded-full border border-te-ink ${statusDotClass}`}
+              <div className="flex min-w-0 items-center gap-2">
+                <StatusPill
+                  tone={statusTone}
+                  label={statusLabel}
+                  pulse={isConnecting}
                 />
-                <span className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-te-ink">
-                  {statusLabel}
-                </span>
                 {activeTool ? (
-                  <span className="rounded-[2px] bg-te-orange-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold text-te-ink">
+                  <span className="truncate rounded-xs bg-te-orange-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold text-te-ink">
                     {activeTool}
                   </span>
                 ) : null}
@@ -160,7 +295,7 @@ export function RemoteMcpDrawer() {
             </div>
 
             {error ? (
-              <p className="rounded-[3px] border border-te-red/40 bg-te-red/10 px-2.5 py-1.5 font-mono text-[11px] text-te-red">
+              <p className="rounded-sm border border-te-red/40 bg-te-red/10 px-2.5 py-1.5 font-mono text-[11px] text-te-red">
                 {error}
               </p>
             ) : null}
@@ -200,7 +335,7 @@ export function RemoteMcpDrawer() {
                 </Button>
               </div>
             </div>
-            <div className="break-all rounded-[3px] border border-te-ink/20 bg-white px-2.5 py-2 font-mono text-[11px] text-te-ink select-all">
+            <div className="break-all rounded-sm border border-te-ink/20 bg-te-white px-2.5 py-2 font-mono text-[11px] text-te-ink select-all">
               {endpointUrl}
             </div>
           </section>
@@ -214,49 +349,89 @@ export function RemoteMcpDrawer() {
               <CopyButton value={activeSnippet} label={mcp.copyBtn} copiedLabel={mcp.copiedBtn} />
             </div>
 
-            <div className="flex items-center gap-1">
-              {(["codex", "claude", "json"] as const).map((tab) => (
-                <PlainButton
-                  key={tab}
-                  type="button"
-                  onClick={() => setClientTab(tab)}
-                  className={`cursor-pointer rounded-[3px] border px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.06em] ${
-                    clientTab === tab
-                      ? "border-te-ink bg-te-ink text-paper"
-                      : "border-te-ink/20 bg-paper-2 text-te-ink-2 hover:bg-white"
-                  }`}
-                >
-                  {tab === "codex" ? "Codex" : tab === "claude" ? "Claude Code" : "Cursor / JSON"}
-                </PlainButton>
-              ))}
-            </div>
+            <Tabs
+              value={clientTab}
+              onValueChange={(next) => {
+                if (next) setClientTab(next as ClientTab);
+              }}
+            >
+              <TabsList aria-label={mcp.clientSetupLabel} className="w-full justify-start">
+                <TabsTab value="codex">Codex</TabsTab>
+                <TabsTab value="claude">Claude Code</TabsTab>
+                <TabsTab value="json">Cursor / JSON</TabsTab>
+                <TabsIndicator />
+              </TabsList>
+            </Tabs>
 
-            <pre className="thin-scroll overflow-x-auto rounded-[3px] border border-te-ink/20 bg-te-ink px-3 py-2.5 font-mono text-[11px] leading-relaxed text-paper">
+            <pre className="thin-scroll overflow-x-auto rounded-sm border border-te-ink bg-te-screen px-3 py-2.5 font-mono text-[11px] leading-relaxed text-te-screen-text">
               {activeSnippet}
             </pre>
           </section>
 
+          {/* Musician Prompt Recipes */}
+          <section className="space-y-1.5">
+            <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-te-muted">
+              <TerminalIcon className="size-3 text-te-orange" aria-hidden="true" />
+              <span>{isZh ? "乐手常用指令模板" : "Musician Prompt Recipes"}</span>
+            </div>
+            <ul className="space-y-1.5">
+              {recipes.map((recipe) => (
+                <li
+                  key={recipe.id}
+                  className="flex items-center justify-between gap-2 rounded-sm border border-te-ink/15 bg-te-white px-2.5 py-1.5"
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="shrink-0 rounded-xs border border-te-ink/25 bg-paper-2 px-1 py-0.5 font-mono text-[9px] font-bold tracking-[0.06em] text-te-ink-2">
+                      {recipe.tag}
+                    </span>
+                    <span className="truncate font-sans text-[11px] text-te-ink">{recipe.prompt}</span>
+                  </div>
+                  <CopyButton
+                    size="xs"
+                    value={recipe.prompt}
+                    label={mcp.copyBtn}
+                    copiedLabel={mcp.copiedBtn}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+
           {/* Hardware Write Protection */}
-          <section className="flex items-center justify-between gap-3 rounded-[4px] border border-te-ink/20 bg-paper-2/60 p-3">
+          <section
+            className={`flex items-center justify-between gap-3 rounded-sm border p-3 transition-colors ${
+              allowDeviceWrites
+                ? "border-te-red/60 bg-te-red/8"
+                : "border-te-ink/20 bg-paper-2/60"
+            }`}
+          >
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold text-te-ink">
-                <ShieldAlertIcon className="size-3.5 text-te-orange" aria-hidden="true" />
+                <ShieldAlertIcon
+                  className={`size-3.5 ${allowDeviceWrites ? "text-te-red" : "text-te-orange"}`}
+                  aria-hidden="true"
+                />
                 <span>{mcp.allowWritesLabel}</span>
               </div>
               <p className="mt-0.5 text-[11px] text-te-ink-2">{mcp.allowWritesDesc}</p>
             </div>
-            <Toggle
-              size="sm"
-              pressed={allowDeviceWrites}
-              onPressedChange={setAllowDeviceWrites}
-              aria-label={mcp.allowWritesLabel}
-              className="shrink-0"
-            >
-              {allowDeviceWrites ? mcp.writesOn : mcp.writesOff}
-            </Toggle>
+            <div className="flex shrink-0 items-center gap-2">
+              <span
+                className={`font-mono text-[10px] font-bold uppercase ${
+                  allowDeviceWrites ? "text-te-red" : "text-te-ink-2"
+                }`}
+              >
+                {allowDeviceWrites ? mcp.writesOn : mcp.writesOff}
+              </span>
+              <Switch
+                checked={allowDeviceWrites}
+                onCheckedChange={setAllowDeviceWrites}
+                aria-label={mcp.allowWritesLabel}
+              />
+            </div>
           </section>
 
-          {/* Recent Tool Calls */}
+          {/* Recent Tool Calls -> CommandTape */}
           <section className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-te-muted">
@@ -265,7 +440,10 @@ export function RemoteMcpDrawer() {
               {recentCalls.length > 0 ? (
                 <PlainButton
                   type="button"
-                  onClick={clearCalls}
+                  onClick={() => {
+                    clearCalls();
+                    setUndoneIds(new Set());
+                  }}
                   className="inline-flex cursor-pointer items-center gap-1 font-mono text-[10px] text-te-muted hover:text-te-ink"
                 >
                   <Trash2Icon className="size-3" aria-hidden="true" />
@@ -274,37 +452,23 @@ export function RemoteMcpDrawer() {
               ) : null}
             </div>
 
-            {recentCalls.length === 0 ? (
-              <p className="rounded-[3px] border border-dashed border-paper-3 p-3 text-center font-mono text-[11px] text-te-muted">
-                {mcp.noCallsYet}
-              </p>
-            ) : (
-              <ul className="space-y-1.5">
-                {recentCalls.map((call) => (
-                  <li
-                    key={call.id}
-                    className="rounded-[3px] border border-paper-3 bg-white/85 px-2.5 py-2 font-mono text-[11px]"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className={`rounded-[2px] px-1 py-0.2 text-[9px] font-bold uppercase ${
-                            call.ok ? "bg-good/15 text-good" : "bg-te-red/15 text-te-red"
-                          }`}
-                        >
-                          {call.ok ? "OK" : "ERR"}
-                        </span>
-                        <span className="font-semibold text-te-ink">{call.tool}</span>
-                      </div>
-                      <span className="text-[10px] text-te-muted">{call.durationMs}ms</span>
-                    </div>
-                    {call.summary ? (
-                      <p className="mt-1 break-words text-[10px] text-te-ink-2">{call.summary}</p>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            )}
+            <CommandTape
+              entries={tapeEntries}
+              onAudition={handleAudition}
+              onLocate={handleLocate}
+              onUndo={handleUndo}
+              emptyLabel={mcp.noCallsYet}
+              labels={
+                isZh
+                  ? {
+                      audition: "试听",
+                      locate: "定位",
+                      undo: "撤销",
+                      undone: "已撤销",
+                    }
+                  : undefined
+              }
+            />
           </section>
         </div>
       </DrawerContent>

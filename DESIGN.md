@@ -137,8 +137,9 @@ Unites MCP co-pilot control with official 2.5D tutorial assets (`docs/.local/ep1
 
 ## Single-source tokens and component boundaries
 
-- **`packages/ui/src/tokens.css`** is the sole authority for colors, typography stacks, border hierarchy, radii, and instrument shadows (`--color-ground`, `--color-te-*`, `--font-sans`, `--font-mono`, `--font-num`, `--radius-*`, `--shadow-te*`). Do not invent parallel hex scales, shadow tiers, or duplicate control styles in `apps/studio`.
-- **`@ep133/ui` (`packages/ui/src/index.ts`)** owns all shared UI controls, overlays, drawers, dialogs, tooltips, knobs, faders, meters, and motion springs (`SPRING_KEYCAP`, `SPRING_INDICATOR`, `SPRING_OVERLAY`, `TACTILE_PRESS`). Extend `@ep133/ui` rather than hand-rolling one-off chrome inside views.
+- **Tailwind v4 semantic utilities first:** style layouts and surfaces with Tailwind v4 utilities backed by `packages/ui/src/tokens.css` `@theme` tokens (`bg-te-plate`, `text-te-ink`, `border-line`, `rounded-sm`, `shadow-te-key`, `font-num`, `font-mono`). Do not add view-scoped native `.css` files, arbitrary escape hatches (`bg-[#...]`, `text-[11.5px]`, `rounded-[5px]`, `shadow-[...]`), or static inline `style={{}}` objects; reserve inline styles strictly for dynamic 60fps geometry (playhead `transform`, knob angles, velocity/meter fills, proportional timeline widths).
+- **`packages/ui/src/tokens.css`** is the sole authority for colors, typography stacks, border hierarchy, radii, and instrument shadows (`--color-ground`, `--color-te-*`, `--font-sans`, `--font-mono`, `--font-num`, `--radius-*`, `--shadow-te*`). Never invent parallel hex scales, shadow tiers, or ad-hoc `dark:` theme branches—EP-133 Studio is a single light cutting-mat theme, and `#050506` dark screens live strictly inside scoped instrument primitives.
+- **`@ep133/ui` (`packages/ui/src/index.ts`) as the standard `@ui-sdk/react` wrapper layer:** every shared control, overlay, drawer, dialog, tooltip, tab, switch, meter, scrubber, knob, fader, and motion spring (`SPRING_KEYCAP`, `SPRING_INDICATOR`, `SPRING_OVERLAY`, `TACTILE_PRESS`) lives in `@ep133/ui` and wraps the matching `@ui-sdk/react` headless primitive with standard `data-slot` hooks, `data-[state]` styling, `cva`, and `cn`. Product apps (`apps/studio`, `apps/site`) consume `@ep133/ui` exclusively—never import `@ui-sdk/react` directly in views and never hand-roll raw `<select>`, `<dialog>`, popovers, tabs, or custom keyboard/focus state machines. Keep each primitive's `variant` and `size` sets small and closed, and pass `className` only for outer layout placement (`w-full`, `min-w-0`, `shrink-0`, `col-span-*`), never to mutate surface, border, typography, or shadow.
 - **Custom `<canvas>` / `<svg>`** inside `apps/studio` is reserved for real-time audio visualization, ink waveforms, Bezier curves, graduated rulers, and hardware coach overlays—reading published CSS variables instead of hardcoded off-system colors.
 
 ---
@@ -153,6 +154,8 @@ Do not ship any of these generic web or AI-audio defaults:
 - Primary views exposing raw DSL `<textarea>` editors, ASCII step symbols, developer English warnings, or bilingual doublet copy.
 - Toolbar `(?)` help-icon clutter, SaaS KPI stat cards, or marketing hero banners inside the Studio workbench.
 - Duplicate pad matrices on the same view, empty black dead zones when hardware is offline, or horizontal clipping across `1024px–1440px`.
+- Hand-written per-view `.css` overrides, arbitrary Tailwind hex/pixel brackets (`bg-[#...]`, `text-[11.5px]`), static inline `style={{}}`, scattered `dark:` theme drift, or one-off variant sprawl outside `@ep133/ui`.
+- Direct `@ui-sdk/react` imports inside app views, or hand-rolled raw HTML controls/overlays bypassing standard `@ep133/ui` wrappers.
 
 ---
 

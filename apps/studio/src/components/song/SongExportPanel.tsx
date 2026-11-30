@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import { exportScore } from "@/api/client";
 import type { SongSummary } from "@/api/types";
 import { downloadAsset } from "@/components/ui/download";
-import { TermTip } from "@/components/ui/term-tip";
 import { formatSeconds, measureSection, parseArrangement } from "@/domain/arranger";
 import { useI18n } from "@/stores/i18n-store";
 import { useSongStore } from "@/stores/song-store";
@@ -45,13 +44,12 @@ export function SongExportPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="space-y-2 rounded-[5px] border border-te-ink/15 bg-paper-2/75 p-2.5 text-xs">
+      <div className="space-y-2 rounded-sm border border-line bg-te-plate p-2.5 text-xs">
         <div className="flex items-center justify-between font-mono text-[11px]">
-          <span className="inline-flex items-center gap-1.5 text-te-muted">
+          <span className="inline-flex items-center gap-1.5 text-te-ink-2">
             {messages.song.activeTimeline}
-            <TermTip id="midiExport" />
           </span>
-          <span className="font-num font-bold text-te-ink">
+          <span className="font-num font-bold tabular-nums text-te-ink">
             {sections.length} {sections.length === 1 ? messages.song.sectionWord : messages.song.sectionsWord}{" "}
             · {totalSeconds > 0 ? formatSeconds(totalSeconds) : "0s"}
           </span>
@@ -92,11 +90,11 @@ export function SongExportPanel() {
         </div>
 
         {songs.length === 0 ? (
-          <p className="rounded-[3px] border border-dashed border-paper-3 p-3 text-center font-mono text-xs text-te-muted">
+          <p className="rounded-xs border border-dashed border-line p-3 text-center font-mono text-xs text-te-muted">
             {messages.song.noSavedSongsList}
           </p>
         ) : (
-          <div className="divide-y divide-paper-3 border-t border-paper-3">
+          <div className="divide-y divide-te-line-soft border-t border-te-line-soft">
             {songs.map((song, idx) => {
               const isCurrent = song.name === currentName.trim();
               const isPlaying = playingMark === `name:${song.name}`;
@@ -108,10 +106,10 @@ export function SongExportPanel() {
                 <div
                   key={song.name}
                   className={`flex items-center gap-2 px-1.5 py-1.5 text-xs ${
-                    isCurrent ? "bg-te-orange-soft" : "hover:bg-paper-2"
+                    isCurrent ? "bg-te-orange-soft/50" : "hover:bg-te-plate"
                   }`}
                 >
-                  <span className="w-5 shrink-0 font-num text-[11px] text-te-muted">
+                  <span className="w-5 shrink-0 font-num text-[11px] tabular-nums text-te-muted">
                     {String(idx + 1).padStart(2, "0")}
                   </span>
                   <PlainButton
@@ -122,7 +120,7 @@ export function SongExportPanel() {
                   >
                     {song.name}
                   </PlainButton>
-                  <span className="shrink-0 font-num text-[11px] text-te-muted">
+                  <span className="shrink-0 font-num text-[11px] tabular-nums text-te-muted">
                     {count} sec{song.bpm ? ` · ${song.bpm} BPM` : ""}
                   </span>
 
@@ -130,10 +128,10 @@ export function SongExportPanel() {
                     type="button"
                     aria-label={isPlaying ? `Stop ${song.name}` : `Play ${song.name}`}
                     onClick={() => void toggleNamedPattern(song.name)}
-                    className={`inline-flex size-6 items-center justify-center rounded-[3px] border cursor-pointer ${
+                    className={`inline-flex size-6 items-center justify-center rounded-xs border cursor-pointer ${
                       isPlaying
-                        ? "border-te-orange bg-te-orange text-white"
-                        : "border-te-ink/20 bg-paper text-te-ink hover:border-te-ink/40 hover:bg-white"
+                        ? "border-te-ink bg-te-orange text-te-white shadow-te-key"
+                        : "border-line bg-te-white text-te-ink hover:border-te-ink"
                     }`}
                   >
                     {isPlaying ? (
@@ -154,10 +152,10 @@ export function SongExportPanel() {
                       setConfirmDelete(null);
                       void deleteSong(song.name);
                     }}
-                    className={`inline-flex h-6 items-center justify-center rounded-[2px] border px-1.5 font-mono text-[10px] cursor-pointer ${
+                    className={`inline-flex h-6 items-center justify-center rounded-xs border px-1.5 font-mono text-[10px] cursor-pointer ${
                       confirming
                         ? "border-te-ink bg-warn font-bold text-te-ink"
-                        : "border-transparent text-te-muted hover:border-te-ink hover:bg-white hover:text-te-red"
+                        : "border-transparent text-te-muted hover:border-te-ink hover:bg-te-white hover:text-te-red"
                     }`}
                   >
                     {confirming ? "delete?" : <Trash2Icon className="size-3.5" aria-hidden="true" />}

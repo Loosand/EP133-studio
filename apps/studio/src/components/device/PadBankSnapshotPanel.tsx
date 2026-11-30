@@ -41,14 +41,16 @@ export function PadBankSnapshotPanel() {
   return (
     <div className="space-y-2.5 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex rounded-[5px] border border-te-ink/18 bg-paper-2 p-0.5">
+        <div className="inline-flex items-center gap-1">
           {GROUPS.map((g) => (
             <PlainButton
               key={g}
               type="button"
               onClick={() => setGroup(g)}
-              className={`rounded-[2px] px-2 py-0.5 font-mono text-[11px] font-bold uppercase cursor-pointer transition-colors ${
-                group === g ? "bg-te-ink text-paper" : "text-te-ink-2 hover:text-te-ink"
+              className={`rounded-xs border px-2 py-0.5 font-mono text-[11px] font-bold uppercase cursor-pointer transition-colors ${
+                group === g
+                  ? "border-te-ink bg-te-ink text-te-white shadow-te-key"
+                  : "border-line bg-te-plate text-te-ink-2 hover:border-te-ink hover:bg-te-white hover:text-te-ink"
               }`}
             >
               {g}
@@ -100,10 +102,10 @@ export function PadBankSnapshotPanel() {
                   void auditionPad(label);
                 }}
                 title={`${label}: ${displayName}`}
-                className={`flex min-h-[44px] min-w-0 flex-col justify-between rounded-[2px] border p-1.5 text-left transition-colors cursor-pointer ${
+                className={`flex min-h-11 min-w-0 flex-col justify-between rounded-xs border p-1.5 text-left transition-colors cursor-pointer ${
                   assigned
-                    ? "border-te-ink/45 bg-paper text-te-ink hover:border-te-orange hover:bg-white"
-                    : "border-te-ink/20 bg-paper-2/60 text-te-muted hover:border-te-ink/40"
+                    ? "border-line-strong bg-te-white text-te-ink hover:border-te-orange"
+                    : "border-line bg-te-plate text-te-muted hover:border-line-strong"
                 }`}
               >
                 <div className="flex w-full min-w-0 items-center justify-between gap-1">

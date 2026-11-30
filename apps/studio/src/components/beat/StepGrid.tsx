@@ -14,7 +14,7 @@ import { Button, PlainButton } from "@ep133/ui/button";
 import { Input } from "@ep133/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@ep133/ui/popover";
 import { SelectField } from "@ep133/ui/select";
-import { ArrowDownIcon, ArrowUpIcon, HelpCircleIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, MusicIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PatternTarget } from "@/api/types";
 import { studioToaster } from "@/components/ui/toast";
@@ -37,14 +37,9 @@ const CORE_BRUSHES = [
 
 const VELOCITY_BRUSHES = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
 
-const KEY_ITEMS = [
-  { sym: "x", brush: "x", name: "hit", detail: "velocity 100" },
-  { sym: "X", brush: "X", name: "accent", detail: "velocity 127" },
-  { sym: "o", brush: "o", name: "ghost", detail: "velocity 50" },
-  { sym: "5", brush: "1–9", name: "level", detail: `${velocityOf("1")}–${velocityOf("9")}` },
-  { sym: "-", brush: "–", name: "hold", detail: "sustain previous hit" },
-  { sym: ".", brush: "·", name: "rest", detail: "silence" },
-];
+const VEL_SCALE = ["o", "1", "2", "3", "4", "5", "6", "7", "8", "9", "x", "X"] as const;
+const CHROMATIC_KEYS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"] as const;
+const OCTAVES = [2, 3, 4, 5] as const;
 
 export function describeTarget(target: PatternTarget | null | undefined): string {
   if (!target) return "?";
@@ -60,7 +55,7 @@ function targetText(target: PatternTarget | null | undefined): string | null {
   return target.kind === "note" && target.label === String(target.note) ? String(target.note) : target.label;
 }
 
-const STEP_GRID_ROW_CLS = "grid grid-cols-[176px_minmax(0,1fr)] items-center gap-2";
+const STEP_GRID_ROW_CLS = "grid grid-cols-[184px_minmax(0,1fr)] items-center gap-2";
 const STEP_TRACK_STICKY_CLS = "sticky left-0 z-[2] bg-paper pr-1.5";
 const STEP_CELLS_CLS = "grid [grid-template-columns:var(--step-columns)] gap-[3px]";
 
@@ -73,7 +68,7 @@ function cellClasses(
   isHeader = false,
 ): string {
   if (isHeader) {
-    return "flex h-[18px] cursor-default select-none items-center justify-start font-num text-[10px] text-te-muted [&.playhead]:font-bold [&.playhead]:text-te-orange";
+    return "flex h-4.5 cursor-default select-none items-center justify-start font-num text-[10px] text-te-muted [&.playhead]:font-bold [&.playhead]:text-te-orange";
   }
 
   const isBeatAlt = Math.floor(step / beat) % 2 === 1;
@@ -81,34 +76,29 @@ function cellClasses(
   const isBeatStart = !isBarStart && step % beat === 0;
   const isHold = symbol === "-";
   const hit = !isHold && isHit(symbol);
-  const isAccent = hit && symbol === "X";
-  const isGhost = hit && symbol === "o";
 
-  const baseBg = isHold
-    ? "bg-transparent shadow-none relative before:absolute before:inset-y-[9px] before:-left-[4px] before:right-[2px] before:rounded-r-[2px] before:bg-te-ink-2 before:content-['']"
-    : isAccent
-      ? "bg-te-orange font-bold text-te-ink shadow-none"
-      : isGhost
-        ? "bg-te-ink/16 text-te-ink shadow-[inset_0_0_0_1px_rgba(35,31,32,0.24)]"
-        : hit
-          ? "bg-[color-mix(in_srgb,var(--color-te-ink)_calc(35%+var(--v,0.8)*65%),var(--color-paper-2))] text-paper shadow-none"
-          : isBeatAlt
-            ? "bg-[color-mix(in_srgb,var(--color-paper-3)_48%,var(--color-paper-2))] shadow-[inset_0_0_0_1px_var(--color-paper-3)]"
-            : "bg-paper-2 shadow-[inset_0_0_0_1px_var(--color-paper-3)]";
+  const surfaceCls = isHold
+    ? "border-transparent bg-transparent"
+    : hit
+      ? "border-te-ink/35 bg-te-white"
+      : isBeatAlt
+        ? "border-line bg-paper-2"
+        : "border-line bg-te-plate";
 
-  const boundary =
+  const boundaryCls =
     !hit && !isHold
       ? isBarStart
-        ? "shadow-[inset_2px_0_0_var(--color-te-orange),inset_0_0_0_1px_var(--color-paper-3)]"
+        ? "border-l-2 border-l-te-orange"
         : isBeatStart
-          ? "shadow-[inset_2px_0_0_rgba(35,31,32,0.2),inset_0_0_0_1px_var(--color-paper-3)]"
+          ? "border-l-2 border-l-line-strong"
           : ""
       : "";
 
   return [
-    "relative flex h-[30px] cursor-pointer select-none items-center justify-center rounded-[3px] font-num text-[11px] transition-colors [&.playhead]:z-[1] [&.playhead]:outline-2 [&.playhead]:outline-te-orange [&.playhead]:outline-offset-1",
-    baseBg,
-    boundary,
+    "relative flex h-7 cursor-pointer select-none items-end justify-center rounded-xs border font-num text-[10px] transition-colors [&.playhead]:z-[1] [&.playhead]:outline-2 [&.playhead]:outline-te-orange [&.playhead]:outline-offset-1",
+    isHold ? "overflow-visible" : "overflow-hidden",
+    surfaceCls,
+    boundaryCls,
     repeat ? "opacity-35" : "",
   ]
     .filter(Boolean)
@@ -116,9 +106,14 @@ function cellClasses(
 }
 
 interface PaintSession {
+  mode: "paint" | "pending-cycle" | "velocity";
   trackIndex: number;
   value: string;
   working: PatternModel;
+  startY: number;
+  anchorStep: number;
+  baseVelIdx: number;
+  moved: boolean;
 }
 
 export function StepGrid() {
@@ -160,10 +155,14 @@ export function StepGrid() {
     return out;
   }, [sampleCatalog, activeKitId, padOverrides]);
 
-  const [showKey, setShowKey] = useState(false);
   const [velMenuOpen, setVelMenuOpen] = useState(false);
-  const [paintPreview, setPaintPreview] = useState<{ trackIndex: number; symbols: string[] } | null>(null);
+  const [paintPreview, setPaintPreview] = useState<{
+    trackIndex: number;
+    symbols: string[];
+    scrubVel?: { step: number; vel: number } | null;
+  } | null>(null);
   const [trackChoice, setTrackChoice] = useState<string>("kick");
+  const [pianoOctave, setPianoOctave] = useState<number>(3);
 
   const scrollerRef = useRef<HTMLDivElement>(null);
   const columnRefs = useRef<Record<number, HTMLElement[]>>({});
@@ -196,13 +195,50 @@ export function StepGrid() {
     if (session.value === "-" && (step === 0 || (track.symbols[step - 1] ?? ".") === ".")) return;
     track.symbols[step] = session.value;
     normaliseHolds(track.symbols);
-    setPaintPreview({ trackIndex: session.trackIndex, symbols: [...track.symbols] });
+    setPaintPreview({ trackIndex: session.trackIndex, symbols: [...track.symbols], scrubVel: null });
   }, []);
 
   useEffect(() => {
     const onPointerMove = (event: PointerEvent) => {
       const session = paintingRef.current;
       if (!session) return;
+
+      const dy = session.startY - event.clientY;
+      if (session.mode === "pending-cycle") {
+        if (Math.abs(dy) >= 10) {
+          session.mode = "velocity";
+          session.moved = true;
+        } else {
+          const el = document.elementFromPoint(event.clientX, event.clientY)?.closest?.("[data-step]");
+          if (el instanceof HTMLElement) {
+            const trackAttr = Number(el.dataset.track);
+            const step = Number(el.dataset.step);
+            if (trackAttr === session.trackIndex && !Number.isNaN(step) && step !== session.anchorStep) {
+              session.mode = "paint";
+              session.moved = true;
+              applyPaintStep(session.anchorStep);
+              applyPaintStep(step);
+            }
+          }
+          return;
+        }
+      }
+
+      if (session.mode === "velocity") {
+        const track = session.working.tracks[session.trackIndex];
+        if (!track) return;
+        const deltaSteps = Math.round(dy / 10);
+        const nextIdx = Math.min(VEL_SCALE.length - 1, Math.max(0, session.baseVelIdx + deltaSteps));
+        const nextSym = VEL_SCALE[nextIdx] ?? "x";
+        track.symbols[session.anchorStep] = nextSym;
+        setPaintPreview({
+          trackIndex: session.trackIndex,
+          symbols: [...track.symbols],
+          scrubVel: { step: session.anchorStep, vel: velocityOf(nextSym) ?? 100 },
+        });
+        return;
+      }
+
       const el = document.elementFromPoint(event.clientX, event.clientY)?.closest?.("[data-step]");
       if (!(el instanceof HTMLElement)) return;
       const trackAttr = Number(el.dataset.track);
@@ -214,6 +250,9 @@ export function StepGrid() {
     const endPaint = () => {
       const session = paintingRef.current;
       if (!session) return;
+      if (session.mode === "pending-cycle" && !session.moved) {
+        applyPaintStep(session.anchorStep);
+      }
       paintingRef.current = null;
       setPaintPreview(null);
       commitModel(session.working);
@@ -289,13 +328,45 @@ export function StepGrid() {
     if (step >= track.symbols.length) {
       track.symbols = repeatTo(track.symbols, length);
     }
+    const currentSym = track.symbols[step] ?? ".";
+    const isEraseOrHold = event.button === 2 || event.altKey || event.shiftKey;
+    const isHitCycle = !isEraseOrHold && brush === "cycle" && currentSym !== "-" && isHit(currentSym);
+
     let value: string;
     if (event.button === 2 || event.altKey) value = ".";
     else if (event.shiftKey) value = "-";
-    else if (brush === "cycle") value = CYCLE[track.symbols[step] ?? "."] ?? "x";
+    else if (brush === "cycle") value = CYCLE[currentSym] ?? "x";
     else value = brush;
 
-    paintingRef.current = { trackIndex, value, working };
+    const baseVelIdx = Math.max(
+      0,
+      VEL_SCALE.indexOf(currentSym as (typeof VEL_SCALE)[number]),
+    );
+
+    if (isHitCycle) {
+      paintingRef.current = {
+        mode: "pending-cycle",
+        trackIndex,
+        value,
+        working,
+        startY: event.clientY,
+        anchorStep: step,
+        baseVelIdx: VEL_SCALE.includes(currentSym as (typeof VEL_SCALE)[number]) ? baseVelIdx : 10,
+        moved: false,
+      };
+      return;
+    }
+
+    paintingRef.current = {
+      mode: "paint",
+      trackIndex,
+      value,
+      working,
+      startY: event.clientY,
+      anchorStep: step,
+      baseVelIdx,
+      moved: true,
+    };
     applyPaintStep(step);
   };
 
@@ -360,8 +431,8 @@ export function StepGrid() {
                 title={loc?.title ?? b.title}
                 aria-pressed={brush === b.symbol}
                 onClick={() => setBrush(b.symbol)}
-                className={`min-w-7 rounded-[3px] border border-te-ink px-2 py-0.5 font-mono text-xs shadow-te-key cursor-pointer ${
-                  brush === b.symbol ? "bg-te-ink text-paper" : "bg-paper text-te-ink hover:bg-white"
+                className={`min-w-7 rounded-xs border border-te-ink px-2 py-0.5 font-mono text-xs shadow-te-key cursor-pointer ${
+                  brush === b.symbol ? "bg-te-ink text-te-white" : "bg-paper text-te-ink hover:bg-te-white"
                 }`}
               >
                 {loc?.label ?? b.label}
@@ -372,8 +443,8 @@ export function StepGrid() {
           <Popover open={velMenuOpen} onOpenChange={setVelMenuOpen}>
             <PopoverTrigger
               title="Velocity levels 1–9"
-              className={`rounded-[3px] border border-te-ink px-2 py-0.5 font-mono text-xs shadow-te-key cursor-pointer ${
-                isVelocityBrush ? "bg-te-ink text-paper" : "bg-paper text-te-ink hover:bg-white"
+              className={`rounded-xs border border-te-ink px-2 py-0.5 font-mono text-xs shadow-te-key cursor-pointer ${
+                isVelocityBrush ? "bg-te-ink text-te-white" : "bg-paper text-te-ink hover:bg-te-white"
               }`}
             >
               {isVelocityBrush
@@ -384,7 +455,7 @@ export function StepGrid() {
               aria-label="Velocity levels 1–9"
               align="start"
               sideOffset={4}
-              className="z-30 w-[124px] max-h-[var(--available-height,100dvh)] overflow-y-auto rounded-[3px] border-[1.5px] border-te-ink bg-paper p-1.5 shadow-te"
+              className="z-30 w-32 max-h-dvh overflow-y-auto rounded-sm border border-te-ink bg-paper p-1.5 shadow-te"
             >
               <div className="grid grid-cols-3 gap-1">
                 {VELOCITY_BRUSHES.map((lvl) => (
@@ -397,10 +468,10 @@ export function StepGrid() {
                       setBrush(lvl);
                       setVelMenuOpen(false);
                     }}
-                    className={`rounded-[2px] border py-1 font-num text-xs font-bold cursor-pointer ${
+                    className={`rounded-xs border py-1 font-num text-xs font-bold cursor-pointer ${
                       brush === lvl
-                        ? "border-te-ink bg-te-orange text-te-ink"
-                        : "border-te-ink/35 bg-paper-2 text-te-ink hover:border-te-ink hover:bg-white"
+                        ? "border-te-ink bg-te-orange text-te-white"
+                        : "border-line bg-paper-2 text-te-ink hover:border-te-ink hover:bg-te-white"
                     }`}
                   >
                     {lvl}
@@ -410,55 +481,7 @@ export function StepGrid() {
             </PopoverContent>
           </Popover>
         </fieldset>
-
-        <Button
-          size="sm"
-          variant={showKey ? "primary" : "ghost"}
-          onClick={() => setShowKey((v) => !v)}
-          aria-label={messages.beat.keyButton}
-          title={messages.beat.keyButton}
-          className="px-1.5"
-        >
-          <HelpCircleIcon className="size-3.5" aria-hidden="true" />
-        </Button>
       </div>
-
-      {showKey ? (
-        <div className="rounded-[5px] border border-te-ink/18 bg-paper-2 p-2.5 text-xs">
-          <div className="flex flex-wrap gap-3">
-            {KEY_ITEMS.map((item) => {
-              const vel = velocityOf(item.sym);
-              const detailText =
-                item.name === "hit"
-                  ? messages.beat.keyDetails.hit
-                  : item.name === "accent"
-                    ? messages.beat.keyDetails.accent
-                    : item.name === "ghost"
-                      ? messages.beat.keyDetails.ghost
-                      : item.name === "level"
-                        ? `${messages.beat.keyDetails.level} ${item.detail}`
-                        : item.name === "hold"
-                          ? messages.beat.keyDetails.hold
-                          : messages.beat.keyDetails.rest;
-              return (
-                <div key={item.name} className="flex items-center gap-1.5">
-                  <span
-                    className={`${cellClasses(item.sym, false, 0, 4, 16)} w-6 pointer-events-none`}
-                    style={vel ? ({ "--v": (vel / 127).toFixed(2) } as React.CSSProperties) : undefined}
-                  >
-                    {/^[1-9]$/.test(item.sym) ? item.sym : ""}
-                  </span>
-                  <code className="font-mono text-[11px] font-semibold">{item.brush}</code>
-                  <span className="text-te-ink-2">
-                    <strong className="text-te-ink">{item.name}</strong> {detailText}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-          <p className="mt-2 font-mono text-[10px] text-te-muted">{messages.beat.keyShortcuts}</p>
-        </div>
-      ) : null}
 
       <div ref={scrollerRef} className="thin-scroll min-h-0 flex-1 overflow-x-auto px-0.5 pt-0.5 pb-2">
         {length === 0 ? (
@@ -468,7 +491,7 @@ export function StepGrid() {
             className="flex w-full min-w-max flex-col gap-1.5"
             style={
               {
-                "--step-size": "24px",
+                "--step-size": "22px",
                 "--step-beat-gap": "4px",
                 "--step-bar-gap": "10px",
                 "--step-columns": columns,
@@ -522,7 +545,7 @@ export function StepGrid() {
               return (
                 <fieldset
                   key={rowKey}
-                  className={`m-0 min-w-0 border-0 p-0 space-y-1 transition-colors${isTrackLinked ? " rounded-[2px] bg-te-orange-soft/65 ring-1 ring-te-orange/70" : ""}`}
+                  className={`m-0 min-w-0 border-0 p-0 space-y-1 transition-colors${isTrackLinked ? " rounded-xs bg-te-orange-soft/65 ring-1 ring-te-orange/70" : ""}`}
                   onMouseEnter={() => {
                     if (trackPadLabel) setHighlightedPad(trackPadLabel);
                   }}
@@ -532,35 +555,37 @@ export function StepGrid() {
                 >
                   <div className={`${STEP_GRID_ROW_CLS} group`}>
                     <div className={`${STEP_TRACK_STICKY_CLS} flex min-w-0 items-center gap-1`}>
-                      <PlainButton
-                        type="button"
-                        title={
-                          boundSampleName
-                            ? `${track.name} (${boundSampleName}) · Click to audition, double-click to rename`
-                            : "Click to audition, double-click to rename"
-                        }
-                        onClick={() => void auditionTrack(trackIdx)}
-                        onDoubleClick={() => handleRenameTrack(trackIdx)}
-                        className="max-w-[66px] truncate text-left font-mono text-xs font-semibold text-te-ink hover:text-te-orange cursor-pointer"
-                      >
-                        {track.name}
-                      </PlainButton>
-                      <span
-                        title={boundSampleName}
-                        className="max-w-[46px] truncate font-num text-[10px] text-te-muted"
-                      >
-                        {boundSampleName ?? describeTarget(track.target)}
-                      </span>
+                      <div className="flex min-w-0 flex-1 flex-col leading-tight">
+                        <PlainButton
+                          type="button"
+                          title={
+                            boundSampleName
+                              ? `${track.name} (${boundSampleName}) · Click to audition, double-click to rename`
+                              : "Click to audition, double-click to rename"
+                          }
+                          onClick={() => void auditionTrack(trackIdx)}
+                          onDoubleClick={() => handleRenameTrack(trackIdx)}
+                          className="w-full truncate text-left font-mono text-xs font-semibold text-te-ink hover:text-te-orange cursor-pointer"
+                        >
+                          {track.name}
+                        </PlainButton>
+                        <span
+                          title={boundSampleName}
+                          className="w-full truncate font-num text-[9.5px] text-te-muted"
+                        >
+                          {boundSampleName ?? describeTarget(track.target)}
+                        </span>
+                      </div>
                       <div className="ml-auto flex shrink-0 items-center gap-0.5">
                         <PlainButton
                           type="button"
                           aria-label={`Mute ${track.name}`}
                           aria-pressed={isMuted}
                           onClick={() => togglePadMute(mixKey)}
-                          className={`inline-flex size-4 items-center justify-center rounded-[2px] border font-mono text-[9px] font-bold cursor-pointer ${
+                          className={`inline-flex size-4 items-center justify-center rounded-xs border font-mono text-[9px] font-bold cursor-pointer ${
                             isMuted
-                              ? "border-te-red bg-te-red text-paper"
-                              : "border-te-ink/20 bg-paper text-te-muted hover:border-te-ink hover:text-te-ink"
+                              ? "border-te-red bg-te-red text-te-white"
+                              : "border-line bg-paper text-te-muted hover:border-te-ink hover:text-te-ink"
                           }`}
                         >
                           M
@@ -570,15 +595,15 @@ export function StepGrid() {
                           aria-label={`Solo ${track.name}`}
                           aria-pressed={isSolo}
                           onClick={() => togglePadSolo(mixKey)}
-                          className={`inline-flex size-4 items-center justify-center rounded-[2px] border font-mono text-[9px] font-bold cursor-pointer ${
+                          className={`inline-flex size-4 items-center justify-center rounded-xs border font-mono text-[9px] font-bold cursor-pointer ${
                             isSolo
-                              ? "border-te-orange bg-te-orange text-te-ink"
-                              : "border-te-ink/20 bg-paper text-te-muted hover:border-te-ink hover:text-te-ink"
+                              ? "border-te-orange bg-te-orange text-te-white"
+                              : "border-line bg-paper text-te-muted hover:border-te-ink hover:text-te-ink"
                           }`}
                         >
                           S
                         </PlainButton>
-                        <div className="flex items-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                        <div className="hidden group-hover:flex group-focus-within:flex absolute right-10 top-1/2 -translate-y-1/2 items-center rounded-xs border border-line bg-paper px-0.5 shadow-te-key">
                           <PlainButton
                             type="button"
                             aria-label={`Move ${track.name} up`}
@@ -592,7 +617,7 @@ export function StepGrid() {
                                 draft.tracks[trackIdx] = prev;
                               })
                             }
-                            className="rounded-[2px] p-0.5 text-te-muted hover:text-te-ink disabled:opacity-30"
+                            className="rounded-xs p-0.5 text-te-muted hover:text-te-ink disabled:opacity-30"
                           >
                             <ArrowUpIcon className="size-3" aria-hidden="true" />
                           </PlainButton>
@@ -609,7 +634,7 @@ export function StepGrid() {
                                 draft.tracks[trackIdx] = next;
                               })
                             }
-                            className="rounded-[2px] p-0.5 text-te-muted hover:text-te-ink disabled:opacity-30"
+                            className="rounded-xs p-0.5 text-te-muted hover:text-te-ink disabled:opacity-30"
                           >
                             <ArrowDownIcon className="size-3" aria-hidden="true" />
                           </PlainButton>
@@ -621,7 +646,7 @@ export function StepGrid() {
                                 draft.tracks.splice(trackIdx, 1);
                               })
                             }
-                            className="rounded-[2px] p-0.5 text-te-muted hover:text-te-red"
+                            className="rounded-xs p-0.5 text-te-muted hover:text-te-red"
                           >
                             <Trash2Icon className="size-3" aria-hidden="true" />
                           </PlainButton>
@@ -634,7 +659,14 @@ export function StepGrid() {
                         const sym = displaySymbols[step % own] ?? ".";
                         const isRepeat = step >= own;
                         const vel = velocityOf(sym);
-                        const isLevel = /^[1-9]$/.test(sym);
+                        const isHold = sym === "-";
+                        const nextIsHold = step + 1 < length && (displaySymbols[(step + 1) % own] ?? ".") === "-";
+                        const hit = !isHold && isHit(sym);
+                        const isAccent = hit && sym === "X";
+                        const isGhost = hit && sym === "o";
+                        const barHeightPct = Math.max(22, Math.round(((vel ?? 100) / 127) * 100));
+                        const scrubbingThis =
+                          paintPreview?.trackIndex === trackIdx && paintPreview?.scrubVel?.step === step;
 
                         return (
                           <button
@@ -667,11 +699,32 @@ export function StepGrid() {
                             }}
                             onContextMenu={(ev) => ev.preventDefault()}
                             className={cellClasses(sym, isRepeat, step, beat, bar)}
-                            style={
-                              vel ? ({ "--v": (vel / 127).toFixed(2) } as React.CSSProperties) : undefined
-                            }
                           >
-                            {isLevel ? sym : ""}
+                            {isHold ? (
+                              <span
+                                aria-hidden="true"
+                                className={`pointer-events-none absolute top-1/2 -translate-y-1/2 h-2 -left-1 bg-te-ink-2 ${
+                                  nextIsHold ? "-right-0.5 rounded-none" : "right-0.5 rounded-r-full"
+                                }`}
+                              />
+                            ) : hit ? (
+                              <span
+                                aria-hidden="true"
+                                style={{ height: `${barHeightPct}%` }}
+                                className={`w-full transition-[height] duration-75 ${
+                                  isAccent
+                                    ? "bg-te-orange"
+                                    : isGhost
+                                      ? "bg-te-grey"
+                                      : "bg-te-ink"
+                                }`}
+                              />
+                            ) : null}
+                            {scrubbingThis ? (
+                              <span className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-te-screen/80 font-num text-[9px] font-bold text-te-screen-orange">
+                                {paintPreview?.scrubVel?.vel}
+                              </span>
+                            ) : null}
                           </button>
                         );
                       })}
@@ -685,27 +738,88 @@ export function StepGrid() {
                       >
                         {messages.beat.notesLabel}
                       </span>
-                      <Input
-                        type="text"
-                        defaultValue={track.notes}
-                        key={`${rowKey}-${track.notes}`}
-                        placeholder={messages.beat.notesPlaceholder}
-                        spellCheck={false}
-                        aria-label={`Notes for ${track.name}`}
-                        onBlur={(ev) => {
-                          const nextNotes = ev.currentTarget.value;
-                          if (nextNotes !== track.notes) {
-                            editModel((draft) => {
-                              const t = draft.tracks[trackIdx];
-                              if (t) t.notes = nextNotes;
-                            });
-                          }
-                        }}
-                        onKeyDown={(ev) => {
-                          if (ev.key === "Enter") ev.currentTarget.blur();
-                        }}
-                        className="w-full rounded-[4px] border border-dashed border-te-ink/30 bg-white px-2 py-1 font-mono text-xs text-te-ink focus:outline-2 focus:outline-te-orange"
-                      />
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <Input
+                          type="text"
+                          defaultValue={track.notes}
+                          key={`${rowKey}-${track.notes}`}
+                          placeholder={messages.beat.notesPlaceholder}
+                          spellCheck={false}
+                          aria-label={`Notes for ${track.name}`}
+                          onBlur={(ev) => {
+                            const nextNotes = ev.currentTarget.value;
+                            if (nextNotes !== track.notes) {
+                              editModel((draft) => {
+                                const t = draft.tracks[trackIdx];
+                                if (t) t.notes = nextNotes;
+                              });
+                            }
+                          }}
+                          onKeyDown={(ev) => {
+                            if (ev.key === "Enter") ev.currentTarget.blur();
+                          }}
+                          className="min-w-0 flex-1 rounded-sm border border-dashed border-line-strong bg-te-white px-2 py-1 font-mono text-xs text-te-ink focus:outline-2 focus:outline-te-orange"
+                        />
+                        <Popover>
+                          <PopoverTrigger
+                            aria-label={`Mini keyboard for ${track.name}`}
+                            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-sm border border-te-ink bg-te-plate px-2 font-mono text-[10px] font-bold uppercase text-te-ink shadow-te-key hover:bg-te-white cursor-pointer"
+                          >
+                            <MusicIcon className="size-3 text-te-orange" aria-hidden="true" />
+                            <span>KEYS</span>
+                          </PopoverTrigger>
+                          <PopoverContent align="end" className="w-72 border-te-ink bg-paper p-2">
+                            <div className="mb-2 flex items-center justify-between border-b border-te-line-soft pb-1.5">
+                              <span className="font-mono text-[10px] font-bold uppercase text-te-ink-2">
+                                OCTAVE
+                              </span>
+                              <div className="flex items-center gap-1">
+                                {OCTAVES.map((oct) => (
+                                  <PlainButton
+                                    key={oct}
+                                    type="button"
+                                    onClick={() => setPianoOctave(oct)}
+                                    className={`h-5 rounded-xs border px-1.5 font-num text-[10px] font-bold cursor-pointer ${
+                                      pianoOctave === oct
+                                        ? "border-te-ink bg-te-orange text-te-white"
+                                        : "border-line bg-te-plate text-te-ink hover:bg-te-white"
+                                    }`}
+                                  >
+                                    {oct}
+                                  </PlainButton>
+                                ))}
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-6 gap-1">
+                              {CHROMATIC_KEYS.map((note) => {
+                                const sharp = note.includes("#");
+                                const token = `${note}${pianoOctave}`;
+                                return (
+                                  <PlainButton
+                                    key={note}
+                                    type="button"
+                                    onClick={() => {
+                                      editModel((draft) => {
+                                        const t = draft.tracks[trackIdx];
+                                        if (!t) return false;
+                                        const curr = t.notes.trim();
+                                        t.notes = curr ? `${curr} ${token}` : token;
+                                      });
+                                    }}
+                                    className={`h-7 rounded-xs border border-te-ink font-mono text-[10px] font-bold shadow-te-key cursor-pointer active:translate-y-0.5 active:shadow-none ${
+                                      sharp
+                                        ? "bg-te-ink text-te-white hover:opacity-90"
+                                        : "bg-te-white text-te-ink hover:bg-te-plate"
+                                    }`}
+                                  >
+                                    {token}
+                                  </PlainButton>
+                                );
+                              })}
+                            </div>
+                          </PopoverContent>
+                        </Popover>
+                      </div>
                     </div>
                   ) : null}
                 </fieldset>
@@ -715,7 +829,7 @@ export function StepGrid() {
         )}
       </div>
 
-      <div className="mt-auto shrink-0 flex flex-wrap items-center gap-2 border-t border-te-ink/12 pt-2.5">
+      <div className="mt-auto shrink-0 flex flex-wrap items-center gap-2 border-t border-line pt-2.5">
         <label
           id="add-track-label"
           htmlFor="add-track-select"
@@ -728,7 +842,7 @@ export function StepGrid() {
           aria-labelledby="add-track-label"
           value={trackChoice}
           onValueChange={setTrackChoice}
-          className="max-w-[220px] rounded-[4px] border border-te-ink/20 bg-white px-2 py-1 font-mono text-xs text-te-ink"
+          className="max-w-56 rounded-sm border border-line bg-te-white px-2 py-1 font-mono text-xs text-te-ink"
           items={[
             { label: messages.beat.groupKitNames, values: trackOptions.aliasNames },
             { label: messages.beat.groupPads, values: trackOptions.padNames },
@@ -766,7 +880,7 @@ export function StepGrid() {
                     addTrack(draft, alias, false);
                   })
                 }
-                className="inline-flex items-center gap-0.5 rounded-[3px] border border-te-ink/20 bg-paper-2 px-1.5 py-0.5 font-mono text-[10px] font-medium text-te-ink-2 hover:border-te-ink hover:bg-paper hover:text-te-ink cursor-pointer"
+                className="inline-flex items-center gap-0.5 rounded-xs border border-line bg-paper-2 px-1.5 py-0.5 font-mono text-[10px] font-medium text-te-ink-2 hover:border-te-ink hover:bg-paper hover:text-te-ink cursor-pointer"
               >
                 +{alias}
               </PlainButton>
