@@ -120,3 +120,14 @@ EP-133 and K.O. II are trademarks of teenage engineering, which doesn't make or 
 EP-133 Studio. The factory sound names in `crates/koii-studio/assets/factory-sounds.json`
 were read off the device's display so patterns can name pads. The on-screen device in
 the visualiser is drawn in CSS to match the hardware's layout.
+
+## Browser Simulator CC0 & Synth Sample Library
+
+The browser simulator's built-in 220+ sample library under `apps/studio/public/samples/cc0/`
+combines **CC0 1.0 Universal (Public Domain)** sample libraries with presets rendered by
+this project's own MIT-licensed `koii-studio` 46.875 kHz synthesis engine:
+
+- **Virtuosity Drums** ([sfzinstruments/virtuosity_drums](https://github.com/sfzinstruments/virtuosity_drums)) — acoustic/lo-fi/overhead/room drum kits and studio percussion (`CC0-1.0`).
+- **VCSL — Versilian Community Sample Library** ([sgossner/VCSL](https://github.com/sgossner/VCSL)) — orchestral & world percussion, Yamaha TX81Z FM keys, pianos, organs, harpsichords, harps, strings, woodwinds, and sound FX (`CC0-1.0`).
+- **Karoryfer Meatbass** ([sfzinstruments/karoryfer.meatbass](https://github.com/sfzinstruments/karoryfer.meatbass)) — pizzicato and arco upright bass (`CC0-1.0`).
+- **koii-studio Synth Presets** (`crates/koii-studio/assets/sound-presets.json`) — 33 electronic 808/909/FM/analog synth presets rendered via the built-in 46.875 kHz engine (`MIT`).

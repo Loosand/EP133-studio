@@ -78,7 +78,9 @@ export function PatternEditor() {
       onValueChange={(next) => {
         if (next) setTab(next as EditorTab);
       }}
-      className={stale ? "space-y-3 opacity-85" : "space-y-3"}
+      className={
+        stale ? "flex min-h-0 flex-1 flex-col gap-2.5 opacity-85" : "flex min-h-0 flex-1 flex-col gap-2.5"
+      }
     >
       <div className="flex flex-wrap items-center gap-2">
         <Input
@@ -267,13 +269,13 @@ export function PatternEditor() {
         </div>
       </div>
 
-      <TabsPanel value="grid">
+      <TabsPanel value="grid" className="flex min-h-0 flex-1 flex-col">
         <StepGrid />
       </TabsPanel>
-      <TabsPanel value="score">
+      <TabsPanel value="score" className="flex min-h-0 flex-1 flex-col overflow-auto">
         <ScoreView />
       </TabsPanel>
-      <TabsPanel value="text">
+      <TabsPanel value="text" className="flex min-h-0 flex-1 flex-col">
         <PatternText textAreaRef={textAreaRef} />
       </TabsPanel>
 

@@ -82,6 +82,8 @@ interface StudioStore {
   unreadLog: number;
   logOpen: boolean;
   pendingPatternLoad: number;
+  mutedPads: Record<string, boolean>;
+  soloPads: Record<string, boolean>;
 
   bootstrap: () => () => void;
   refreshState: () => Promise<void>;
@@ -91,6 +93,8 @@ interface StudioStore {
   setLogOpen: (open: boolean) => void;
   toggleLog: () => void;
   toggleBrowserSound: (enabled?: boolean) => void;
+  togglePadMute: (padOrTrack: string) => void;
+  togglePadSolo: (padOrTrack: string) => void;
   runCommand: <K extends CommandName>(
     name: K,
     body?: CommandMap[K]["req"],
@@ -110,6 +114,16 @@ interface StudioStore {
 function appendActivity(list: ActivityRecord[], entry: ActivityEntry): ActivityRecord[] {
   const next = [...list, toActivityRecord(entry)];
   return next.length > MAX_ACTIVITY ? next.slice(next.length - MAX_ACTIVITY) : next;
+}
+
+function isAudibleForTrack(
+  key: string,
+  muted: Record<string, boolean>,
+  solo: Record<string, boolean>,
+): boolean {
+  const hasSolo = Object.values(solo).some(Boolean);
+  if (hasSolo) return Boolean(solo[key]);
+  return !muted[key];
 }
 
 function resolvePadRole(server: FullState | null, midiNote: number): string {
@@ -141,6 +155,8 @@ export const useStudioStore = create<StudioStore>((set, get) => ({
   unreadLog: 0,
   logOpen: false,
   pendingPatternLoad: 0,
+  mutedPads: {},
+  soloPads: {},
 
   bootstrap: () => {
     migrateLegacyStorage();
@@ -213,7 +229,11 @@ export const useStudioStore = create<StudioStore>((set, get) => ({
             realtimeBus.emitNote(event);
             if (event.on && get().browserSound) {
               const role = resolvePadRole(get().server, event.note);
-              getBrowserSynth().trigger(role, event.velocity, event.note);
+              const padLabel = event.channel === 1 ? noteToPad(event.note)?.label : undefined;
+              const mixKey = padLabel ?? `ch${event.channel}`;
+              if (isAudibleForTrack(mixKey, get().mutedPads, get().soloPads)) {
+                getBrowserSynth().trigger(role, event.velocity, event.note, padLabel);
+              }
             }
             break;
           }
@@ -221,7 +241,11 @@ export const useStudioStore = create<StudioStore>((set, get) => ({
             realtimeBus.emitDeviceNote(event);
             if (event.on && get().browserSound) {
               const role = resolvePadRole(get().server, event.note);
-              getBrowserSynth().trigger(role, event.velocity, event.note);
+              const padLabel = event.channel === 1 ? noteToPad(event.note)?.label : undefined;
+              const mixKey = padLabel ?? `ch${event.channel}`;
+              if (isAudibleForTrack(mixKey, get().mutedPads, get().soloPads)) {
+                getBrowserSynth().trigger(role, event.velocity, event.note, padLabel);
+              }
             }
             break;
           }
@@ -309,6 +333,16 @@ export const useStudioStore = create<StudioStore>((set, get) => ({
     set((s) => ({
       logOpen: open,
       unreadLog: open ? 0 : s.unreadLog,
+    })),
+
+  togglePadMute: (padOrTrack) =>
+    set((s) => ({
+      mutedPads: { ...s.mutedPads, [padOrTrack]: !s.mutedPads[padOrTrack] },
+    })),
+
+  togglePadSolo: (padOrTrack) =>
+    set((s) => ({
+      soloPads: { ...s.soloPads, [padOrTrack]: !s.soloPads[padOrTrack] },
     })),
 
   toggleLog: () => {

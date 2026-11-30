@@ -1,5 +1,5 @@
 import { Tabs, TabsPanel } from "@ep133/ui/tabs";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Ep133Unit } from "@/components/beat/Ep133Unit";
 import { PatternEditor } from "@/components/beat/PatternEditor";
 import { PatternList } from "@/components/beat/PatternList";
@@ -10,6 +10,8 @@ import { PadBankSnapshotPanel } from "@/components/device/PadBankSnapshotPanel";
 import { SamplesBackupAliasesPanel } from "@/components/device/SamplesBackupAliasesPanel";
 import { GuideDrawer } from "@/components/shell/GuideDrawer";
 import { LogDrawer } from "@/components/shell/LogDrawer";
+import { SampleBankDrawer } from "@/components/shell/SampleBankDrawer";
+import { Sidebar } from "@/components/shell/Sidebar";
 import { Topbar } from "@/components/shell/Topbar";
 import { useGlobalShortcuts } from "@/components/shell/use-global-shortcuts";
 import { ViewLayout } from "@/components/shell/ViewLayout";
@@ -88,6 +90,7 @@ export function App() {
     const connection = s.server?.connection;
     return connection?.connected && !connection.simulated ? connection.port : null;
   });
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useGlobalShortcuts();
   useEffect(() => {
@@ -115,17 +118,25 @@ export function App() {
       }}
       data-studio-shell=""
       data-focus={focus ? "true" : undefined}
-      className="min-h-dvh flex flex-col"
+      className="min-h-dvh flex-row"
     >
-      <Topbar />
+      <Sidebar mobileOpen={mobileNavOpen} onMobileClose={() => setMobileNavOpen(false)} />
 
-      <main className="flex min-h-0 flex-1 flex-col">
-        {VIEWS.map((viewId) => (
-          <TabsPanel key={viewId} value={viewId} className="min-h-0 flex-1">
-            <ViewLayout view={viewId} renderModule={(id) => <ModuleBody id={id} />} />
-          </TabsPanel>
-        ))}
-      </main>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <Topbar onOpenMobileNav={() => setMobileNavOpen(true)} />
+
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+            {VIEWS.map((viewId) => (
+              <TabsPanel key={viewId} value={viewId} className="min-h-0 flex-1">
+                <ViewLayout view={viewId} renderModule={(id) => <ModuleBody id={id} />} />
+              </TabsPanel>
+            ))}
+          </main>
+
+          <SampleBankDrawer />
+        </div>
+      </div>
 
       <LogDrawer />
       <GuideDrawer />

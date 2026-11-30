@@ -21,6 +21,7 @@ import { studioToaster } from "@/components/ui/toast";
 import { useEditorStore } from "@/stores/editor-store";
 import { useI18n } from "@/stores/i18n-store";
 import { computeActiveStep } from "@/stores/realtime-bus";
+import { useSampleBankStore } from "@/stores/sample-bank-store";
 import { useStudioStore } from "@/stores/studio-store";
 
 const CYCLE: Record<string, string> = { ".": "x", "-": "x", x: "X", X: "o", o: "." };
@@ -61,6 +62,7 @@ function targetText(target: PatternTarget | null | undefined): string | null {
 
 function cellClasses(symbol: string, repeat: boolean, step: number, beat: number, bar: number): string {
   const parts = ["step-cell"];
+  if (Math.floor(step / beat) % 2 === 1) parts.push("beat-alt");
   if (step % bar === 0) parts.push("bar-start");
   else if (step % beat === 0) parts.push("beat-start");
   if (repeat) parts.push("repeat");
@@ -90,8 +92,33 @@ export function StepGrid() {
   const commitModel = useEditorStore((s) => s.commitModel);
   const auditionTrack = useEditorStore((s) => s.auditionTrack);
   const kit = useStudioStore((s) => s.server?.kit);
+  const mutedPads = useStudioStore((s) => s.mutedPads);
+  const soloPads = useStudioStore((s) => s.soloPads);
+  const togglePadMute = useStudioStore((s) => s.togglePadMute);
+  const togglePadSolo = useStudioStore((s) => s.togglePadSolo);
+  const sampleCatalog = useSampleBankStore((s) => s.catalog);
+  const activeKitId = useSampleBankStore((s) => s.activeKitId);
+  const padOverrides = useSampleBankStore((s) => s.padOverrides);
   const aliases = kit?.aliases;
   const kitPads = kit?.pads;
+
+  const sampleNameByPad = useMemo(() => {
+    const out: Record<string, string> = {};
+    if (!sampleCatalog) return out;
+    const byId = new Map(sampleCatalog.samples.map((s) => [s.id, s.name]));
+    const activeKit = sampleCatalog.kits.find((k) => k.id === activeKitId) ?? sampleCatalog.kits[0];
+    if (activeKit) {
+      for (const [pad, sid] of Object.entries(activeKit.pads)) {
+        const name = byId.get(sid);
+        if (name) out[pad] = name;
+      }
+    }
+    for (const [pad, sid] of Object.entries(padOverrides)) {
+      const name = byId.get(sid);
+      if (name) out[pad] = name;
+    }
+    return out;
+  }, [sampleCatalog, activeKitId, padOverrides]);
 
   const [showKey, setShowKey] = useState(false);
   const [velMenuOpen, setVelMenuOpen] = useState(false);
@@ -266,19 +293,16 @@ export function StepGrid() {
   };
 
   const stepSlots = Array.from({ length }, (_, idx) => ({ id: idx + 1, step: idx }));
-  const columns = stepSlots
-    .map(({ step }) => {
-      if (step === 0) return "var(--step-size)";
-      if (step % bar === 0) return "calc(var(--step-size) + var(--step-bar-gap))";
-      if (step % beat === 0) return "calc(var(--step-size) + var(--step-beat-gap))";
-      return "var(--step-size)";
-    })
-    .join(" ");
+  const columns = `repeat(${length}, minmax(var(--step-size), 1fr))`;
   const trackNameCounts = new Map<string, number>();
+  const existingTrackNames = new Set(model.tracks.map((t) => t.name.toLowerCase()));
+  const quickAddAliases = ["kick", "snare", "hat", "clap", "openhat", "perc", "bass"]
+    .filter((alias) => trackOptions.aliasNames.includes(alias) && !existingTrackNames.has(alias))
+    .slice(0, 5);
   const isVelocityBrush = /^[1-9]$/.test(brush);
 
   return (
-    <div className="space-y-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <fieldset
           className="m-0 flex flex-wrap items-center gap-1 border-0 p-0"
@@ -396,7 +420,7 @@ export function StepGrid() {
         </div>
       ) : null}
 
-      <div ref={scrollerRef} className="step-grid-wrap thin-scroll">
+      <div ref={scrollerRef} className="step-grid-wrap thin-scroll min-h-0 flex-1">
         {length === 0 ? (
           <p className="py-4 font-mono text-xs text-te-muted">{messages.beat.noTracks}</p>
         ) : (
@@ -435,6 +459,13 @@ export function StepGrid() {
                     ? (noteToPad(track.target.note)?.label ?? null)
                     : null;
               const isTrackLinked = Boolean(trackPadLabel && highlightedPad === trackPadLabel);
+              const mixKey =
+                trackPadLabel ?? (track.target?.kind === "channel" ? track.target.label : track.name);
+              const hasSolo = Object.values(soloPads).some(Boolean);
+              const isMuted = Boolean(mutedPads[mixKey]);
+              const isSolo = Boolean(soloPads[mixKey]);
+              const isDimmed = isMuted || (hasSolo && !isSolo);
+              const boundSampleName = trackPadLabel ? sampleNameByPad[trackPadLabel] : undefined;
 
               return (
                 <fieldset
@@ -448,70 +479,105 @@ export function StepGrid() {
                   }}
                 >
                   <div className="step-grid-row group">
-                    <div className="flex min-w-0 items-center gap-1.5">
+                    <div className="flex min-w-0 items-center gap-1">
                       <PlainButton
                         type="button"
-                        title="Click to audition, double-click to rename"
+                        title={
+                          boundSampleName
+                            ? `${track.name} (${boundSampleName}) · Click to audition, double-click to rename`
+                            : "Click to audition, double-click to rename"
+                        }
                         onClick={() => void auditionTrack(trackIdx)}
                         onDoubleClick={() => handleRenameTrack(trackIdx)}
-                        className="max-w-[74px] truncate text-left font-mono text-xs font-semibold text-te-ink hover:text-te-orange cursor-pointer"
+                        className="max-w-[66px] truncate text-left font-mono text-xs font-semibold text-te-ink hover:text-te-orange cursor-pointer"
                       >
                         {track.name}
                       </PlainButton>
-                      <span className="truncate font-num text-[10px] text-te-muted">
-                        {describeTarget(track.target)}
+                      <span
+                        title={boundSampleName}
+                        className="max-w-[46px] truncate font-num text-[10px] text-te-muted"
+                      >
+                        {boundSampleName ?? describeTarget(track.target)}
                       </span>
-                      <div className="ml-auto hidden items-center gap-0.5 group-hover:flex group-focus-within:flex">
+                      <div className="ml-auto flex shrink-0 items-center gap-0.5">
                         <PlainButton
                           type="button"
-                          aria-label={`Move ${track.name} up`}
-                          disabled={trackIdx === 0}
-                          onClick={() =>
-                            editModel((draft) => {
-                              const target = draft.tracks[trackIdx];
-                              const prev = draft.tracks[trackIdx - 1];
-                              if (!target || !prev) return false;
-                              draft.tracks[trackIdx - 1] = target;
-                              draft.tracks[trackIdx] = prev;
-                            })
-                          }
-                          className="rounded-[2px] p-0.5 text-te-muted hover:text-te-ink disabled:opacity-30"
+                          aria-label={`Mute ${track.name}`}
+                          aria-pressed={isMuted}
+                          onClick={() => togglePadMute(mixKey)}
+                          className={`inline-flex size-4 items-center justify-center rounded-[2px] border font-mono text-[9px] font-bold cursor-pointer ${
+                            isMuted
+                              ? "border-te-red bg-te-red text-paper"
+                              : "border-te-ink/20 bg-paper text-te-muted hover:border-te-ink hover:text-te-ink"
+                          }`}
                         >
-                          <ArrowUpIcon className="size-3" aria-hidden="true" />
+                          M
                         </PlainButton>
                         <PlainButton
                           type="button"
-                          aria-label={`Move ${track.name} down`}
-                          disabled={trackIdx === model.tracks.length - 1}
-                          onClick={() =>
-                            editModel((draft) => {
-                              const target = draft.tracks[trackIdx];
-                              const next = draft.tracks[trackIdx + 1];
-                              if (!target || !next) return false;
-                              draft.tracks[trackIdx + 1] = target;
-                              draft.tracks[trackIdx] = next;
-                            })
-                          }
-                          className="rounded-[2px] p-0.5 text-te-muted hover:text-te-ink disabled:opacity-30"
+                          aria-label={`Solo ${track.name}`}
+                          aria-pressed={isSolo}
+                          onClick={() => togglePadSolo(mixKey)}
+                          className={`inline-flex size-4 items-center justify-center rounded-[2px] border font-mono text-[9px] font-bold cursor-pointer ${
+                            isSolo
+                              ? "border-te-orange bg-te-orange text-te-ink"
+                              : "border-te-ink/20 bg-paper text-te-muted hover:border-te-ink hover:text-te-ink"
+                          }`}
                         >
-                          <ArrowDownIcon className="size-3" aria-hidden="true" />
+                          S
                         </PlainButton>
-                        <PlainButton
-                          type="button"
-                          aria-label={`Remove ${track.name}`}
-                          onClick={() =>
-                            editModel((draft) => {
-                              draft.tracks.splice(trackIdx, 1);
-                            })
-                          }
-                          className="rounded-[2px] p-0.5 text-te-muted hover:text-te-red"
-                        >
-                          <Trash2Icon className="size-3" aria-hidden="true" />
-                        </PlainButton>
+                        <div className="flex items-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                          <PlainButton
+                            type="button"
+                            aria-label={`Move ${track.name} up`}
+                            disabled={trackIdx === 0}
+                            onClick={() =>
+                              editModel((draft) => {
+                                const target = draft.tracks[trackIdx];
+                                const prev = draft.tracks[trackIdx - 1];
+                                if (!target || !prev) return false;
+                                draft.tracks[trackIdx - 1] = target;
+                                draft.tracks[trackIdx] = prev;
+                              })
+                            }
+                            className="rounded-[2px] p-0.5 text-te-muted hover:text-te-ink disabled:opacity-30"
+                          >
+                            <ArrowUpIcon className="size-3" aria-hidden="true" />
+                          </PlainButton>
+                          <PlainButton
+                            type="button"
+                            aria-label={`Move ${track.name} down`}
+                            disabled={trackIdx === model.tracks.length - 1}
+                            onClick={() =>
+                              editModel((draft) => {
+                                const target = draft.tracks[trackIdx];
+                                const next = draft.tracks[trackIdx + 1];
+                                if (!target || !next) return false;
+                                draft.tracks[trackIdx + 1] = target;
+                                draft.tracks[trackIdx] = next;
+                              })
+                            }
+                            className="rounded-[2px] p-0.5 text-te-muted hover:text-te-ink disabled:opacity-30"
+                          >
+                            <ArrowDownIcon className="size-3" aria-hidden="true" />
+                          </PlainButton>
+                          <PlainButton
+                            type="button"
+                            aria-label={`Remove ${track.name}`}
+                            onClick={() =>
+                              editModel((draft) => {
+                                draft.tracks.splice(trackIdx, 1);
+                              })
+                            }
+                            className="rounded-[2px] p-0.5 text-te-muted hover:text-te-red"
+                          >
+                            <Trash2Icon className="size-3" aria-hidden="true" />
+                          </PlainButton>
+                        </div>
                       </div>
                     </div>
 
-                    <div className="step-cells">
+                    <div className={`step-cells${isDimmed ? " opacity-45" : ""}`}>
                       {stepSlots.map(({ id, step }) => {
                         const sym = displaySymbols[step % own] ?? ".";
                         const isRepeat = step >= own;
@@ -595,7 +661,7 @@ export function StepGrid() {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 pt-1">
+      <div className="mt-auto shrink-0 flex flex-wrap items-center gap-2 border-t border-te-ink/12 pt-2.5">
         <label
           id="add-track-label"
           htmlFor="add-track-select"
@@ -634,6 +700,25 @@ export function StepGrid() {
           <PlusIcon className="size-3.5" aria-hidden="true" />
           {messages.beat.addButton}
         </Button>
+
+        {quickAddAliases.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-1 pl-1">
+            {quickAddAliases.map((alias) => (
+              <PlainButton
+                key={alias}
+                type="button"
+                onClick={() =>
+                  editModel((draft) => {
+                    addTrack(draft, alias, false);
+                  })
+                }
+                className="inline-flex items-center gap-0.5 rounded-[3px] border border-te-ink/20 bg-paper-2 px-1.5 py-0.5 font-mono text-[10px] font-medium text-te-ink-2 hover:border-te-ink hover:bg-paper hover:text-te-ink cursor-pointer"
+              >
+                +{alias}
+              </PlainButton>
+            ))}
+          </div>
+        ) : null}
       </div>
     </div>
   );

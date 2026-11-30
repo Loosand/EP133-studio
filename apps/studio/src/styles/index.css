@@ -63,13 +63,13 @@
   scrollbar-color: var(--color-paper-3) transparent;
 }
 
-@media (min-width: 1100px) and (min-height: 600px) {
+@media (min-width: 920px) and (min-height: 560px) {
   [data-studio-shell] {
     height: 100dvh;
     overflow: hidden;
   }
 
-  [data-studio-shell] > main > [data-slot="tabs-panel"]:not([hidden]) {
+  [data-studio-shell] main > [data-slot="tabs-panel"]:not([hidden]) {
     display: flex;
     flex: 1 1 0%;
     min-height: 0;
@@ -81,4 +81,12 @@
     overflow: auto;
     align-content: start;
   }
+}
+
+[data-slot="tabs-panel"][hidden] {
+  display: none;
+}
+
+[data-studio-shell][data-focus="true"] [data-slot="studio-sidebar"] {
+  display: none;
 }

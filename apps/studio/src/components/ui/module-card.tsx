@@ -15,6 +15,7 @@ export interface ModuleCardProps {
   canMoveUp?: boolean;
   canMoveDown?: boolean;
   headerRight?: React.ReactNode;
+  unconstrained?: boolean;
   className?: string;
   bodyClassName?: string;
   onMove?: (dir: -1 | 1) => void;
@@ -41,6 +42,7 @@ export function ModuleCard({
   canMoveUp = true,
   canMoveDown = true,
   headerRight,
+  unconstrained = false,
   className,
   bodyClassName,
   onMove,
@@ -55,13 +57,13 @@ export function ModuleCard({
       data-span={span}
       data-collapsed={collapsed ? "true" : undefined}
       className={cn(
-        "flex min-h-0 min-w-0 flex-col rounded-[4px] border-[1.5px] border-te-ink bg-paper shadow-te",
-        SPAN_CLASS[span],
+        "flex min-h-0 min-w-0 flex-col rounded-[5px] border border-te-ink/20 bg-paper shadow-[0_1px_3px_rgba(35,31,32,0.06)]",
+        !unconstrained && SPAN_CLASS[span],
         editing && "outline-2 outline-dashed outline-te-orange/70 outline-offset-2",
         className,
       )}
     >
-      <header className="flex min-h-[34px] shrink-0 items-center justify-between gap-2 border-b-[1.5px] border-te-ink bg-paper-2 px-3 py-1.5">
+      <header className="flex min-h-[32px] shrink-0 items-center justify-between gap-2 border-b border-te-ink/12 bg-paper-2/70 px-3 py-1">
         <div className="flex min-w-0 items-center gap-2" title={subtitle}>
           {index && (
             <span className="font-mono text-[10px] font-bold tracking-[0.06em] text-te-orange">{index}</span>

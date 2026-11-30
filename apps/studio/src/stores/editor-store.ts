@@ -360,7 +360,8 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
       return;
     }
     const midiNote = track.target?.note ?? 36;
-    getBrowserSynth().trigger(roleForTrack(track), 100, midiNote);
+    const padLabel = track.target?.kind === "pad" ? track.target.label : undefined;
+    getBrowserSynth().trigger(roleForTrack(track), 100, midiNote, padLabel);
     emitLocalNoteFlash(midiNote, 100);
   },
 
@@ -378,7 +379,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
     const kitPad = studio.server?.kit.pads.find((p) => p.pad === label);
     const alias = kitPad?.project_1_sound ?? kitPad?.aliases[0];
     const role = (alias ? roleForName(alias) : null) ?? roleForPad(label);
-    getBrowserSynth().trigger(role, 100, note);
+    getBrowserSynth().trigger(role, 100, note, label);
     if (note >= 0) emitLocalNoteFlash(note, 100);
   },
 }));

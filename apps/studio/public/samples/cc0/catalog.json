@@ -1,0 +1,3617 @@
+{
+  "version": 1,
+  "samples": [
+    {
+      "id": "vd-kick-snon-med",
+      "name": "Acoustic Kick Med",
+      "category": "kicks",
+      "file": "kicks/vd-kick-snon-med.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.94,
+      "duration": 0.75,
+      "tags": [
+        "acoustic"
+      ]
+    },
+    {
+      "id": "vd-kick-snon-hard",
+      "name": "Acoustic Kick Punch",
+      "category": "kicks",
+      "file": "kicks/vd-kick-snon-hard.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.96,
+      "duration": 0.75,
+      "tags": [
+        "acoustic",
+        "punch"
+      ]
+    },
+    {
+      "id": "vcsl-kick-cajon-bass",
+      "name": "Cajon Bass Thump",
+      "category": "kicks",
+      "file": "kicks/vcsl-kick-cajon-bass.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.95,
+      "duration": 0.7,
+      "tags": [
+        "cajon",
+        "unplugged"
+      ]
+    },
+    {
+      "id": "vcsl-kick-concert-ff",
+      "name": "Concert Bass Drum FF",
+      "category": "kicks",
+      "file": "kicks/vcsl-kick-concert-ff.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.95,
+      "duration": 1.2,
+      "tags": [
+        "orchestral",
+        "boom"
+      ]
+    },
+    {
+      "id": "vcsl-kick-concert-mf",
+      "name": "Concert Bass Drum MF",
+      "category": "kicks",
+      "file": "kicks/vcsl-kick-concert-mf.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 1.1,
+      "tags": [
+        "orchestral"
+      ]
+    },
+    {
+      "id": "vd-kick-snoff-soft",
+      "name": "Dry Kick Soft",
+      "category": "kicks",
+      "file": "kicks/vd-kick-snoff-soft.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 0.7,
+      "tags": [
+        "dry",
+        "soft"
+      ]
+    },
+    {
+      "id": "vd-kick-snoff-hard",
+      "name": "Dry Kick Tight",
+      "category": "kicks",
+      "file": "kicks/vd-kick-snoff-hard.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.96,
+      "duration": 0.7,
+      "tags": [
+        "dry",
+        "tight"
+      ]
+    },
+    {
+      "id": "vcsl-kick-gran-cassa",
+      "name": "Gran Cassa Deep",
+      "category": "kicks",
+      "file": "kicks/vcsl-kick-gran-cassa.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.94,
+      "duration": 1.2,
+      "tags": [
+        "orchestral",
+        "deep"
+      ]
+    },
+    {
+      "id": "vd-kick-oh-jazz",
+      "name": "Jazz Overhead Kick",
+      "category": "kicks",
+      "file": "kicks/vd-kick-oh-jazz.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.9,
+      "duration": 0.8,
+      "tags": [
+        "jazz",
+        "oh"
+      ]
+    },
+    {
+      "id": "vd-kick-lofi-hard",
+      "name": "Lo-Fi Kick Crunch",
+      "category": "kicks",
+      "file": "kicks/vd-kick-lofi-hard.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.95,
+      "duration": 0.75,
+      "tags": [
+        "lofi",
+        "boom-bap"
+      ]
+    },
+    {
+      "id": "vd-kick-lofi-snoff",
+      "name": "Lo-Fi Kick Dry",
+      "category": "kicks",
+      "file": "kicks/vd-kick-lofi-snoff.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.95,
+      "duration": 0.75,
+      "tags": [
+        "lofi",
+        "dry"
+      ]
+    },
+    {
+      "id": "vd-kick-mid",
+      "name": "Mid Mic Kick",
+      "category": "kicks",
+      "file": "kicks/vd-kick-mid.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 0.8,
+      "tags": [
+        "mid"
+      ]
+    },
+    {
+      "id": "vd-kick-room",
+      "name": "Room Boom Kick",
+      "category": "kicks",
+      "file": "kicks/vd-kick-room.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.9,
+      "duration": 0.9,
+      "tags": [
+        "room",
+        "big"
+      ]
+    },
+    {
+      "id": "vd-kick-room-snoff",
+      "name": "Room Dry Kick",
+      "category": "kicks",
+      "file": "kicks/vd-kick-room-snoff.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.9,
+      "duration": 0.85,
+      "tags": [
+        "room"
+      ]
+    },
+    {
+      "id": "synth-808-kick",
+      "name": "Synth 808 Kick",
+      "category": "kicks",
+      "file": "kicks/synth-808-kick.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.88,
+      "duration": 0.6,
+      "tags": [
+        "synth",
+        "electronic",
+        "808 kick"
+      ]
+    },
+    {
+      "id": "synth-909-kick",
+      "name": "Synth 909 Kick",
+      "category": "kicks",
+      "file": "kicks/synth-909-kick.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.88,
+      "duration": 0.6,
+      "tags": [
+        "synth",
+        "electronic",
+        "909 kick"
+      ]
+    },
+    {
+      "id": "synth-kick",
+      "name": "Synth Kick",
+      "category": "kicks",
+      "file": "kicks/synth-kick.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.88,
+      "duration": 0.6,
+      "tags": [
+        "synth",
+        "electronic",
+        "kick"
+      ]
+    },
+    {
+      "id": "vd-snare-center-hard",
+      "name": "Acoustic Snare Crack",
+      "category": "snares",
+      "file": "snares/vd-snare-center-hard.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.95,
+      "duration": 0.7,
+      "tags": [
+        "acoustic"
+      ]
+    },
+    {
+      "id": "vd-snare-center-med",
+      "name": "Acoustic Snare Med",
+      "category": "snares",
+      "file": "snares/vd-snare-center-med.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 0.7,
+      "tags": [
+        "acoustic"
+      ]
+    },
+    {
+      "id": "vcsl-snare-modern1",
+      "name": "Concert Snare Crisp",
+      "category": "snares",
+      "file": "snares/vcsl-snare-modern1.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 0.7,
+      "tags": [
+        "orchestral"
+      ]
+    },
+    {
+      "id": "vd-snare-crossstick",
+      "name": "Cross-Stick Rim",
+      "category": "snares",
+      "file": "snares/vd-snare-crossstick.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.88,
+      "duration": 0.4,
+      "tags": [
+        "rim",
+        "crossstick"
+      ]
+    },
+    {
+      "id": "vd-snare-crossstick-soft",
+      "name": "Cross-Stick Soft",
+      "category": "snares",
+      "file": "snares/vd-snare-crossstick-soft.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.85,
+      "duration": 0.4,
+      "tags": [
+        "rim",
+        "soft"
+      ]
+    },
+    {
+      "id": "vd-snare-lofi-cross",
+      "name": "Lo-Fi Cross-Stick",
+      "category": "snares",
+      "file": "snares/vd-snare-lofi-cross.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.88,
+      "duration": 0.45,
+      "tags": [
+        "lofi",
+        "rim"
+      ]
+    },
+    {
+      "id": "vd-snare-lofi-muted",
+      "name": "Lo-Fi Muted Snare",
+      "category": "snares",
+      "file": "snares/vd-snare-lofi-muted.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.95,
+      "duration": 0.55,
+      "tags": [
+        "lofi",
+        "muted"
+      ]
+    },
+    {
+      "id": "vd-snare-lofi-rimshot",
+      "name": "Lo-Fi Rimshot",
+      "category": "snares",
+      "file": "snares/vd-snare-lofi-rimshot.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.95,
+      "duration": 0.7,
+      "tags": [
+        "lofi",
+        "rimshot"
+      ]
+    },
+    {
+      "id": "vd-snare-lofi-center",
+      "name": "Lo-Fi Snare Crunch",
+      "category": "snares",
+      "file": "snares/vd-snare-lofi-center.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.95,
+      "duration": 0.7,
+      "tags": [
+        "lofi",
+        "boom-bap"
+      ]
+    },
+    {
+      "id": "vcsl-snare-marching",
+      "name": "Marching Snare Corps",
+      "category": "snares",
+      "file": "snares/vcsl-snare-marching.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 0.364,
+      "tags": [
+        "marching"
+      ]
+    },
+    {
+      "id": "vcsl-snare-modern3",
+      "name": "Modern Snare Snap",
+      "category": "snares",
+      "file": "snares/vcsl-snare-modern3.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 0.7,
+      "tags": [
+        "modern"
+      ]
+    },
+    {
+      "id": "vcsl-snare-modern2",
+      "name": "Modern Snare Tight",
+      "category": "snares",
+      "file": "snares/vcsl-snare-modern2.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 0.7,
+      "tags": [
+        "modern"
+      ]
+    },
+    {
+      "id": "vd-snare-muted",
+      "name": "Muted Fat Snare",
+      "category": "snares",
+      "file": "snares/vd-snare-muted.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.94,
+      "duration": 0.5,
+      "tags": [
+        "muted",
+        "boom-bap"
+      ]
+    },
+    {
+      "id": "vd-snare-oh",
+      "name": "Overhead Snare",
+      "category": "snares",
+      "file": "snares/vd-snare-oh.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.9,
+      "duration": 0.75,
+      "tags": [
+        "jazz",
+        "oh"
+      ]
+    },
+    {
+      "id": "vd-snare-room-rim",
+      "name": "Room Rimshot",
+      "category": "snares",
+      "file": "snares/vd-snare-room-rim.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.9,
+      "duration": 0.85,
+      "tags": [
+        "room"
+      ]
+    },
+    {
+      "id": "vd-snare-room",
+      "name": "Room Snare Big",
+      "category": "snares",
+      "file": "snares/vd-snare-room.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.9,
+      "duration": 0.85,
+      "tags": [
+        "room"
+      ]
+    },
+    {
+      "id": "vcsl-snare-rope-hi",
+      "name": "Rope Tension Snare Hi",
+      "category": "snares",
+      "file": "snares/vcsl-snare-rope-hi.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.9,
+      "duration": 0.7,
+      "tags": [
+        "vintage"
+      ]
+    },
+    {
+      "id": "vd-snare-buzz",
+      "name": "Snare Buzz Roll",
+      "category": "snares",
+      "file": "snares/vd-snare-buzz.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.88,
+      "duration": 0.65,
+      "tags": [
+        "buzz"
+      ]
+    },
+    {
+      "id": "vd-snare-center-ghost",
+      "name": "Snare Ghost Tap",
+      "category": "snares",
+      "file": "snares/vd-snare-center-ghost.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.88,
+      "duration": 0.5,
+      "tags": [
+        "ghost",
+        "jazz"
+      ]
+    },
+    {
+      "id": "vd-snare-offcenter",
+      "name": "Snare Off-Center",
+      "category": "snares",
+      "file": "snares/vd-snare-offcenter.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 0.7,
+      "tags": [
+        "acoustic"
+      ]
+    },
+    {
+      "id": "vd-snare-rimshot",
+      "name": "Snare Rimshot Hard",
+      "category": "snares",
+      "file": "snares/vd-snare-rimshot.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.95,
+      "duration": 0.7,
+      "tags": [
+        "rimshot"
+      ]
+    },
+    {
+      "id": "vd-snare-rimshot-med",
+      "name": "Snare Rimshot Med",
+      "category": "snares",
+      "file": "snares/vd-snare-rimshot-med.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 0.65,
+      "tags": [
+        "rimshot"
+      ]
+    },
+    {
+      "id": "vd-snare-off-tom",
+      "name": "Snare-Off Wood",
+      "category": "snares",
+      "file": "snares/vd-snare-off-tom.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.9,
+      "duration": 0.6,
+      "tags": [
+        "snareoff"
+      ]
+    },
+    {
+      "id": "synth-909-snare",
+      "name": "Synth 909 Snare",
+      "category": "snares",
+      "file": "snares/synth-909-snare.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.88,
+      "duration": 0.4,
+      "tags": [
+        "synth",
+        "electronic",
+        "909 snare"
+      ]
+    },
+    {
+      "id": "synth-rim",
+      "name": "Synth Rim",
+      "category": "snares",
+      "file": "snares/synth-rim.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.88,
+      "duration": 0.12,
+      "tags": [
+        "synth",
+        "electronic",
+        "rim"
+      ]
+    },
+    {
+      "id": "synth-snare",
+      "name": "Synth Snare",
+      "category": "snares",
+      "file": "snares/synth-snare.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.88,
+      "duration": 0.4,
+      "tags": [
+        "synth",
+        "electronic",
+        "snare"
+      ]
+    },
+    {
+      "id": "vd-hh-34",
+      "name": "3/4 Open Hi-Hat",
+      "category": "hats",
+      "file": "hats/vd-hh-34.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.74,
+      "duration": 1.1,
+      "tags": [
+        "hat"
+      ],
+      "chokeGroup": "openhat"
+    },
+    {
+      "id": "vd-hh-closed-soft",
+      "name": "Closed Hi-Hat Soft",
+      "category": "hats",
+      "file": "hats/vd-hh-closed-soft.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.72,
+      "duration": 0.35,
+      "tags": [
+        "hat",
+        "soft"
+      ],
+      "chokeGroup": "hat"
+    },
+    {
+      "id": "vd-hh-closed-tight",
+      "name": "Closed Hi-Hat Tight",
+      "category": "hats",
+      "file": "hats/vd-hh-closed-tight.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.75,
+      "duration": 0.4,
+      "tags": [
+        "hat",
+        "closed"
+      ],
+      "chokeGroup": "hat"
+    },
+    {
+      "id": "vd-crash-bright",
+      "name": "Crash Cymbal",
+      "category": "hats",
+      "file": "hats/vd-crash-bright.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.7,
+      "duration": 2.1,
+      "tags": [
+        "crash"
+      ]
+    },
+    {
+      "id": "vd-ride-flat",
+      "name": "Flat Ride Jazz",
+      "category": "hats",
+      "file": "hats/vd-ride-flat.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.68,
+      "duration": 1.9,
+      "tags": [
+        "ride",
+        "jazz"
+      ]
+    },
+    {
+      "id": "vd-crash-flat",
+      "name": "Flatride Crash",
+      "category": "hats",
+      "file": "hats/vd-crash-flat.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.68,
+      "duration": 2.0,
+      "tags": [
+        "crash"
+      ]
+    },
+    {
+      "id": "vd-hh-half",
+      "name": "Half-Open Hi-Hat",
+      "category": "hats",
+      "file": "hats/vd-hh-half.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.74,
+      "duration": 0.85,
+      "tags": [
+        "hat",
+        "half"
+      ],
+      "chokeGroup": "openhat"
+    },
+    {
+      "id": "vd-hh-splash",
+      "name": "Hi-Hat Foot Splash",
+      "category": "hats",
+      "file": "hats/vd-hh-splash.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.72,
+      "duration": 1.1,
+      "tags": [
+        "hat",
+        "splash"
+      ],
+      "chokeGroup": "openhat"
+    },
+    {
+      "id": "vd-hh-pedal",
+      "name": "Hi-Hat Pedal Chick",
+      "category": "hats",
+      "file": "hats/vd-hh-pedal.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.75,
+      "duration": 0.4,
+      "tags": [
+        "hat",
+        "pedal"
+      ],
+      "chokeGroup": "hat"
+    },
+    {
+      "id": "vd-hh-lofi-closed",
+      "name": "Lo-Fi Closed Hat",
+      "category": "hats",
+      "file": "hats/vd-hh-lofi-closed.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.75,
+      "duration": 0.4,
+      "tags": [
+        "lofi",
+        "hat"
+      ],
+      "chokeGroup": "hat"
+    },
+    {
+      "id": "vd-crash-lofi",
+      "name": "Lo-Fi Crash",
+      "category": "hats",
+      "file": "hats/vd-crash-lofi.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.7,
+      "duration": 2.0,
+      "tags": [
+        "lofi",
+        "crash"
+      ]
+    },
+    {
+      "id": "vd-hh-lofi-half",
+      "name": "Lo-Fi Half Hat",
+      "category": "hats",
+      "file": "hats/vd-hh-lofi-half.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.74,
+      "duration": 0.85,
+      "tags": [
+        "lofi"
+      ],
+      "chokeGroup": "openhat"
+    },
+    {
+      "id": "vd-hh-lofi-open",
+      "name": "Lo-Fi Open Hat",
+      "category": "hats",
+      "file": "hats/vd-hh-lofi-open.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.72,
+      "duration": 1.35,
+      "tags": [
+        "lofi",
+        "openhat"
+      ],
+      "chokeGroup": "openhat"
+    },
+    {
+      "id": "vd-hh-lofi-pedal",
+      "name": "Lo-Fi Pedal Hat",
+      "category": "hats",
+      "file": "hats/vd-hh-lofi-pedal.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.75,
+      "duration": 0.4,
+      "tags": [
+        "lofi",
+        "hat"
+      ],
+      "chokeGroup": "hat"
+    },
+    {
+      "id": "vd-ride-lofi",
+      "name": "Lo-Fi Ride",
+      "category": "hats",
+      "file": "hats/vd-ride-lofi.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.7,
+      "duration": 1.8,
+      "tags": [
+        "lofi",
+        "ride"
+      ]
+    },
+    {
+      "id": "vd-hh-open",
+      "name": "Open Hi-Hat",
+      "category": "hats",
+      "file": "hats/vd-hh-open.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.72,
+      "duration": 1.4,
+      "tags": [
+        "openhat"
+      ],
+      "chokeGroup": "openhat"
+    },
+    {
+      "id": "vcsl-crash-clash1",
+      "name": "Orchestral Clash Cymbal",
+      "category": "hats",
+      "file": "hats/vcsl-crash-clash1.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.72,
+      "duration": 2.0,
+      "tags": [
+        "orchestral",
+        "crash"
+      ]
+    },
+    {
+      "id": "vcsl-hh-orch",
+      "name": "Orchestral Hi-Hat",
+      "category": "hats",
+      "file": "hats/vcsl-hh-orch.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.78,
+      "duration": 0.7,
+      "tags": [
+        "hat"
+      ],
+      "chokeGroup": "hat"
+    },
+    {
+      "id": "vcsl-crash-clash2",
+      "name": "Piatti Clash Cymbal",
+      "category": "hats",
+      "file": "hats/vcsl-crash-clash2.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.72,
+      "duration": 2.0,
+      "tags": [
+        "orchestral",
+        "crash"
+      ]
+    },
+    {
+      "id": "vd-ride-bell",
+      "name": "Ride Cymbal Bell",
+      "category": "hats",
+      "file": "hats/vd-ride-bell.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.72,
+      "duration": 1.8,
+      "tags": [
+        "ride",
+        "bell"
+      ]
+    },
+    {
+      "id": "vd-ride-tip",
+      "name": "Ride Cymbal Tip",
+      "category": "hats",
+      "file": "hats/vd-ride-tip.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.68,
+      "duration": 1.9,
+      "tags": [
+        "ride",
+        "jazz"
+      ]
+    },
+    {
+      "id": "vd-crash-room",
+      "name": "Room Wash Crash",
+      "category": "hats",
+      "file": "hats/vd-crash-room.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.68,
+      "duration": 2.2,
+      "tags": [
+        "room",
+        "crash"
+      ]
+    },
+    {
+      "id": "vd-crash-sizzle",
+      "name": "Sizzle Crash",
+      "category": "hats",
+      "file": "hats/vd-crash-sizzle.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.68,
+      "duration": 2.1,
+      "tags": [
+        "crash",
+        "jazz"
+      ]
+    },
+    {
+      "id": "vcsl-cym-sus2",
+      "name": "Suspended Cymbal Bright",
+      "category": "hats",
+      "file": "hats/vcsl-cym-sus2.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.72,
+      "duration": 2.0,
+      "tags": [
+        "orchestral"
+      ]
+    },
+    {
+      "id": "vcsl-cym-sus1",
+      "name": "Suspended Cymbal Mallet",
+      "category": "hats",
+      "file": "hats/vcsl-cym-sus1.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.72,
+      "duration": 2.0,
+      "tags": [
+        "orchestral"
+      ]
+    },
+    {
+      "id": "synth-cymbal",
+      "name": "Synth Cymbal",
+      "category": "hats",
+      "file": "hats/synth-cymbal.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.78,
+      "duration": 2.0,
+      "tags": [
+        "synth",
+        "electronic",
+        "cymbal"
+      ]
+    },
+    {
+      "id": "synth-hat",
+      "name": "Synth Hat",
+      "category": "hats",
+      "file": "hats/synth-hat.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.78,
+      "duration": 0.135,
+      "tags": [
+        "synth",
+        "electronic",
+        "hat"
+      ],
+      "chokeGroup": "hat"
+    },
+    {
+      "id": "synth-open-hat",
+      "name": "Synth Open Hat",
+      "category": "hats",
+      "file": "hats/synth-open-hat.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.78,
+      "duration": 0.96,
+      "tags": [
+        "synth",
+        "electronic",
+        "open hat"
+      ],
+      "chokeGroup": "openhat"
+    },
+    {
+      "id": "vcsl-tom-mallet-lo",
+      "name": "Concert Tom Mallet Lo",
+      "category": "toms",
+      "file": "toms/vcsl-tom-mallet-lo.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 1.0,
+      "tags": [
+        "orchestral"
+      ]
+    },
+    {
+      "id": "vcsl-tom-stick-hi",
+      "name": "Concert Tom Stick Hi",
+      "category": "toms",
+      "file": "toms/vcsl-tom-stick-hi.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.9,
+      "duration": 0.9,
+      "tags": [
+        "orchestral"
+      ]
+    },
+    {
+      "id": "vd-tom-lo-hard",
+      "name": "Floor Tom Deep",
+      "category": "toms",
+      "file": "toms/vd-tom-lo-hard.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 1.0,
+      "tags": [
+        "tom"
+      ]
+    },
+    {
+      "id": "vd-tom-lo-med",
+      "name": "Floor Tom Med",
+      "category": "toms",
+      "file": "toms/vd-tom-lo-med.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.9,
+      "duration": 0.95,
+      "tags": [
+        "tom"
+      ]
+    },
+    {
+      "id": "vd-tom-lo-rim",
+      "name": "Floor Tom Rim",
+      "category": "toms",
+      "file": "toms/vd-tom-lo-rim.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.9,
+      "duration": 0.9,
+      "tags": [
+        "tom"
+      ]
+    },
+    {
+      "id": "vd-tom-hi-hard",
+      "name": "High Tom Center",
+      "category": "toms",
+      "file": "toms/vd-tom-hi-hard.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.9,
+      "duration": 0.85,
+      "tags": [
+        "tom"
+      ]
+    },
+    {
+      "id": "vd-tom-hi-med",
+      "name": "High Tom Med",
+      "category": "toms",
+      "file": "toms/vd-tom-hi-med.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.88,
+      "duration": 0.8,
+      "tags": [
+        "tom"
+      ]
+    },
+    {
+      "id": "vd-tom-hi-rim",
+      "name": "High Tom Off-Center",
+      "category": "toms",
+      "file": "toms/vd-tom-hi-rim.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.88,
+      "duration": 0.8,
+      "tags": [
+        "tom"
+      ]
+    },
+    {
+      "id": "vd-tom-lofi-lo",
+      "name": "Lo-Fi Floor Tom",
+      "category": "toms",
+      "file": "toms/vd-tom-lofi-lo.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 0.95,
+      "tags": [
+        "lofi",
+        "tom"
+      ]
+    },
+    {
+      "id": "vd-tom-lofi-hi",
+      "name": "Lo-Fi High Tom",
+      "category": "toms",
+      "file": "toms/vd-tom-lofi-hi.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.9,
+      "duration": 0.8,
+      "tags": [
+        "lofi",
+        "tom"
+      ]
+    },
+    {
+      "id": "synth-tom",
+      "name": "Synth Tom",
+      "category": "toms",
+      "file": "toms/synth-tom.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.78,
+      "duration": 0.6,
+      "tags": [
+        "synth",
+        "electronic",
+        "tom"
+      ]
+    },
+    {
+      "id": "vcsl-tom-tenor-hi",
+      "name": "Tenor Drum High",
+      "category": "toms",
+      "file": "toms/vcsl-tom-tenor-hi.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.9,
+      "duration": 0.85,
+      "tags": [
+        "marching"
+      ]
+    },
+    {
+      "id": "vcsl-tom-tenor-lo",
+      "name": "Tenor Drum Low",
+      "category": "toms",
+      "file": "toms/vcsl-tom-tenor-lo.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.9,
+      "duration": 0.9,
+      "tags": [
+        "marching"
+      ]
+    },
+    {
+      "id": "vcsl-timpani-hit1",
+      "name": "Timpani Hit C",
+      "category": "toms",
+      "file": "toms/vcsl-timpani-hit1.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 1.3,
+      "tags": [
+        "orchestral",
+        "timpani"
+      ]
+    },
+    {
+      "id": "vcsl-timpani-hit2",
+      "name": "Timpani Hit F",
+      "category": "toms",
+      "file": "toms/vcsl-timpani-hit2.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 1.3,
+      "tags": [
+        "orchestral",
+        "timpani"
+      ]
+    },
+    {
+      "id": "vcsl-slitdrum",
+      "name": "African Slit Drum",
+      "category": "percussion",
+      "file": "percussion/vcsl-slitdrum.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.86,
+      "duration": 0.8,
+      "tags": [
+        "world"
+      ]
+    },
+    {
+      "id": "vd-perc-agogo",
+      "name": "Agogo Bell",
+      "category": "percussion",
+      "file": "percussion/vd-perc-agogo.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 0.9,
+      "tags": [
+        "percussion",
+        "latin"
+      ]
+    },
+    {
+      "id": "vcsl-agogo",
+      "name": "Agogo Bells",
+      "category": "percussion",
+      "file": "percussion/vcsl-agogo.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 0.75,
+      "tags": [
+        "agogo"
+      ]
+    },
+    {
+      "id": "vd-perc-bongo-hi",
+      "name": "Bongo High",
+      "category": "percussion",
+      "file": "percussion/vd-perc-bongo-hi.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 0.831,
+      "tags": [
+        "percussion",
+        "latin"
+      ]
+    },
+    {
+      "id": "vcsl-bongos-vcsl",
+      "name": "Bongo High Crisp",
+      "category": "percussion",
+      "file": "percussion/vcsl-bongos-vcsl.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.86,
+      "duration": 0.65,
+      "tags": [
+        "bongo"
+      ]
+    },
+    {
+      "id": "vd-perc-bongo-lo",
+      "name": "Bongo Low",
+      "category": "percussion",
+      "file": "percussion/vd-perc-bongo-lo.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 0.9,
+      "tags": [
+        "percussion",
+        "latin"
+      ]
+    },
+    {
+      "id": "vcsl-cabasa",
+      "name": "Cabasa",
+      "category": "percussion",
+      "file": "percussion/vcsl-cabasa.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.78,
+      "duration": 0.6,
+      "tags": [
+        "cabasa"
+      ]
+    },
+    {
+      "id": "vd-perc-cabasa",
+      "name": "Cabasa Shake",
+      "category": "percussion",
+      "file": "percussion/vd-perc-cabasa.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 0.9,
+      "tags": [
+        "percussion",
+        "latin"
+      ]
+    },
+    {
+      "id": "vcsl-cajon-slap",
+      "name": "Cajon Slap",
+      "category": "percussion",
+      "file": "percussion/vcsl-cajon-slap.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.88,
+      "duration": 0.55,
+      "tags": [
+        "cajon"
+      ]
+    },
+    {
+      "id": "vcsl-triangle",
+      "name": "Concert Triangle",
+      "category": "percussion",
+      "file": "percussion/vcsl-triangle.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.75,
+      "duration": 1.133,
+      "tags": [
+        "triangle"
+      ]
+    },
+    {
+      "id": "vcsl-woodblock",
+      "name": "Concert Woodblock",
+      "category": "percussion",
+      "file": "percussion/vcsl-woodblock.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.85,
+      "duration": 0.5,
+      "tags": [
+        "woodblock"
+      ]
+    },
+    {
+      "id": "vcsl-conga-vcsl",
+      "name": "Conga Mute/Tone",
+      "category": "percussion",
+      "file": "percussion/vcsl-conga-vcsl.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.86,
+      "duration": 0.7,
+      "tags": [
+        "conga"
+      ]
+    },
+    {
+      "id": "vd-perc-conga-open",
+      "name": "Conga Open Hit",
+      "category": "percussion",
+      "file": "percussion/vd-perc-conga-open.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 0.67,
+      "tags": [
+        "percussion",
+        "latin"
+      ]
+    },
+    {
+      "id": "vd-perc-cuica",
+      "name": "Cuica Squeak",
+      "category": "percussion",
+      "file": "percussion/vd-perc-cuica.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 0.9,
+      "tags": [
+        "percussion",
+        "latin"
+      ]
+    },
+    {
+      "id": "vcsl-darbuka-1",
+      "name": "Darbuka Doum",
+      "category": "percussion",
+      "file": "percussion/vcsl-darbuka-1.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.88,
+      "duration": 0.75,
+      "tags": [
+        "darbuka",
+        "world"
+      ]
+    },
+    {
+      "id": "vcsl-darbuka-2",
+      "name": "Darbuka Tek",
+      "category": "percussion",
+      "file": "percussion/vcsl-darbuka-2.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.86,
+      "duration": 0.588,
+      "tags": [
+        "darbuka",
+        "world"
+      ]
+    },
+    {
+      "id": "vcsl-finger-cym",
+      "name": "Finger Cymbal",
+      "category": "percussion",
+      "file": "percussion/vcsl-finger-cym.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.75,
+      "duration": 1.3,
+      "tags": [
+        "cymbal"
+      ]
+    },
+    {
+      "id": "vcsl-framedrum",
+      "name": "Frame Drum",
+      "category": "percussion",
+      "file": "percussion/vcsl-framedrum.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.88,
+      "duration": 0.85,
+      "tags": [
+        "world"
+      ]
+    },
+    {
+      "id": "vcsl-clap-group",
+      "name": "Group Hand Clap",
+      "category": "percussion",
+      "file": "percussion/vcsl-clap-group.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 0.6,
+      "tags": [
+        "clap"
+      ]
+    },
+    {
+      "id": "vcsl-clap-group2",
+      "name": "Group Hand Clap Alt",
+      "category": "percussion",
+      "file": "percussion/vcsl-clap-group2.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 0.6,
+      "tags": [
+        "clap"
+      ]
+    },
+    {
+      "id": "vcsl-guiro",
+      "name": "Guiro",
+      "category": "percussion",
+      "file": "percussion/vcsl-guiro.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.8,
+      "duration": 0.75,
+      "tags": [
+        "guiro"
+      ]
+    },
+    {
+      "id": "vd-perc-guiro",
+      "name": "Guiro Scrape",
+      "category": "percussion",
+      "file": "percussion/vd-perc-guiro.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 0.9,
+      "tags": [
+        "percussion",
+        "latin"
+      ]
+    },
+    {
+      "id": "vcsl-shaker-lg",
+      "name": "Large Shaker",
+      "category": "percussion",
+      "file": "percussion/vcsl-shaker-lg.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.76,
+      "duration": 0.6,
+      "tags": [
+        "shaker"
+      ]
+    },
+    {
+      "id": "vcsl-cowbell",
+      "name": "Latin Cowbell",
+      "category": "percussion",
+      "file": "percussion/vcsl-cowbell.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 0.7,
+      "tags": [
+        "cowbell"
+      ]
+    },
+    {
+      "id": "vcsl-tambo2",
+      "name": "Orchestral Tambourine",
+      "category": "percussion",
+      "file": "percussion/vcsl-tambo2.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 0.75,
+      "tags": [
+        "tambourine"
+      ]
+    },
+    {
+      "id": "vcsl-slapstick",
+      "name": "Orchestral Whip Slap",
+      "category": "percussion",
+      "file": "percussion/vcsl-slapstick.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.88,
+      "duration": 0.201,
+      "tags": [
+        "clap",
+        "whip"
+      ]
+    },
+    {
+      "id": "vd-perc-sleighbells",
+      "name": "Sleigh Bells",
+      "category": "percussion",
+      "file": "percussion/vd-perc-sleighbells.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 0.9,
+      "tags": [
+        "percussion",
+        "latin"
+      ]
+    },
+    {
+      "id": "vcsl-shaker-sm",
+      "name": "Small Shaker",
+      "category": "percussion",
+      "file": "percussion/vcsl-shaker-sm.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.76,
+      "duration": 0.265,
+      "tags": [
+        "shaker"
+      ]
+    },
+    {
+      "id": "vcsl-clap-solo",
+      "name": "Solo Hand Clap",
+      "category": "percussion",
+      "file": "percussion/vcsl-clap-solo.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.9,
+      "duration": 0.411,
+      "tags": [
+        "clap",
+        "solo"
+      ]
+    },
+    {
+      "id": "vd-perc-claves",
+      "name": "Studio Claves",
+      "category": "percussion",
+      "file": "percussion/vd-perc-claves.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 0.9,
+      "tags": [
+        "percussion",
+        "latin"
+      ]
+    },
+    {
+      "id": "vd-perc-cowbell",
+      "name": "Studio Cowbell",
+      "category": "percussion",
+      "file": "percussion/vd-perc-cowbell.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 0.9,
+      "tags": [
+        "percussion",
+        "latin"
+      ]
+    },
+    {
+      "id": "vd-perc-shaker",
+      "name": "Studio Shaker",
+      "category": "percussion",
+      "file": "percussion/vd-perc-shaker.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 0.9,
+      "tags": [
+        "percussion",
+        "latin"
+      ]
+    },
+    {
+      "id": "vd-perc-tambourine",
+      "name": "Studio Tambourine",
+      "category": "percussion",
+      "file": "percussion/vd-perc-tambourine.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 0.9,
+      "tags": [
+        "percussion",
+        "latin"
+      ]
+    },
+    {
+      "id": "vd-perc-triangle",
+      "name": "Studio Triangle",
+      "category": "percussion",
+      "file": "percussion/vd-perc-triangle.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 0.9,
+      "tags": [
+        "percussion",
+        "latin"
+      ]
+    },
+    {
+      "id": "vd-perc-woodblock",
+      "name": "Studio Woodblock",
+      "category": "percussion",
+      "file": "percussion/vd-perc-woodblock.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 0.9,
+      "tags": [
+        "percussion",
+        "latin"
+      ]
+    },
+    {
+      "id": "synth-clap",
+      "name": "Synth Clap",
+      "category": "percussion",
+      "file": "percussion/synth-clap.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.78,
+      "duration": 0.45,
+      "tags": [
+        "synth",
+        "electronic",
+        "clap"
+      ]
+    },
+    {
+      "id": "synth-conga",
+      "name": "Synth Conga",
+      "category": "percussion",
+      "file": "percussion/synth-conga.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.78,
+      "duration": 0.45,
+      "tags": [
+        "synth",
+        "electronic",
+        "conga"
+      ]
+    },
+    {
+      "id": "synth-cowbell",
+      "name": "Synth Cowbell",
+      "category": "percussion",
+      "file": "percussion/synth-cowbell.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.78,
+      "duration": 0.5,
+      "tags": [
+        "synth",
+        "electronic",
+        "cowbell"
+      ]
+    },
+    {
+      "id": "synth-shaker",
+      "name": "Synth Shaker",
+      "category": "percussion",
+      "file": "percussion/synth-shaker.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.78,
+      "duration": 0.18,
+      "tags": [
+        "synth",
+        "electronic",
+        "shaker"
+      ]
+    },
+    {
+      "id": "vcsl-tambo1",
+      "name": "Tambourine Hit",
+      "category": "percussion",
+      "file": "percussion/vcsl-tambo1.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 0.7,
+      "tags": [
+        "tambourine"
+      ]
+    },
+    {
+      "id": "vcsl-tambo-shake",
+      "name": "Tambourine Shake",
+      "category": "percussion",
+      "file": "percussion/vcsl-tambo-shake.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.78,
+      "duration": 0.8,
+      "tags": [
+        "tambourine"
+      ]
+    },
+    {
+      "id": "vd-perc-timbale-hi",
+      "name": "Timbale High",
+      "category": "percussion",
+      "file": "percussion/vd-perc-timbale-hi.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 0.9,
+      "tags": [
+        "percussion",
+        "latin"
+      ]
+    },
+    {
+      "id": "vd-perc-tumba",
+      "name": "Tumba Low Conga",
+      "category": "percussion",
+      "file": "percussion/vd-perc-tumba.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 0.9,
+      "tags": [
+        "percussion",
+        "latin"
+      ]
+    },
+    {
+      "id": "vcsl-claves",
+      "name": "Wood Claves",
+      "category": "percussion",
+      "file": "percussion/vcsl-claves.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.84,
+      "duration": 0.45,
+      "tags": [
+        "claves"
+      ]
+    },
+    {
+      "id": "vcsl-pipe-organ-pedal",
+      "name": "Pipe Organ Sub Pedal C2",
+      "category": "bass",
+      "file": "bass/vcsl-pipe-organ-pedal.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.88,
+      "duration": 1.8,
+      "tags": [
+        "organ",
+        "bass"
+      ],
+      "rootNote": 36,
+      "decay": 1.2
+    },
+    {
+      "id": "synth-acid-bass",
+      "name": "Synth Acid Bass",
+      "category": "bass",
+      "file": "bass/synth-acid-bass.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.88,
+      "duration": 1.0,
+      "tags": [
+        "synth",
+        "electronic",
+        "acid bass"
+      ],
+      "rootNote": 55,
+      "decay": 0.75
+    },
+    {
+      "id": "synth-fm-bass",
+      "name": "Synth Fm Bass",
+      "category": "bass",
+      "file": "bass/synth-fm-bass.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.88,
+      "duration": 1.0,
+      "tags": [
+        "synth",
+        "electronic",
+        "fm bass"
+      ],
+      "rootNote": 55,
+      "decay": 0.8
+    },
+    {
+      "id": "synth-reese",
+      "name": "Synth Reese",
+      "category": "bass",
+      "file": "bass/synth-reese.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.88,
+      "duration": 1.6,
+      "tags": [
+        "synth",
+        "electronic",
+        "reese"
+      ],
+      "rootNote": 55,
+      "decay": 1.0
+    },
+    {
+      "id": "synth-sub-bass",
+      "name": "Synth Sub Bass",
+      "category": "bass",
+      "file": "bass/synth-sub-bass.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.88,
+      "duration": 1.5,
+      "tags": [
+        "synth",
+        "electronic",
+        "sub bass"
+      ],
+      "rootNote": 55,
+      "decay": 0.9
+    },
+    {
+      "id": "mb-arco-a1",
+      "name": "Upright Bass Bowed A1",
+      "category": "bass",
+      "file": "bass/mb-arco-a1.mp3",
+      "source": "Karoryfer Meatbass",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 1.9,
+      "tags": [
+        "bass",
+        "upright",
+        "arco",
+        "jazz"
+      ],
+      "rootNote": 33,
+      "decay": 1.25
+    },
+    {
+      "id": "mb-arco-e1",
+      "name": "Upright Bass Bowed C1",
+      "category": "bass",
+      "file": "bass/mb-arco-e1.mp3",
+      "source": "Karoryfer Meatbass",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 1.9,
+      "tags": [
+        "bass",
+        "upright",
+        "arco",
+        "jazz"
+      ],
+      "rootNote": 24,
+      "decay": 1.25
+    },
+    {
+      "id": "mb-arco-d2",
+      "name": "Upright Bass Bowed C2",
+      "category": "bass",
+      "file": "bass/mb-arco-d2.mp3",
+      "source": "Karoryfer Meatbass",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 1.8,
+      "tags": [
+        "bass",
+        "upright",
+        "arco",
+        "jazz"
+      ],
+      "rootNote": 36,
+      "decay": 1.25
+    },
+    {
+      "id": "mb-arco-g2",
+      "name": "Upright Bass Bowed Gb2",
+      "category": "bass",
+      "file": "bass/mb-arco-g2.mp3",
+      "source": "Karoryfer Meatbass",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 1.7,
+      "tags": [
+        "bass",
+        "upright",
+        "arco",
+        "jazz"
+      ],
+      "rootNote": 42,
+      "decay": 1.25
+    },
+    {
+      "id": "mb-pizz-a1-hard",
+      "name": "Upright Bass Pizz A1",
+      "category": "bass",
+      "file": "bass/mb-pizz-a1-hard.mp3",
+      "source": "Karoryfer Meatbass",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 1.8,
+      "tags": [
+        "bass",
+        "upright",
+        "pizz",
+        "jazz"
+      ],
+      "rootNote": 33,
+      "decay": 0.95
+    },
+    {
+      "id": "mb-pizz-e1-hard",
+      "name": "Upright Bass Pizz C1",
+      "category": "bass",
+      "file": "bass/mb-pizz-e1-hard.mp3",
+      "source": "Karoryfer Meatbass",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 1.8,
+      "tags": [
+        "bass",
+        "upright",
+        "pizz",
+        "jazz"
+      ],
+      "rootNote": 24,
+      "decay": 0.95
+    },
+    {
+      "id": "mb-pizz-d2-hard",
+      "name": "Upright Bass Pizz C2",
+      "category": "bass",
+      "file": "bass/mb-pizz-d2-hard.mp3",
+      "source": "Karoryfer Meatbass",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 1.7,
+      "tags": [
+        "bass",
+        "upright",
+        "pizz",
+        "jazz"
+      ],
+      "rootNote": 36,
+      "decay": 0.95
+    },
+    {
+      "id": "mb-pizz-g2-hard",
+      "name": "Upright Bass Pizz Gb2",
+      "category": "bass",
+      "file": "bass/mb-pizz-g2-hard.mp3",
+      "source": "Karoryfer Meatbass",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 1.6,
+      "tags": [
+        "bass",
+        "upright",
+        "pizz",
+        "jazz"
+      ],
+      "rootNote": 42,
+      "decay": 0.95
+    },
+    {
+      "id": "mb-pizz-a1-soft",
+      "name": "Upright Bass Soft A1",
+      "category": "bass",
+      "file": "bass/mb-pizz-a1-soft.mp3",
+      "source": "Karoryfer Meatbass",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 1.8,
+      "tags": [
+        "bass",
+        "upright",
+        "pizz",
+        "jazz"
+      ],
+      "rootNote": 33,
+      "decay": 0.95
+    },
+    {
+      "id": "mb-pizz-e1-soft",
+      "name": "Upright Bass Soft Eb1",
+      "category": "bass",
+      "file": "bass/mb-pizz-e1-soft.mp3",
+      "source": "Karoryfer Meatbass",
+      "license": "CC0-1.0",
+      "gain": 0.92,
+      "duration": 1.8,
+      "tags": [
+        "bass",
+        "upright",
+        "pizz",
+        "jazz"
+      ],
+      "rootNote": 27,
+      "decay": 0.95
+    },
+    {
+      "id": "vcsl-balafon-c3",
+      "name": "Balafon Wood C3",
+      "category": "keys",
+      "file": "keys/vcsl-balafon-c3.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 1.2,
+      "tags": [
+        "balafon",
+        "world"
+      ],
+      "rootNote": 48,
+      "decay": 0.9
+    },
+    {
+      "id": "vcsl-harpsi-english",
+      "name": "English Harpsichord C3",
+      "category": "keys",
+      "file": "keys/vcsl-harpsi-english.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.78,
+      "duration": 1.6,
+      "tags": [
+        "harpsichord"
+      ],
+      "rootNote": 48,
+      "decay": 1.0
+    },
+    {
+      "id": "vcsl-harpsi-french",
+      "name": "French Harpsichord C3",
+      "category": "keys",
+      "file": "keys/vcsl-harpsi-french.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.78,
+      "duration": 1.6,
+      "tags": [
+        "harpsichord"
+      ],
+      "rootNote": 48,
+      "decay": 1.0
+    },
+    {
+      "id": "vcsl-glock-c5",
+      "name": "Glockenspiel Bell C5",
+      "category": "keys",
+      "file": "keys/vcsl-glock-c5.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.72,
+      "duration": 1.6,
+      "tags": [
+        "bell",
+        "glock"
+      ],
+      "rootNote": 72,
+      "decay": 1.1
+    },
+    {
+      "id": "vcsl-kalimba-kenya",
+      "name": "Kalimba Kenya",
+      "category": "keys",
+      "file": "keys/vcsl-kalimba-kenya.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 1.2,
+      "tags": [
+        "kalimba",
+        "world"
+      ],
+      "rootNote": 49,
+      "decay": 0.9
+    },
+    {
+      "id": "vcsl-kalimba-tz",
+      "name": "Kalimba Tanzania",
+      "category": "keys",
+      "file": "keys/vcsl-kalimba-tz.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 1.2,
+      "tags": [
+        "kalimba",
+        "world"
+      ],
+      "rootNote": 60,
+      "decay": 0.9
+    },
+    {
+      "id": "vcsl-kawai-c3",
+      "name": "Kawai Grand A#2",
+      "category": "keys",
+      "file": "keys/vcsl-kawai-c3.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.8,
+      "duration": 1.8,
+      "tags": [
+        "piano",
+        "grand"
+      ],
+      "rootNote": 46,
+      "decay": 1.2
+    },
+    {
+      "id": "vcsl-upright-knight-c3",
+      "name": "Knight Upright Piano A3",
+      "category": "keys",
+      "file": "keys/vcsl-upright-knight-c3.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 1.8,
+      "tags": [
+        "piano",
+        "upright"
+      ],
+      "rootNote": 57,
+      "decay": 1.15
+    },
+    {
+      "id": "vcsl-marimba-c3",
+      "name": "Marimba Warm C2",
+      "category": "keys",
+      "file": "keys/vcsl-marimba-c3.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 1.4,
+      "tags": [
+        "marimba",
+        "mallet"
+      ],
+      "rootNote": 36,
+      "decay": 1.0
+    },
+    {
+      "id": "vcsl-mbira-zim",
+      "name": "Mbira Zimbabwe",
+      "category": "keys",
+      "file": "keys/vcsl-mbira-zim.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 1.3,
+      "tags": [
+        "mbira",
+        "world"
+      ],
+      "rootNote": 55,
+      "decay": 0.95
+    },
+    {
+      "id": "vcsl-pipe-organ-loud",
+      "name": "Pipe Organ Loud C3",
+      "category": "keys",
+      "file": "keys/vcsl-pipe-organ-loud.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.76,
+      "duration": 1.8,
+      "tags": [
+        "organ"
+      ],
+      "rootNote": 48,
+      "decay": 1.2
+    },
+    {
+      "id": "vcsl-pipe-organ-quiet",
+      "name": "Pipe Organ Soft C3",
+      "category": "keys",
+      "file": "keys/vcsl-pipe-organ-quiet.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.76,
+      "duration": 1.8,
+      "tags": [
+        "organ"
+      ],
+      "rootNote": 48,
+      "decay": 1.2
+    },
+    {
+      "id": "vcsl-ren-organ-full",
+      "name": "Renaissance Organ C3",
+      "category": "keys",
+      "file": "keys/vcsl-ren-organ-full.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.76,
+      "duration": 1.7,
+      "tags": [
+        "organ"
+      ],
+      "rootNote": 48,
+      "decay": 1.1
+    },
+    {
+      "id": "vcsl-steinway-c2",
+      "name": "Steinway Grand C2",
+      "category": "keys",
+      "file": "keys/vcsl-steinway-c2.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 1.9,
+      "tags": [
+        "piano",
+        "grand"
+      ],
+      "rootNote": 36,
+      "decay": 1.25
+    },
+    {
+      "id": "vcsl-steinway-c3",
+      "name": "Steinway Grand C3",
+      "category": "keys",
+      "file": "keys/vcsl-steinway-c3.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 1.9,
+      "tags": [
+        "piano",
+        "grand"
+      ],
+      "rootNote": 48,
+      "decay": 1.25
+    },
+    {
+      "id": "vcsl-steinway-c4",
+      "name": "Steinway Grand C4",
+      "category": "keys",
+      "file": "keys/vcsl-steinway-c4.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 1.9,
+      "tags": [
+        "piano",
+        "grand"
+      ],
+      "rootNote": 60,
+      "decay": 1.25
+    },
+    {
+      "id": "synth-bell",
+      "name": "Synth Bell",
+      "category": "keys",
+      "file": "keys/synth-bell.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.78,
+      "duration": 1.7,
+      "tags": [
+        "synth",
+        "electronic",
+        "bell"
+      ],
+      "rootNote": 60,
+      "decay": 1.15
+    },
+    {
+      "id": "synth-electric-piano",
+      "name": "Synth Electric Piano",
+      "category": "keys",
+      "file": "keys/synth-electric-piano.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.78,
+      "duration": 1.6,
+      "tags": [
+        "synth",
+        "electronic",
+        "electric piano"
+      ],
+      "rootNote": 60,
+      "decay": 1.1
+    },
+    {
+      "id": "synth-glass",
+      "name": "Synth Glass",
+      "category": "keys",
+      "file": "keys/synth-glass.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.78,
+      "duration": 1.7,
+      "tags": [
+        "synth",
+        "electronic",
+        "glass"
+      ],
+      "rootNote": 60,
+      "decay": 1.2
+    },
+    {
+      "id": "synth-kalimba",
+      "name": "Synth Kalimba",
+      "category": "keys",
+      "file": "keys/synth-kalimba.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.78,
+      "duration": 1.2,
+      "tags": [
+        "synth",
+        "electronic",
+        "kalimba"
+      ],
+      "rootNote": 60,
+      "decay": 0.9
+    },
+    {
+      "id": "synth-lead",
+      "name": "Synth Lead",
+      "category": "keys",
+      "file": "keys/synth-lead.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.78,
+      "duration": 1.5,
+      "tags": [
+        "synth",
+        "electronic",
+        "lead"
+      ],
+      "rootNote": 60,
+      "decay": 1.0
+    },
+    {
+      "id": "synth-marimba",
+      "name": "Synth Marimba",
+      "category": "keys",
+      "file": "keys/synth-marimba.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.78,
+      "duration": 1.2,
+      "tags": [
+        "synth",
+        "electronic",
+        "marimba"
+      ],
+      "rootNote": 60,
+      "decay": 0.9
+    },
+    {
+      "id": "synth-organ",
+      "name": "Synth Organ",
+      "category": "keys",
+      "file": "keys/synth-organ.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.78,
+      "duration": 1.5,
+      "tags": [
+        "synth",
+        "electronic",
+        "organ"
+      ],
+      "rootNote": 60,
+      "decay": 1.1
+    },
+    {
+      "id": "synth-pad",
+      "name": "Synth Pad",
+      "category": "keys",
+      "file": "keys/synth-pad.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.78,
+      "duration": 2.0,
+      "tags": [
+        "synth",
+        "electronic",
+        "pad"
+      ],
+      "rootNote": 60,
+      "decay": 1.35
+    },
+    {
+      "id": "synth-pluck",
+      "name": "Synth Pluck",
+      "category": "keys",
+      "file": "keys/synth-pluck.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.78,
+      "duration": 1.0,
+      "tags": [
+        "synth",
+        "electronic",
+        "pluck"
+      ],
+      "rootNote": 60,
+      "decay": 0.85
+    },
+    {
+      "id": "vcsl-tubular-bells",
+      "name": "Tubular Bell Chime",
+      "category": "keys",
+      "file": "keys/vcsl-tubular-bells.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.78,
+      "duration": 2.0,
+      "tags": [
+        "bell",
+        "orchestral"
+      ],
+      "rootNote": 60,
+      "decay": 1.4
+    },
+    {
+      "id": "vcsl-tx81z-clavi-c1",
+      "name": "TX81Z Clavisynth C1",
+      "category": "keys",
+      "file": "keys/vcsl-tx81z-clavi-c1.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.78,
+      "duration": 1.5,
+      "tags": [
+        "fm",
+        "clav",
+        "funk"
+      ],
+      "rootNote": 24,
+      "decay": 0.95
+    },
+    {
+      "id": "vcsl-tx81z-clavi-c2",
+      "name": "TX81Z Clavisynth C2",
+      "category": "keys",
+      "file": "keys/vcsl-tx81z-clavi-c2.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.78,
+      "duration": 1.5,
+      "tags": [
+        "fm",
+        "clav",
+        "funk"
+      ],
+      "rootNote": 36,
+      "decay": 0.95
+    },
+    {
+      "id": "vcsl-tx81z-clavi-c3",
+      "name": "TX81Z Clavisynth C3",
+      "category": "keys",
+      "file": "keys/vcsl-tx81z-clavi-c3.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.78,
+      "duration": 1.5,
+      "tags": [
+        "fm",
+        "clav",
+        "funk"
+      ],
+      "rootNote": 48,
+      "decay": 0.95
+    },
+    {
+      "id": "vcsl-tx81z-pno-c2",
+      "name": "TX81Z Digital Piano C2",
+      "category": "keys",
+      "file": "keys/vcsl-tx81z-pno-c2.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.78,
+      "duration": 1.7,
+      "tags": [
+        "fm",
+        "piano"
+      ],
+      "rootNote": 36,
+      "decay": 1.1
+    },
+    {
+      "id": "vcsl-tx81z-pno-c3",
+      "name": "TX81Z Digital Piano C3",
+      "category": "keys",
+      "file": "keys/vcsl-tx81z-pno-c3.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.78,
+      "duration": 1.7,
+      "tags": [
+        "fm",
+        "piano"
+      ],
+      "rootNote": 48,
+      "decay": 1.1
+    },
+    {
+      "id": "vcsl-tx81z-pno-c4",
+      "name": "TX81Z Digital Piano C4",
+      "category": "keys",
+      "file": "keys/vcsl-tx81z-pno-c4.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.78,
+      "duration": 1.7,
+      "tags": [
+        "fm",
+        "piano"
+      ],
+      "rootNote": 60,
+      "decay": 1.1
+    },
+    {
+      "id": "vcsl-tx81z-fm-c2",
+      "name": "TX81Z FM Piano C2",
+      "category": "keys",
+      "file": "keys/vcsl-tx81z-fm-c2.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.78,
+      "duration": 1.8,
+      "tags": [
+        "fm",
+        "epiano"
+      ],
+      "rootNote": 36,
+      "decay": 1.15
+    },
+    {
+      "id": "vcsl-tx81z-fm-c3",
+      "name": "TX81Z FM Piano C3",
+      "category": "keys",
+      "file": "keys/vcsl-tx81z-fm-c3.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.78,
+      "duration": 1.8,
+      "tags": [
+        "fm",
+        "epiano"
+      ],
+      "rootNote": 48,
+      "decay": 1.15
+    },
+    {
+      "id": "vcsl-tx81z-fm-c4",
+      "name": "TX81Z FM Piano C4",
+      "category": "keys",
+      "file": "keys/vcsl-tx81z-fm-c4.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.78,
+      "duration": 1.8,
+      "tags": [
+        "fm",
+        "epiano"
+      ],
+      "rootNote": 60,
+      "decay": 1.15
+    },
+    {
+      "id": "vcsl-vibes-c4",
+      "name": "Vibraphone Hard A4",
+      "category": "keys",
+      "file": "keys/vcsl-vibes-c4.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.78,
+      "duration": 1.8,
+      "tags": [
+        "vibraphone",
+        "jazz"
+      ],
+      "rootNote": 69,
+      "decay": 1.2
+    },
+    {
+      "id": "vcsl-vibes-c3",
+      "name": "Vibraphone Soft C3",
+      "category": "keys",
+      "file": "keys/vcsl-vibes-c3.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.78,
+      "duration": 1.8,
+      "tags": [
+        "vibraphone",
+        "jazz"
+      ],
+      "rootNote": 48,
+      "decay": 1.2
+    },
+    {
+      "id": "vcsl-xylo-c4",
+      "name": "Xylophone Crisp C4",
+      "category": "keys",
+      "file": "keys/vcsl-xylo-c4.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.8,
+      "duration": 1.0,
+      "tags": [
+        "xylophone",
+        "mallet"
+      ],
+      "rootNote": 60,
+      "decay": 0.75
+    },
+    {
+      "id": "vcsl-upright-yamaha-c3",
+      "name": "Yamaha Upright Piano C3",
+      "category": "keys",
+      "file": "keys/vcsl-upright-yamaha-c3.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 1.8,
+      "tags": [
+        "piano",
+        "upright",
+        "lofi"
+      ],
+      "rootNote": 48,
+      "decay": 1.15
+    },
+    {
+      "id": "vcsl-recorder-alto",
+      "name": "Alto Recorder C4",
+      "category": "winds_strings",
+      "file": "winds_strings/vcsl-recorder-alto.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.78,
+      "duration": 1.4,
+      "tags": [
+        "flute",
+        "recorder"
+      ],
+      "rootNote": 60,
+      "decay": 1.0
+    },
+    {
+      "id": "vcsl-recorder-bass",
+      "name": "Bass Recorder C3",
+      "category": "winds_strings",
+      "file": "winds_strings/vcsl-recorder-bass.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 1.5,
+      "tags": [
+        "flute",
+        "recorder"
+      ],
+      "rootNote": 48,
+      "decay": 1.0
+    },
+    {
+      "id": "vcsl-harmonica-c4",
+      "name": "Blues Harmonica C4",
+      "category": "winds_strings",
+      "file": "winds_strings/vcsl-harmonica-c4.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.8,
+      "duration": 1.4,
+      "tags": [
+        "harmonica"
+      ],
+      "rootNote": 60,
+      "decay": 1.0
+    },
+    {
+      "id": "vcsl-psaltery-bow",
+      "name": "Bowed Psaltery",
+      "category": "winds_strings",
+      "file": "winds_strings/vcsl-psaltery-bow.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.78,
+      "duration": 1.7,
+      "tags": [
+        "strings",
+        "bowed"
+      ],
+      "rootNote": 72,
+      "decay": 1.1
+    },
+    {
+      "id": "vcsl-harp-c4",
+      "name": "Concert Harp A4",
+      "category": "winds_strings",
+      "file": "winds_strings/vcsl-harp-c4.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 1.8,
+      "tags": [
+        "harp",
+        "strings"
+      ],
+      "rootNote": 69,
+      "decay": 1.25
+    },
+    {
+      "id": "vcsl-dantranh-gliss",
+      "name": "Dan Tranh Gliss",
+      "category": "winds_strings",
+      "file": "winds_strings/vcsl-dantranh-gliss.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.78,
+      "duration": 1.7,
+      "tags": [
+        "zither",
+        "gliss",
+        "world"
+      ]
+    },
+    {
+      "id": "vcsl-dantranh-norm",
+      "name": "Dan Tranh Zither B3",
+      "category": "winds_strings",
+      "file": "winds_strings/vcsl-dantranh-norm.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.8,
+      "duration": 1.6,
+      "tags": [
+        "zither",
+        "world"
+      ],
+      "rootNote": 59,
+      "decay": 1.1
+    },
+    {
+      "id": "vcsl-didgeridoo",
+      "name": "Didgeridoo Drone",
+      "category": "winds_strings",
+      "file": "winds_strings/vcsl-didgeridoo.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.86,
+      "duration": 0.463,
+      "tags": [
+        "drone",
+        "world"
+      ]
+    },
+    {
+      "id": "vcsl-folk-harp-c4",
+      "name": "Folk Harp C4",
+      "category": "winds_strings",
+      "file": "winds_strings/vcsl-folk-harp-c4.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 1.7,
+      "tags": [
+        "harp",
+        "folk"
+      ],
+      "rootNote": 60,
+      "decay": 1.2
+    },
+    {
+      "id": "vcsl-harmonica-stac",
+      "name": "Harmonica Accented",
+      "category": "winds_strings",
+      "file": "winds_strings/vcsl-harmonica-stac.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 0.676,
+      "tags": [
+        "harmonica"
+      ],
+      "rootNote": 65,
+      "decay": 0.65
+    },
+    {
+      "id": "vcsl-ocarina",
+      "name": "Ocarina Flute",
+      "category": "winds_strings",
+      "file": "winds_strings/vcsl-ocarina.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.78,
+      "duration": 1.3,
+      "tags": [
+        "flute",
+        "ocarina"
+      ],
+      "rootNote": 72,
+      "decay": 0.95
+    },
+    {
+      "id": "vcsl-psaltery-pluck",
+      "name": "Plucked Psaltery",
+      "category": "winds_strings",
+      "file": "winds_strings/vcsl-psaltery-pluck.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.8,
+      "duration": 1.4,
+      "tags": [
+        "pluck"
+      ],
+      "rootNote": 72,
+      "decay": 1.0
+    },
+    {
+      "id": "vcsl-saxello",
+      "name": "Saxello Jazz Horn",
+      "category": "winds_strings",
+      "file": "winds_strings/vcsl-saxello.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.8,
+      "duration": 1.2,
+      "tags": [
+        "sax",
+        "brass"
+      ],
+      "rootNote": 60,
+      "decay": 0.9
+    },
+    {
+      "id": "vcsl-strumstick",
+      "name": "Strumstick Pluck",
+      "category": "winds_strings",
+      "file": "winds_strings/vcsl-strumstick.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 1.4,
+      "tags": [
+        "pluck",
+        "guitar"
+      ],
+      "rootNote": 60,
+      "decay": 1.0
+    },
+    {
+      "id": "synth-choir",
+      "name": "Synth Choir",
+      "category": "winds_strings",
+      "file": "winds_strings/synth-choir.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.78,
+      "duration": 1.8,
+      "tags": [
+        "synth",
+        "electronic",
+        "choir"
+      ],
+      "rootNote": 60,
+      "decay": 1.25
+    },
+    {
+      "id": "synth-string",
+      "name": "Synth String",
+      "category": "winds_strings",
+      "file": "winds_strings/synth-string.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.78,
+      "duration": 1.9,
+      "tags": [
+        "synth",
+        "electronic",
+        "string"
+      ],
+      "rootNote": 60,
+      "decay": 1.3
+    },
+    {
+      "id": "vcsl-sax-stac",
+      "name": "Tenor Sax Staccato",
+      "category": "winds_strings",
+      "file": "winds_strings/vcsl-sax-stac.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.82,
+      "duration": 0.497,
+      "tags": [
+        "sax",
+        "jazz"
+      ],
+      "rootNote": 48,
+      "decay": 0.75
+    },
+    {
+      "id": "vcsl-sax-sus",
+      "name": "Tenor Sax Sustain",
+      "category": "winds_strings",
+      "file": "winds_strings/vcsl-sax-sus.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.8,
+      "duration": 1.6,
+      "tags": [
+        "sax",
+        "jazz"
+      ],
+      "rootNote": 48,
+      "decay": 1.1
+    },
+    {
+      "id": "vcsl-fx-anvil",
+      "name": "Anvil Metallic Clang",
+      "category": "fx",
+      "file": "fx/vcsl-fx-anvil.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.8,
+      "duration": 1.3,
+      "tags": [
+        "metallic",
+        "industrial"
+      ]
+    },
+    {
+      "id": "vd-fx-belltree",
+      "name": "Bell Tree Shimmer",
+      "category": "fx",
+      "file": "fx/vd-fx-belltree.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.75,
+      "duration": 1.6,
+      "tags": [
+        "fx",
+        "shimmer"
+      ]
+    },
+    {
+      "id": "vcsl-fx-brakedrum",
+      "name": "Brake Drum Ping",
+      "category": "fx",
+      "file": "fx/vcsl-fx-brakedrum.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.8,
+      "duration": 1.2,
+      "tags": [
+        "metallic"
+      ]
+    },
+    {
+      "id": "vcsl-fx-wineglass",
+      "name": "Crystal Wine Glass",
+      "category": "fx",
+      "file": "fx/vcsl-fx-wineglass.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.74,
+      "duration": 1.8,
+      "tags": [
+        "glass",
+        "ambient"
+      ],
+      "rootNote": 72,
+      "decay": 1.2
+    },
+    {
+      "id": "vcsl-fx-flexatone",
+      "name": "Flexatone Wobble",
+      "category": "fx",
+      "file": "fx/vcsl-fx-flexatone.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.78,
+      "duration": 1.3,
+      "tags": [
+        "fx"
+      ]
+    },
+    {
+      "id": "vcsl-fx-handchimes",
+      "name": "Hand Chimes Chord",
+      "category": "fx",
+      "file": "fx/vcsl-fx-handchimes.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.76,
+      "duration": 1.7,
+      "tags": [
+        "bell",
+        "chime"
+      ],
+      "rootNote": 60,
+      "decay": 1.1
+    },
+    {
+      "id": "vcsl-fx-siren",
+      "name": "Hand Siren",
+      "category": "fx",
+      "file": "fx/vcsl-fx-siren.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.76,
+      "duration": 1.5,
+      "tags": [
+        "siren",
+        "fx"
+      ]
+    },
+    {
+      "id": "vcsl-fx-handbell",
+      "name": "Nepalese Hand Bell",
+      "category": "fx",
+      "file": "fx/vcsl-fx-handbell.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.76,
+      "duration": 1.6,
+      "tags": [
+        "bell",
+        "world"
+      ]
+    },
+    {
+      "id": "vcsl-fx-oceandrum",
+      "name": "Ocean Drum Wave",
+      "category": "fx",
+      "file": "fx/vcsl-fx-oceandrum.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.76,
+      "duration": 2.0,
+      "tags": [
+        "ambient",
+        "noise"
+      ]
+    },
+    {
+      "id": "vcsl-fx-ratchet",
+      "name": "Ratchet Crank",
+      "category": "fx",
+      "file": "fx/vcsl-fx-ratchet.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.78,
+      "duration": 0.9,
+      "tags": [
+        "fx"
+      ]
+    },
+    {
+      "id": "vcsl-fx-ballwhistle",
+      "name": "Referee Whistle",
+      "category": "fx",
+      "file": "fx/vcsl-fx-ballwhistle.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.76,
+      "duration": 0.8,
+      "tags": [
+        "whistle"
+      ]
+    },
+    {
+      "id": "vd-fx-whistle",
+      "name": "Samba Whistle",
+      "category": "fx",
+      "file": "fx/vd-fx-whistle.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.78,
+      "duration": 0.7,
+      "tags": [
+        "fx",
+        "whistle"
+      ]
+    },
+    {
+      "id": "synth-impact",
+      "name": "Synth Impact",
+      "category": "fx",
+      "file": "fx/synth-impact.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.78,
+      "duration": 1.6,
+      "tags": [
+        "synth",
+        "electronic",
+        "impact"
+      ]
+    },
+    {
+      "id": "synth-riser",
+      "name": "Synth Riser",
+      "category": "fx",
+      "file": "fx/synth-riser.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.78,
+      "duration": 2.0,
+      "tags": [
+        "synth",
+        "electronic",
+        "riser"
+      ]
+    },
+    {
+      "id": "synth-vinyl-crackle",
+      "name": "Synth Vinyl Crackle",
+      "category": "fx",
+      "file": "fx/synth-vinyl-crackle.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.78,
+      "duration": 2.0,
+      "tags": [
+        "synth",
+        "electronic",
+        "vinyl crackle"
+      ]
+    },
+    {
+      "id": "synth-zap",
+      "name": "Synth Zap",
+      "category": "fx",
+      "file": "fx/synth-zap.mp3",
+      "source": "koii-studio Synth",
+      "license": "MIT",
+      "gain": 0.78,
+      "duration": 0.35,
+      "tags": [
+        "synth",
+        "electronic",
+        "zap"
+      ]
+    },
+    {
+      "id": "vcsl-fx-gong",
+      "name": "Tam-Tam Gong",
+      "category": "fx",
+      "file": "fx/vcsl-fx-gong.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.76,
+      "duration": 2.2,
+      "tags": [
+        "gong",
+        "orchestral"
+      ]
+    },
+    {
+      "id": "vcsl-fx-trainwhistle",
+      "name": "Train Whistle",
+      "category": "fx",
+      "file": "fx/vcsl-fx-trainwhistle.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.76,
+      "duration": 1.1,
+      "tags": [
+        "whistle"
+      ]
+    },
+    {
+      "id": "vd-fx-vibraslap",
+      "name": "Vibraslap Rattle",
+      "category": "fx",
+      "file": "fx/vd-fx-vibraslap.mp3",
+      "source": "Virtuosity Drums",
+      "license": "CC0-1.0",
+      "gain": 0.8,
+      "duration": 1.296,
+      "tags": [
+        "fx",
+        "perc"
+      ]
+    },
+    {
+      "id": "vcsl-fx-marktree",
+      "name": "Wind Chimes Sweep",
+      "category": "fx",
+      "file": "fx/vcsl-fx-marktree.mp3",
+      "source": "VCSL",
+      "license": "CC0-1.0",
+      "gain": 0.74,
+      "duration": 1.9,
+      "tags": [
+        "chimes",
+        "shimmer"
+      ]
+    }
+  ],
+  "kits": [
+    {
+      "id": "ep133-default",
+      "name": "EP-133 Hybrid Studio",
+      "nameZh": "EP-133 混合工作室",
+      "description": "Balanced acoustic drums, upright & synth bass, TX81Z FM keys, and world percussion",
+      "descriptionZh": "均衡的真实鼓组、原声与合成贝斯、TX81Z 电钢及世界打击乐",
+      "roles": {
+        "kick": "vd-kick-snon-hard",
+        "snare": "vd-snare-center-hard",
+        "rim": "vd-snare-crossstick",
+        "clap": "vcsl-clap-group",
+        "hat": "vd-hh-closed-tight",
+        "openhat": "vd-hh-open",
+        "ride": "vd-ride-tip",
+        "crash": "vd-crash-bright",
+        "tom": "vd-tom-lo-hard",
+        "perc": "vcsl-tambo1",
+        "bass": "mb-pizz-a1-hard",
+        "keys": "vcsl-tx81z-fm-c3"
+      },
+      "pads": {
+        "A.": "vd-kick-snon-hard",
+        "A0": "vd-kick-snoff-hard",
+        "AEnter": "vcsl-clap-group",
+        "A1": "vd-snare-center-hard",
+        "A2": "vd-snare-rimshot",
+        "A3": "vd-snare-crossstick",
+        "A4": "vcsl-tambo1",
+        "A5": "vd-hh-closed-tight",
+        "A6": "vd-hh-open",
+        "A7": "vd-perc-conga-open",
+        "A8": "vd-ride-tip",
+        "A9": "vd-crash-bright",
+        "B.": "mb-pizz-a1-hard",
+        "B0": "synth-sub-bass",
+        "BEnter": "synth-fm-bass",
+        "B1": "synth-acid-bass",
+        "B2": "synth-reese",
+        "B3": "mb-pizz-e1-hard",
+        "B4": "mb-pizz-d2-hard",
+        "B5": "mb-pizz-g2-hard",
+        "B6": "mb-arco-a1",
+        "B7": "mb-arco-e1",
+        "B8": "vcsl-pipe-organ-pedal",
+        "B9": "synth-808-kick",
+        "C.": "vcsl-tx81z-fm-c3",
+        "C0": "vcsl-tx81z-clavi-c3",
+        "CEnter": "vcsl-steinway-c3",
+        "C1": "vcsl-upright-yamaha-c3",
+        "C2": "vcsl-vibes-c3",
+        "C3": "vcsl-marimba-c3",
+        "C4": "synth-pluck",
+        "C5": "synth-electric-piano",
+        "C6": "synth-lead",
+        "C7": "vcsl-harp-c4",
+        "C8": "vcsl-sax-stac",
+        "C9": "synth-pad",
+        "D.": "vd-perc-bongo-hi",
+        "D0": "vd-perc-bongo-lo",
+        "DEnter": "synth-riser",
+        "D1": "vd-perc-shaker",
+        "D2": "vd-perc-cowbell",
+        "D3": "synth-zap",
+        "D4": "vcsl-clap-solo",
+        "D5": "vd-perc-claves",
+        "D6": "vd-fx-belltree",
+        "D7": "vd-tom-hi-hard",
+        "D8": "vd-tom-lo-hard",
+        "D9": "synth-vinyl-crackle"
+      }
+    },
+    {
+      "id": "boom-bap",
+      "name": "Lo-Fi & Boom-Bap",
+      "nameZh": "Lo-Fi / Boom-Bap 复古街拍",
+      "description": "Crunchy lo-fi drums, muted snares, upright piano, vibes, and vinyl texture",
+      "descriptionZh": "颗粒感 Lo-Fi 鼓组、闷音军鼓、立式钢琴、颤音琴与黑胶底噪",
+      "roles": {
+        "kick": "vd-kick-lofi-hard",
+        "snare": "vd-snare-lofi-center",
+        "rim": "vd-snare-lofi-cross",
+        "clap": "vcsl-clap-solo",
+        "hat": "vd-hh-lofi-closed",
+        "openhat": "vd-hh-lofi-open",
+        "ride": "vd-ride-lofi",
+        "crash": "vd-crash-lofi",
+        "tom": "vd-tom-lofi-lo",
+        "perc": "vcsl-shaker-sm",
+        "bass": "mb-pizz-e1-soft",
+        "keys": "vcsl-upright-yamaha-c3"
+      },
+      "pads": {
+        "A.": "vd-kick-lofi-hard",
+        "A0": "vd-kick-lofi-snoff",
+        "AEnter": "vcsl-clap-solo",
+        "A1": "vd-snare-lofi-center",
+        "A2": "vd-snare-lofi-rimshot",
+        "A3": "vd-snare-lofi-cross",
+        "A4": "vd-snare-lofi-muted",
+        "A5": "vd-hh-lofi-closed",
+        "A6": "vd-hh-lofi-open",
+        "A7": "vcsl-shaker-sm",
+        "A8": "vd-ride-lofi",
+        "A9": "vd-crash-lofi",
+        "B.": "mb-pizz-e1-soft",
+        "B0": "mb-pizz-a1-soft",
+        "BEnter": "synth-sub-bass",
+        "B1": "mb-pizz-a1-hard",
+        "B2": "mb-pizz-d2-hard",
+        "B3": "mb-pizz-g2-hard",
+        "B4": "synth-fm-bass",
+        "B5": "mb-arco-e1",
+        "B6": "mb-arco-a1",
+        "B7": "synth-808-kick",
+        "B8": "vcsl-kick-cajon-bass",
+        "B9": "synth-reese",
+        "C.": "vcsl-upright-yamaha-c3",
+        "C0": "vcsl-upright-knight-c3",
+        "CEnter": "vcsl-vibes-c3",
+        "C1": "vcsl-tx81z-fm-c3",
+        "C2": "vcsl-tx81z-clavi-c2",
+        "C3": "vcsl-sax-stac",
+        "C4": "vcsl-kalimba-kenya",
+        "C5": "vcsl-harp-c4",
+        "C6": "vcsl-harmonica-c4",
+        "C7": "synth-electric-piano",
+        "C8": "vcsl-sax-sus",
+        "C9": "synth-pad",
+        "D.": "synth-vinyl-crackle",
+        "D0": "vcsl-tambo-shake",
+        "DEnter": "vd-fx-vibraslap",
+        "D1": "vcsl-cabasa",
+        "D2": "vd-perc-cowbell",
+        "D3": "vcsl-slapstick",
+        "D4": "vcsl-clap-group",
+        "D5": "vd-perc-claves",
+        "D6": "vcsl-fx-marktree",
+        "D7": "vd-tom-lofi-hi",
+        "D8": "vd-tom-lofi-lo",
+        "D9": "vcsl-fx-wineglass"
+      }
+    },
+    {
+      "id": "acoustic-jazz",
+      "name": "Acoustic Jazz Trio",
+      "nameZh": "原声爵士三重奏",
+      "description": "Overhead jazz drums, flat ride, upright pizz/arco bass, Steinway grand, vibes & sax",
+      "descriptionZh": "Overhead 原声爵士鼓、Flat Ride、立式原声贝斯、施坦威大钢琴与萨克斯",
+      "roles": {
+        "kick": "vd-kick-oh-jazz",
+        "snare": "vd-snare-oh",
+        "rim": "vd-snare-crossstick-soft",
+        "clap": "vd-snare-center-ghost",
+        "hat": "vd-hh-pedal",
+        "openhat": "vd-hh-splash",
+        "ride": "vd-ride-flat",
+        "crash": "vd-crash-sizzle",
+        "tom": "vd-tom-hi-med",
+        "perc": "vd-perc-shaker",
+        "bass": "mb-pizz-a1-hard",
+        "keys": "vcsl-steinway-c3"
+      },
+      "pads": {
+        "A.": "vd-kick-oh-jazz",
+        "A0": "vd-kick-snoff-soft",
+        "AEnter": "vd-snare-center-ghost",
+        "A1": "vd-snare-oh",
+        "A2": "vd-snare-buzz",
+        "A3": "vd-snare-crossstick-soft",
+        "A4": "vd-perc-shaker",
+        "A5": "vd-hh-pedal",
+        "A6": "vd-hh-splash",
+        "A7": "vd-hh-half",
+        "A8": "vd-ride-flat",
+        "A9": "vd-crash-sizzle",
+        "B.": "mb-pizz-a1-hard",
+        "B0": "mb-pizz-e1-hard",
+        "BEnter": "mb-pizz-d2-hard",
+        "B1": "mb-pizz-g2-hard",
+        "B2": "mb-pizz-e1-soft",
+        "B3": "mb-pizz-a1-soft",
+        "B4": "mb-arco-e1",
+        "B5": "mb-arco-a1",
+        "B6": "mb-arco-d2",
+        "B7": "mb-arco-g2",
+        "B8": "vcsl-pipe-organ-pedal",
+        "B9": "vcsl-kick-cajon-bass",
+        "C.": "vcsl-steinway-c3",
+        "C0": "vcsl-steinway-c2",
+        "CEnter": "vcsl-steinway-c4",
+        "C1": "vcsl-kawai-c3",
+        "C2": "vcsl-vibes-c3",
+        "C3": "vcsl-vibes-c4",
+        "C4": "vcsl-sax-stac",
+        "C5": "vcsl-sax-sus",
+        "C6": "vcsl-saxello",
+        "C7": "vcsl-harp-c4",
+        "C8": "vcsl-harmonica-c4",
+        "C9": "vcsl-harpsi-french",
+        "D.": "vd-perc-conga-open",
+        "D0": "vcsl-conga-vcsl",
+        "DEnter": "vd-perc-tumba",
+        "D1": "vd-perc-bongo-hi",
+        "D2": "vd-perc-bongo-lo",
+        "D3": "vd-perc-claves",
+        "D4": "vcsl-tambo2",
+        "D5": "vd-perc-triangle",
+        "D6": "vd-ride-bell",
+        "D7": "vd-tom-hi-med",
+        "D8": "vd-tom-lo-med",
+        "D9": "vcsl-cym-sus1"
+      }
+    },
+    {
+      "id": "electronic-808",
+      "name": "Electronic 808 / 909 Synth",
+      "nameZh": "808 / 909 电子合成器",
+      "description": "46.875 kHz analog/FM synth drums, acid & reese bass, TX81Z & synth leads, risers & zaps",
+      "descriptionZh": "46.875 kHz 模拟/FM 电子鼓、Acid/Reese 贝斯、合成主音与电子音效",
+      "roles": {
+        "kick": "synth-808-kick",
+        "snare": "synth-909-snare",
+        "rim": "synth-rim",
+        "clap": "synth-clap",
+        "hat": "synth-hat",
+        "openhat": "synth-open-hat",
+        "ride": "synth-cymbal",
+        "crash": "synth-impact",
+        "tom": "synth-tom",
+        "perc": "synth-cowbell",
+        "bass": "synth-acid-bass",
+        "keys": "synth-lead"
+      },
+      "pads": {
+        "A.": "synth-808-kick",
+        "A0": "synth-909-kick",
+        "AEnter": "synth-clap",
+        "A1": "synth-909-snare",
+        "A2": "synth-snare",
+        "A3": "synth-rim",
+        "A4": "synth-shaker",
+        "A5": "synth-hat",
+        "A6": "synth-open-hat",
+        "A7": "synth-conga",
+        "A8": "synth-cymbal",
+        "A9": "synth-impact",
+        "B.": "synth-sub-bass",
+        "B0": "synth-acid-bass",
+        "BEnter": "synth-fm-bass",
+        "B1": "synth-reese",
+        "B2": "synth-808-kick",
+        "B3": "synth-kick",
+        "B4": "vcsl-tx81z-clavi-c1",
+        "B5": "vcsl-tx81z-clavi-c2",
+        "B6": "vcsl-tx81z-fm-c2",
+        "B7": "vcsl-tx81z-pno-c2",
+        "B8": "vcsl-pipe-organ-pedal",
+        "B9": "mb-pizz-e1-hard",
+        "C.": "synth-lead",
+        "C0": "synth-pluck",
+        "CEnter": "synth-electric-piano",
+        "C1": "synth-pad",
+        "C2": "synth-organ",
+        "C3": "synth-bell",
+        "C4": "synth-glass",
+        "C5": "synth-choir",
+        "C6": "synth-string",
+        "C7": "vcsl-tx81z-fm-c3",
+        "C8": "vcsl-tx81z-clavi-c3",
+        "C9": "vcsl-tx81z-pno-c4",
+        "D.": "synth-zap",
+        "D0": "synth-riser",
+        "DEnter": "synth-impact",
+        "D1": "synth-cowbell",
+        "D2": "synth-tom",
+        "D3": "synth-marimba",
+        "D4": "synth-kalimba",
+        "D5": "synth-vinyl-crackle",
+        "D6": "vcsl-fx-siren",
+        "D7": "vcsl-fx-anvil",
+        "D8": "vcsl-fx-flexatone",
+        "D9": "vcsl-fx-wineglass"
+      }
+    },
+    {
+      "id": "world-orchestral",
+      "name": "World & Orchestral",
+      "nameZh": "世界民族与管弦乐",
+      "description": "Timpani, darbuka, kalimba, Dan Tranh zither, harp, pipe organ, recorders & gongs",
+      "descriptionZh": "定音鼓、达布卡鼓、卡林巴、越南筝、竖琴、管风琴、竖笛与锣",
+      "roles": {
+        "kick": "vcsl-kick-concert-ff",
+        "snare": "vcsl-snare-modern1",
+        "rim": "vcsl-claves",
+        "clap": "vcsl-slapstick",
+        "hat": "vcsl-shaker-lg",
+        "openhat": "vcsl-hh-orch",
+        "ride": "vcsl-cym-sus1",
+        "crash": "vcsl-crash-clash1",
+        "tom": "vcsl-timpani-hit1",
+        "perc": "vcsl-darbuka-1",
+        "bass": "vcsl-pipe-organ-pedal",
+        "keys": "vcsl-harp-c4"
+      },
+      "pads": {
+        "A.": "vcsl-kick-concert-ff",
+        "A0": "vcsl-kick-gran-cassa",
+        "AEnter": "vcsl-slapstick",
+        "A1": "vcsl-snare-modern1",
+        "A2": "vcsl-snare-rope-hi",
+        "A3": "vcsl-claves",
+        "A4": "vcsl-tambo2",
+        "A5": "vcsl-shaker-lg",
+        "A6": "vcsl-hh-orch",
+        "A7": "vcsl-darbuka-1",
+        "A8": "vcsl-cym-sus1",
+        "A9": "vcsl-crash-clash1",
+        "B.": "vcsl-pipe-organ-pedal",
+        "B0": "mb-arco-e1",
+        "BEnter": "mb-arco-a1",
+        "B1": "vcsl-timpani-hit1",
+        "B2": "vcsl-timpani-hit2",
+        "B3": "vcsl-didgeridoo",
+        "B4": "vcsl-kick-concert-mf",
+        "B5": "vcsl-framedrum",
+        "B6": "vcsl-slitdrum",
+        "B7": "mb-pizz-e1-hard",
+        "B8": "mb-pizz-a1-hard",
+        "B9": "vcsl-tom-mallet-lo",
+        "C.": "vcsl-harp-c4",
+        "C0": "vcsl-folk-harp-c4",
+        "CEnter": "vcsl-dantranh-norm",
+        "C1": "vcsl-kalimba-kenya",
+        "C2": "vcsl-mbira-zim",
+        "C3": "vcsl-balafon-c3",
+        "C4": "vcsl-marimba-c3",
+        "C5": "vcsl-glock-c5",
+        "C6": "vcsl-tubular-bells",
+        "C7": "vcsl-recorder-alto",
+        "C8": "vcsl-ocarina",
+        "C9": "vcsl-pipe-organ-loud",
+        "D.": "vcsl-darbuka-2",
+        "D0": "vcsl-agogo",
+        "DEnter": "vcsl-fx-gong",
+        "D1": "vcsl-guiro",
+        "D2": "vcsl-cowbell",
+        "D3": "vcsl-woodblock",
+        "D4": "vcsl-triangle",
+        "D5": "vcsl-finger-cym",
+        "D6": "vcsl-fx-marktree",
+        "D7": "vcsl-dantranh-gliss",
+        "D8": "vcsl-psaltery-bow",
+        "D9": "vcsl-fx-oceandrum"
+      }
+    }
+  ]
+}

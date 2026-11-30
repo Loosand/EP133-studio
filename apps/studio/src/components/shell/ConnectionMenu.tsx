@@ -14,7 +14,11 @@ import { useStudioStore } from "@/stores/studio-store";
 
 const EMPTY_PORTS: string[] = [];
 
-export function ConnectionMenu() {
+export interface ConnectionMenuProps {
+  compact?: boolean;
+}
+
+export function ConnectionMenu({ compact = false }: ConnectionMenuProps) {
   const { messages } = useI18n();
   const online = useStudioStore((s) => s.online);
   const connection = useStudioStore((s) => s.server?.connection);
@@ -35,18 +39,25 @@ export function ConnectionMenu() {
 
   return (
     <Menu>
-      <HoverTip id="connection" align="end">
-        <MenuTrigger aria-label={`Hardware connection: ${label}`}>
-          <span
-            className={`inline-block size-2 rounded-full border border-te-ink ${dotClass}`}
-            aria-hidden="true"
-          />
-          <span className="max-w-[130px] truncate font-mono text-[11px]">{label}</span>
-          <ChevronDownIcon className="size-3.5 text-te-muted" aria-hidden="true" />
+      <HoverTip id="connection" align="start">
+        <MenuTrigger
+          aria-label={`Hardware connection: ${label}`}
+          className={compact ? "w-full justify-center px-1.5" : "w-full justify-between"}
+        >
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span
+              className={`inline-block size-2 shrink-0 rounded-full border border-te-ink ${dotClass}`}
+              aria-hidden="true"
+            />
+            {compact ? null : <span className="truncate font-mono text-[11px]">{label}</span>}
+          </span>
+          {compact ? null : (
+            <ChevronDownIcon className="size-3.5 shrink-0 text-te-muted" aria-hidden="true" />
+          )}
         </MenuTrigger>
       </HoverTip>
 
-      <MenuContent align="end">
+      <MenuContent align="start">
         <MenuGroup>
           <MenuGroupLabel>{messages.connection.portsGroup}</MenuGroupLabel>
           {ports.length === 0 ? (

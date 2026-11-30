@@ -50,31 +50,31 @@ export function PatternList() {
   };
 
   return (
-    <div className="space-y-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="flex min-h-0 flex-1 flex-col gap-2.5">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
         <Input
           type="search"
           value={filter}
           onChange={(ev) => setFilter(ev.currentTarget.value)}
           placeholder={messages.beat.filterPlaceholder}
           aria-label={messages.beat.filterAria}
-          className="min-w-[160px] flex-1 max-w-[260px] rounded-[3px] border-[1.5px] border-te-ink bg-white px-2.5 py-1 font-mono text-xs text-te-ink focus:outline-2 focus:outline-te-orange"
+          className="min-w-0 flex-1 rounded-[3px] border-[1.5px] border-te-ink bg-white px-2.5 py-1 font-mono text-xs text-te-ink focus:outline-2 focus:outline-te-orange"
         />
-        <span className="font-mono text-[11px] text-te-muted">
+        <span className="shrink-0 font-mono text-[11px] text-te-muted">
           {visible.length}/{patterns.length} {messages.beat.patternsCount}
         </span>
       </div>
 
       {patterns.length === 0 ? (
-        <p className="rounded-[3px] border border-dashed border-paper-3 p-4 text-center font-mono text-xs text-te-muted">
+        <div className="flex min-h-0 flex-1 items-center justify-center rounded-[3px] border border-dashed border-paper-3 p-4 text-center font-mono text-xs text-te-muted">
           {messages.beat.emptyPatterns}
-        </p>
+        </div>
       ) : visible.length === 0 ? (
-        <p className="rounded-[3px] border border-dashed border-paper-3 p-4 text-center font-mono text-xs text-te-muted">
+        <div className="flex min-h-0 flex-1 items-center justify-center rounded-[3px] border border-dashed border-paper-3 p-4 text-center font-mono text-xs text-te-muted">
           {messages.beat.noMatchPatterns} &lsquo;{filter}&rsquo;.
-        </p>
+        </div>
       ) : (
-        <div className="divide-y divide-paper-3 border-t border-paper-3">
+        <div className="min-h-0 flex-1 overflow-auto thin-scroll divide-y divide-paper-3 border-t border-paper-3">
           {visible.map((p) => {
             const isCurrent = p.name === editorName;
             const isPlaying = playingMark === `name:${p.name}`;

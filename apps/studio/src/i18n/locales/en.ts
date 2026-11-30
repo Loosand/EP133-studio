@@ -73,6 +73,8 @@ export interface Messages {
     focusAria: string;
     browserSound: string;
     browserSoundAria: string;
+    sampleBank: string;
+    sampleBankAria: string;
     log: string;
     logAria: string;
     layout: string;
@@ -507,6 +509,47 @@ export interface Messages {
     categoryFx: string;
     categorySystem: string;
   };
+  sampleBank: {
+    title: string;
+    subtitle: string;
+    closeAria: string;
+    samplesCount: string;
+    loading: string;
+    unavailable: string;
+    kitsHeading: string;
+    assignToPad: string;
+    resetOverrides: string;
+    revertPad: string;
+    audition: string;
+    assigned: string;
+    searchPlaceholder: string;
+    noMatches: string;
+    categories: {
+      all: string;
+      kicks: string;
+      snares: string;
+      hats: string;
+      toms: string;
+      percussion: string;
+      bass: string;
+      keys: string;
+      winds_strings: string;
+      fx: string;
+    };
+  };
+  sidebar: {
+    workspace: string;
+    audioDevice: string;
+    tools: string;
+    collapse: string;
+    expand: string;
+    openMenu: string;
+  };
+  soundsTabs: {
+    studio: string;
+    bank: string;
+    packs: string;
+  };
 }
 
 export const enMessages: Messages = {
@@ -534,6 +577,8 @@ export const enMessages: Messages = {
     focusAria: "Focus mode",
     browserSound: "Audio",
     browserSoundAria: "Toggle browser WebAudio synth",
+    sampleBank: "Kits",
+    sampleBankAria: "Open built-in CC0 & synth sample bank",
     log: "Log",
     logAria: "Toggle activity log",
     layout: "Layout",
@@ -1291,5 +1336,46 @@ export const enMessages: Messages = {
     categoryEdit: "Edit & Chop",
     categoryFx: "6 Master FX",
     categorySystem: "System Codes",
+  },
+  sampleBank: {
+    title: "Built-in Sample Bank",
+    subtitle: "CC0-1.0 public domain & MIT synth kits for browser playback",
+    closeAria: "Close sample bank drawer",
+    samplesCount: "samples",
+    loading: "Loading sample catalog…",
+    unavailable: "Could not load sample catalog.",
+    kitsHeading: "5 Complete 48-Pad Kit Presets",
+    assignToPad: "Target pad",
+    resetOverrides: "Reset",
+    revertPad: "Revert",
+    audition: "Play",
+    assigned: "Assigned",
+    searchPlaceholder: "Search kicks, snares, piano, bass, sax, 808…",
+    noMatches: "No samples match your search.",
+    categories: {
+      all: "All",
+      kicks: "Kicks",
+      snares: "Snares",
+      hats: "Hats & Cym",
+      toms: "Toms",
+      percussion: "Percussion",
+      bass: "Bass",
+      keys: "Keys",
+      winds_strings: "Winds & Strings",
+      fx: "FX",
+    },
+  },
+  sidebar: {
+    workspace: "Workspace",
+    audioDevice: "Device & Audio",
+    tools: "Studio Tools",
+    collapse: "Collapse sidebar",
+    expand: "Expand sidebar",
+    openMenu: "Open navigation",
+  },
+  soundsTabs: {
+    studio: "Pad Map & Designer",
+    bank: "Built-in 222 Library",
+    packs: "Device Samples & Packs",
   },
 };
