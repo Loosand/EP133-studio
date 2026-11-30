@@ -1,10 +1,10 @@
 "use client";
 
 import {
+  createResizableController,
   ResizableHandle as ResizableHandlePrimitive,
   ResizablePanel as ResizablePanelPrimitive,
   Resizable as ResizablePrimitive,
-  createResizableController,
 } from "@ui-sdk/react/resizable";
 import type * as React from "react";
 import { cn } from "./cn";
@@ -21,14 +21,20 @@ export function Resizable({
       data-slot="resizable"
       orientation={orientation}
       className={(state) =>
-        cn("flex min-h-0 min-w-0 overflow-hidden", typeof className === "function" ? className(state) : className)
+        cn(
+          "flex min-h-0 min-w-0 overflow-hidden",
+          typeof className === "function" ? className(state) : className,
+        )
       }
       {...props}
     />
   );
 }
 
-export function ResizablePanel({ className, ...props }: React.ComponentProps<typeof ResizablePanelPrimitive>) {
+export function ResizablePanel({
+  className,
+  ...props
+}: React.ComponentProps<typeof ResizablePanelPrimitive>) {
   return (
     <ResizablePanelPrimitive
       data-slot="resizable-panel"

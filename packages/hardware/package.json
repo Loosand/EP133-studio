@@ -8,12 +8,14 @@
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./unit": "./src/ep133-unit.tsx",
     "./screen": "./src/ep133-screen.tsx",
     "./screen-data": "./src/ep133-screen-data.ts",
     "./ep133.css": "./src/ep133.css"
   },
   "dependencies": {
-    "@ep133/core": "workspace:*"
+    "@ep133/core": "workspace:*",
+    "motion": "^14.14.0"
   },
   "peerDependencies": {
     "react": ">=18",

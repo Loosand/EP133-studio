@@ -7,8 +7,8 @@ import {
   Tabs as TabsPrimitive,
   TabsTab as TabsTabPrimitive,
 } from "@ui-sdk/react/tabs";
-import { createContext, useContext } from "react";
 import type * as React from "react";
+import { createContext, useContext } from "react";
 import { cn } from "./cn";
 
 type TabsVariant = "indicator" | "underline" | "pill";
@@ -19,7 +19,9 @@ export function Tabs({ className, ...props }: React.ComponentProps<typeof TabsPr
   return (
     <TabsPrimitive
       data-slot="tabs"
-      className={(state) => cn("flex flex-col", typeof className === "function" ? className(state) : className)}
+      className={(state) =>
+        cn("flex flex-col", typeof className === "function" ? className(state) : className)
+      }
       {...props}
     />
   );
@@ -101,7 +103,10 @@ export function TabsPanel({ className, ...props }: React.ComponentProps<typeof T
     <TabsPanelPrimitive
       data-slot="tabs-panel"
       className={(state) =>
-        cn("outline-none focus-visible:outline-none", typeof className === "function" ? className(state) : className)
+        cn(
+          "outline-none focus-visible:outline-none",
+          typeof className === "function" ? className(state) : className,
+        )
       }
       {...props}
     />

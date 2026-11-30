@@ -16,15 +16,16 @@ export const buttonVariants = cva(
           "border-te-ink/16 bg-white text-te-ink shadow-[0_1px_1px_rgba(0,0,0,0.04)] hover:border-te-ink/28 hover:bg-paper",
         primary:
           "border-te-orange/60 bg-te-orange text-te-ink font-bold shadow-[0_1.5px_0_rgba(35,31,32,0.22)] hover:brightness-95 active:translate-y-px active:shadow-none",
-        dark:
-          "border-te-ink bg-te-ink text-paper font-bold shadow-[0_1.5px_0_rgba(35,31,32,0.22)] hover:opacity-92 active:translate-y-px active:shadow-none",
+        dark: "border-te-ink bg-te-ink text-paper font-bold shadow-[0_1.5px_0_rgba(35,31,32,0.22)] hover:opacity-92 active:translate-y-px active:shadow-none",
         outline:
           "border-te-ink/35 bg-te-plate text-te-ink shadow-[0_1.5px_0_rgba(35,31,32,0.18)] hover:border-te-ink hover:bg-white active:translate-y-px active:shadow-none",
         tactile:
           "border-te-ink/22 bg-paper text-te-ink font-bold shadow-[0_1.5px_0_rgba(35,31,32,0.24),inset_0_1px_0_rgba(255,255,255,0.45)] hover:bg-white active:translate-y-px active:shadow-none",
         subtle: "border-te-ink/14 bg-paper-2 text-te-ink hover:bg-white",
-        ghost: "border-transparent bg-transparent text-te-ink-2 shadow-none hover:bg-paper-2 hover:text-te-ink",
-        "ghost-dark": "border-transparent bg-transparent text-white/70 shadow-none hover:bg-white/15 hover:text-white",
+        ghost:
+          "border-transparent bg-transparent text-te-ink-2 shadow-none hover:bg-paper-2 hover:text-te-ink",
+        "ghost-dark":
+          "border-transparent bg-transparent text-white/70 shadow-none hover:bg-white/15 hover:text-white",
       },
       size: {
         xs: "h-6 px-2 text-[10.5px]",

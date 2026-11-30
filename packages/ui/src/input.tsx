@@ -17,8 +17,7 @@ export const inputVariants = cva(
           "rounded-[5px] border border-te-ink/16 bg-[#faf9f6] px-2.5 py-1 text-xs font-bold focus-visible:outline-2 focus-visible:outline-te-orange",
         compact:
           "h-7 rounded-[4px] border border-te-ink/25 bg-paper px-2 font-num text-xs text-te-ink focus-visible:outline-2 focus-visible:outline-te-orange focus-visible:border-te-orange",
-        oled:
-          "w-10 bg-transparent text-right text-[13px] font-bold tabular-nums text-[#f4f1ea] focus-visible:text-te-orange",
+        oled: "w-10 bg-transparent text-right text-[13px] font-bold tabular-nums text-[#f4f1ea] focus-visible:text-te-orange",
       },
     },
     defaultVariants: {
@@ -57,7 +56,8 @@ export const textareaVariants = cva(
   },
 );
 
-export type TextareaProps = React.ComponentProps<typeof TextareaPrimitive> & VariantProps<typeof textareaVariants>;
+export type TextareaProps = React.ComponentProps<typeof TextareaPrimitive> &
+  VariantProps<typeof textareaVariants>;
 
 export function Textarea({ className, variant, ...props }: TextareaProps) {
   return (

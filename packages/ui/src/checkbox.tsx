@@ -19,7 +19,10 @@ export function Checkbox({ className, ...props }: CheckboxProps) {
       }
       {...props}
     >
-      <CheckboxIndicator data-slot="checkbox-indicator" className="flex items-center justify-center text-te-ink">
+      <CheckboxIndicator
+        data-slot="checkbox-indicator"
+        className="flex items-center justify-center text-te-ink"
+      >
         <CheckIcon className="size-3 stroke-[2.75]" aria-hidden="true" />
       </CheckboxIndicator>
     </CheckboxPrimitive>

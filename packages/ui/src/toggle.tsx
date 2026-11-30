@@ -18,8 +18,7 @@ export const toggleVariants = cva(
           "border-te-ink/14 bg-paper-2 text-te-ink-2 hover:text-te-ink data-[pressed]:border-te-orange/45 data-[pressed]:bg-te-orange data-[pressed]:text-te-ink",
         "accent-soft":
           "border-te-ink/12 bg-white text-te-muted hover:text-te-ink data-[pressed]:border-te-orange/40 data-[pressed]:bg-te-orange-soft/65 data-[pressed]:text-te-ink",
-        dark:
-          "border-te-ink/15 bg-transparent text-te-muted hover:text-te-ink data-[pressed]:border-te-ink data-[pressed]:bg-te-ink data-[pressed]:text-paper",
+        dark: "border-te-ink/15 bg-transparent text-te-muted hover:text-te-ink data-[pressed]:border-te-ink data-[pressed]:bg-te-ink data-[pressed]:text-paper",
         icon: "border-transparent bg-transparent text-te-muted hover:bg-paper-2 hover:text-te-ink data-[pressed]:bg-te-orange-soft/75 data-[pressed]:text-te-ink",
       },
       size: {

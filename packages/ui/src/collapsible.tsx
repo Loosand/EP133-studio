@@ -36,7 +36,10 @@ export function CollapsibleTrigger({
   );
 }
 
-export function CollapsiblePanel({ className, ...props }: React.ComponentProps<typeof CollapsiblePanelPrimitive>) {
+export function CollapsiblePanel({
+  className,
+  ...props
+}: React.ComponentProps<typeof CollapsiblePanelPrimitive>) {
   return (
     <CollapsiblePanelPrimitive
       data-slot="collapsible-panel"

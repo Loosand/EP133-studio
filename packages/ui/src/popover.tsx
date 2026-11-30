@@ -14,7 +14,10 @@ import { cn } from "./cn";
 
 export const Popover = PopoverPrimitive;
 
-export function PopoverTrigger({ className, ...props }: React.ComponentProps<typeof PopoverTriggerPrimitive>) {
+export function PopoverTrigger({
+  className,
+  ...props
+}: React.ComponentProps<typeof PopoverTriggerPrimitive>) {
   return (
     <PopoverTriggerPrimitive
       data-slot="popover-trigger"

@@ -1,12 +1,12 @@
 "use client";
 
 import {
+  type SegmentedControlController,
   SegmentedControlItem as SegmentedControlItemPrimitive,
   SegmentedControl as SegmentedControlPrimitive,
-  type SegmentedControlController,
 } from "@ui-sdk/react/segmented-control";
-import { createContext, useContext } from "react";
 import type * as React from "react";
+import { createContext, useContext } from "react";
 import { cn } from "./cn";
 
 type SegmentedVariant = "dark" | "paper";

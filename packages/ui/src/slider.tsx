@@ -53,7 +53,10 @@ export function Slider({
       largeStep={largeStep}
       orientation={orientation}
       disabled={disabled}
-      className={cn(vertical ? "flex h-24 w-6 items-center justify-center" : "flex w-full items-center", className)}
+      className={cn(
+        vertical ? "flex h-24 w-6 items-center justify-center" : "flex w-full items-center",
+        className,
+      )}
     >
       <SliderControl
         data-slot="slider-control"

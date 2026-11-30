@@ -137,7 +137,10 @@ export function SelectField({
         {...props}
       >
         <SelectValue className="col-start-1 row-start-1 min-w-0 truncate" placeholder={firstLabel} />
-        <ChevronDownIcon className="col-start-2 row-start-1 size-3 shrink-0 text-te-muted" aria-hidden="true" />
+        <ChevronDownIcon
+          className="col-start-2 row-start-1 size-3 shrink-0 text-te-muted"
+          aria-hidden="true"
+        />
       </SelectTriggerPrimitive>
       <SelectContent align="start" alignItemWithTrigger={false}>
         {entries.map((item) =>
