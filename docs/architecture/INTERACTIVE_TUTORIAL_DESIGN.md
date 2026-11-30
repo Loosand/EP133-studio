@@ -1,8 +1,10 @@
 # EP-133 交互式教程与 AI 硬件联动技术方案
 
 - 文档日期：2026-11-29
-- 关联架构：[WEB_FIRST_ARCHITECTURE.md](./WEB_FIRST_ARCHITECTURE.md)
+- 关联架构：[WEB_FIRST_ARCHITECTURE.md](./WEB_FIRST_ARCHITECTURE.md) · [OFFICIAL_TUTORIAL_MODULE_ARCHITECTURE.md](./OFFICIAL_TUTORIAL_MODULE_ARCHITECTURE.md)
 - 目标模块：`packages/hardware/`、`apps/studio/`（Tutorials / AI Coach）
+
+> **模块拆分说明（2026-11-30）**：不依赖 AI 教练与 Remote MCP 的「1:1 官方教程 + 左真机联动」纯教程模块架构已独立整理至 [OFFICIAL_TUTORIAL_MODULE_ARCHITECTURE.md](./OFFICIAL_TUTORIAL_MODULE_ARCHITECTURE.md)。本文保留早期将教程与网页 AI 教练（BYOK）及工具动作卡结合的联动设想，供后续恢复 AI 路线时参考。
 
 ---
 

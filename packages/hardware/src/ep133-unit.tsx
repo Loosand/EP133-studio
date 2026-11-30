@@ -13,6 +13,7 @@ import {
 import { motion } from "motion/react";
 import type * as React from "react";
 import { Ep133Screen, type Ep133ScreenHandle, type Ep133ScreenProps } from "./ep133-screen";
+import type { ControlActionIntent, ControlHighlight, HardwareControlId } from "./tutorial-types";
 
 export const FADER_PARAMS = [
   { legend: "LEVEL", code: "LVL", pad: "7" as PadKey },
@@ -74,6 +75,180 @@ const KBD_BY_PAD_KEY: Record<PadKey, string> = {
   "0": "X",
   Enter: "C",
 };
+
+const INTENT_BADGE_LABEL: Record<ControlActionIntent, string> = {
+  press: "TAP",
+  hold: "HOLD",
+  turn: "TURN",
+  slide: "SLIDE",
+  verified: "✓",
+};
+
+const INTENT_RING_COLOR: Record<ControlActionIntent, string> = {
+  press: "border-[var(--color-te-orange,#f15a22)]",
+  hold: "border-[var(--color-te-ink,#231f20)]",
+  turn: "border-[var(--color-te-blue,#5394b5)]",
+  slide: "border-[var(--color-te-blue,#5394b5)]",
+  verified: "border-[var(--color-good,#3fa96b)]",
+};
+
+const INTENT_BADGE_TONE: Record<ControlActionIntent, string> = {
+  press: "bg-[var(--color-te-orange,#f15a22)] text-white",
+  hold: "bg-[var(--color-te-ink,#231f20)] text-white border-[0.14cqw] border-[var(--color-te-orange,#f15a22)]",
+  turn: "bg-[var(--color-te-blue,#5394b5)] text-white",
+  slide: "bg-[var(--color-te-blue,#5394b5)] text-white",
+  verified: "bg-[var(--color-good,#3fa96b)] text-white",
+};
+
+function padKeyToControlId(key: PadKey): HardwareControlId {
+  switch (key) {
+    case ".":
+      return "PAD_DOT";
+    case "0":
+      return "PAD_0";
+    case "Enter":
+      return "PAD_ENTER";
+    case "1":
+      return "PAD_1";
+    case "2":
+      return "PAD_2";
+    case "3":
+      return "PAD_3";
+    case "4":
+      return "PAD_4";
+    case "5":
+      return "PAD_5";
+    case "6":
+      return "PAD_6";
+    case "7":
+      return "PAD_7";
+    case "8":
+      return "PAD_8";
+    case "9":
+      return "PAD_9";
+  }
+}
+
+function groupToControlId(group: GroupId): HardwareControlId {
+  switch (group) {
+    case "A":
+      return "GROUP_A";
+    case "B":
+      return "GROUP_B";
+    case "C":
+      return "GROUP_C";
+    case "D":
+      return "GROUP_D";
+  }
+}
+
+function CoachRingOverlay({
+  highlight,
+  roundedClass = "rounded-[0.65cqw]",
+  insetClass = "inset-[-0.4cqw]",
+}: {
+  highlight?: ControlHighlight;
+  roundedClass?: string;
+  insetClass?: string;
+}) {
+  if (!highlight) return null;
+  const colorCls = INTENT_RING_COLOR[highlight.intent];
+  if (highlight.intent === "press") {
+    return (
+      <motion.span
+        aria-hidden="true"
+        animate={{ opacity: [0.45, 1, 0.45] }}
+        transition={{ duration: 1.4, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" }}
+        className={`pointer-events-none absolute ${insetClass} z-20 ${roundedClass} border-[0.34cqw] ${colorCls}`}
+      />
+    );
+  }
+  return (
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none absolute ${insetClass} z-20 ${roundedClass} border-[0.34cqw] ${colorCls}`}
+    />
+  );
+}
+
+function TutorialIntentBadge({
+  highlight,
+  insetClass = "top-[-1.35cqw] right-[-1.1cqw]",
+}: {
+  highlight?: ControlHighlight;
+  insetClass?: string;
+}) {
+  if (!highlight) return null;
+  return (
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none absolute ${insetClass} z-30 rounded-[0.28cqw] px-[0.5cqw] py-[0.16cqw] font-mono text-[1.15cqw] leading-none font-bold tracking-[0.04em] ${INTENT_BADGE_TONE[highlight.intent]}`}
+    >
+      {highlight.label ?? INTENT_BADGE_LABEL[highlight.intent]}
+    </span>
+  );
+}
+
+interface IoPortTabProps {
+  controlId: HardwareControlId;
+  label: string;
+  className: string;
+  highlight?: ControlHighlight;
+  reverseLookupActive: boolean;
+  onTutorialControlClick?: (controlId: HardwareControlId) => void;
+  children?: React.ReactNode;
+}
+
+function IoPortTab({
+  controlId,
+  label,
+  className,
+  highlight,
+  reverseLookupActive,
+  onTutorialControlClick,
+  children,
+}: IoPortTabProps) {
+  const lookupHover = reverseLookupActive
+    ? "cursor-help hover:outline-[0.28cqw] hover:outline-dashed hover:outline-[var(--color-te-blue,#5394b5)]"
+    : "";
+
+  if (onTutorialControlClick || reverseLookupActive) {
+    return (
+      <button
+        type="button"
+        data-control-id={controlId}
+        data-tutorial-intent={highlight?.intent}
+        aria-label={label}
+        onClick={() => onTutorialControlClick?.(controlId)}
+        className={`${className} ${onTutorialControlClick ? "cursor-pointer" : ""} ${lookupHover}`}
+      >
+        {label}
+        {children}
+        <CoachRingOverlay
+          highlight={highlight}
+          roundedClass="rounded-[0.25cqw]"
+          insetClass="inset-[0.08cqw]"
+        />
+        <TutorialIntentBadge
+          highlight={highlight}
+          insetClass="top-[calc(100%+0.35cqw)] left-1/2 -translate-x-1/2"
+        />
+      </button>
+    );
+  }
+
+  return (
+    <span data-control-id={controlId} data-tutorial-intent={highlight?.intent} className={className}>
+      {label}
+      {children}
+      <CoachRingOverlay highlight={highlight} roundedClass="rounded-[0.25cqw]" insetClass="inset-[0.08cqw]" />
+      <TutorialIntentBadge
+        highlight={highlight}
+        insetClass="top-[calc(100%+0.35cqw)] left-1/2 -translate-x-1/2"
+      />
+    </span>
+  );
+}
 
 const FASTENER_RADIAL =
   "radial-gradient(circle, #eae9e5 52%, #bdbdb7 55% 63%, #f1f0eb 67% 70%, transparent 73%)";
@@ -151,6 +326,9 @@ export interface Ep133HardwareUnitProps {
   padLedRefs?: React.MutableRefObject<Partial<Record<PadKey, HTMLSpanElement | null>>>;
   groupLedRefs?: React.MutableRefObject<Partial<Record<GroupId, HTMLSpanElement | null>>>;
   controlTitles?: Partial<Record<Ep133ControlKey, string>>;
+  tutorialHighlights?: readonly ControlHighlight[];
+  reverseLookupActive?: boolean;
+  onTutorialControlClick?: (controlId: HardwareControlId) => void;
   onInspectControl?: (control: Ep133ControlKey | null) => void;
   onHighlightPad?: (pad: string | null) => void;
   onUnitMouseLeave?: () => void;
@@ -183,6 +361,9 @@ interface SteppedKnobProps {
   turnDeg: number;
   ariaLabel: string;
   title: string;
+  controlId: HardwareControlId;
+  tutorialHighlight?: ControlHighlight;
+  reverseLookupActive?: boolean;
   onPointerDown: (ev: React.PointerEvent<HTMLButtonElement>) => void;
   onMouseEnter?: () => void;
   onFocus?: () => void;
@@ -193,6 +374,9 @@ function SteppedKnob({
   turnDeg,
   ariaLabel,
   title,
+  controlId,
+  tutorialHighlight,
+  reverseLookupActive = false,
   onPointerDown,
   onMouseEnter,
   onFocus,
@@ -203,22 +387,29 @@ function SteppedKnob({
       : variant === "dark"
         ? "[--ko-knob-light:#50504e] [--ko-knob-mid:#262426] [--ko-knob-edge:#151415] [--ko-knob-mark:#e2dfd6]"
         : "[--ko-knob-light:#faf9f4] [--ko-knob-mid:#e5e4df] [--ko-knob-edge:#aaa9a1] [--ko-knob-mark:#666662]";
+  const lookupCls = reverseLookupActive
+    ? "cursor-help hover:outline-[0.3cqw] hover:outline-dashed hover:outline-[var(--color-te-blue,#5394b5)]"
+    : "cursor-ns-resize";
 
   return (
     <button
       type="button"
+      data-control-id={controlId}
+      data-tutorial-intent={tutorialHighlight?.intent}
       aria-label={ariaLabel}
       title={title}
       onMouseEnter={onMouseEnter}
       onFocus={onFocus}
       onPointerDown={onPointerDown}
-      className={`relative h-[9.09cqw] w-[9.09cqw] cursor-ns-resize touch-none rounded-full border-0 bg-transparent p-0 ${varsCls} ${FOCUS_RING}`}
+      className={`relative h-[9.09cqw] w-[9.09cqw] ${lookupCls} touch-none rounded-full border-0 bg-transparent p-0 ${varsCls} ${FOCUS_RING}`}
     >
       <span className="absolute inset-0 rounded-full border-[0.22cqw] border-[var(--ko-knob-edge)] bg-[linear-gradient(145deg,var(--ko-knob-light),var(--ko-knob-mid)_64%,var(--ko-knob-edge))] shadow-[inset_0_0.22cqw_0.15cqw_#fff5,0_0.48cqw_0.65cqw_#1b1b1a6b,0.24cqw_0.95cqw_1.25cqw_#26252532]" />
       <span
         className="absolute inset-[24%] rounded-full bg-[radial-gradient(circle_at_31%_24%,var(--ko-knob-light),var(--ko-knob-mid)_66%,var(--ko-knob-edge))] text-[var(--ko-knob-mark)] shadow-[inset_0_0.16cqw_0.16cqw_#fff6,0.16cqw_0.45cqw_0.36cqw_var(--ko-knob-edge),0.4cqw_0.63cqw_0.68cqw_#241b1955] transition-transform duration-75 ease-linear after:absolute after:top-[0.45cqw] after:left-1/2 after:h-[0.7cqw] after:w-[0.44cqw] after:-translate-x-1/2 after:rounded-[0.1cqw] after:bg-current after:opacity-90 after:content-['']"
         style={{ transform: `rotate(${turnDeg.toFixed(1)}deg)` }}
       />
+      <CoachRingOverlay highlight={tutorialHighlight} roundedClass="rounded-full" />
+      <TutorialIntentBadge highlight={tutorialHighlight} />
     </button>
   );
 }
@@ -233,6 +424,9 @@ interface DualKeyProps {
   ariaLabel: string;
   ariaPressed?: boolean;
   title?: string;
+  controlId: HardwareControlId;
+  tutorialHighlight?: ControlHighlight;
+  reverseLookupActive?: boolean;
   gridStyle: React.CSSProperties;
   onClick: () => void;
   onMouseEnter?: () => void;
@@ -249,6 +443,9 @@ function DualKey({
   ariaLabel,
   ariaPressed,
   title,
+  controlId,
+  tutorialHighlight,
+  reverseLookupActive = false,
   gridStyle,
   onClick,
   onMouseEnter,
@@ -269,10 +466,15 @@ function DualKey({
         : "bg-[linear-gradient(156deg,#f2f0eb,#deddd8)] text-[#292827]";
 
   const showOrangeBar = shiftLatched || (botTone === "grey" && botActive);
+  const lookupCls = reverseLookupActive
+    ? "cursor-help hover:outline-[0.3cqw] hover:outline-dashed hover:outline-[var(--color-te-blue,#5394b5)]"
+    : "cursor-pointer";
 
   return (
     <motion.button
       type="button"
+      data-control-id={controlId}
+      data-tutorial-intent={tutorialHighlight?.intent}
       aria-label={ariaLabel}
       aria-pressed={ariaPressed}
       title={title}
@@ -282,7 +484,7 @@ function DualKey({
       onMouseEnter={onMouseEnter}
       onFocus={onFocus}
       onClick={onClick}
-      className={`grid h-[9.09cqw] w-[9.09cqw] cursor-pointer grid-rows-2 gap-0 rounded-[0.35cqw] border-0 bg-transparent p-0 text-center text-[1.6cqw] leading-none font-medium tracking-[0.015em] ${FOCUS_RING}`}
+      className={`relative grid h-[9.09cqw] w-[9.09cqw] ${lookupCls} grid-rows-2 gap-0 rounded-[0.35cqw] border-0 bg-transparent p-0 text-center text-[1.6cqw] leading-none font-medium tracking-[0.015em] ${FOCUS_RING}`}
     >
       <span
         className={`z-[1] grid place-items-center rounded-[0.53cqw] border-[0.19cqw] border-[#211e1e70] p-0 shadow-[inset_0_0.17cqw_0.14cqw_#fff6,0.05cqw_0.32cqw_0.52cqw_#17151692] ${topCls}`}
@@ -296,6 +498,8 @@ function DualKey({
       >
         {botLabel}
       </span>
+      <CoachRingOverlay highlight={tutorialHighlight} roundedClass="rounded-[0.5cqw]" />
+      <TutorialIntentBadge highlight={tutorialHighlight} />
     </motion.button>
   );
 }
@@ -323,6 +527,9 @@ export function Ep133HardwareUnit({
   padLedRefs,
   groupLedRefs,
   controlTitles,
+  tutorialHighlights,
+  reverseLookupActive = false,
+  onTutorialControlClick,
   onInspectControl,
   onHighlightPad,
   onUnitMouseLeave,
@@ -358,6 +565,36 @@ export function Ep133HardwareUnit({
     onFocus: () => onInspectControl?.(ctrl),
   });
 
+  const highlightMap = new Map<HardwareControlId, ControlHighlight>();
+  if (tutorialHighlights) {
+    for (const hl of tutorialHighlights) {
+      highlightMap.set(hl.id, hl);
+    }
+  }
+  const getHighlight = (id: HardwareControlId) => highlightMap.get(id);
+  const wrapClick = (id: HardwareControlId, normalFn: () => void) => () => {
+    if (reverseLookupActive && onTutorialControlClick) {
+      onTutorialControlClick(id);
+      return;
+    }
+    normalFn();
+    onTutorialControlClick?.(id);
+  };
+  const wrapPointerDown =
+    <T extends HTMLElement>(id: HardwareControlId, normalFn: (ev: React.PointerEvent<T>) => void) =>
+    (ev: React.PointerEvent<T>) => {
+      if (reverseLookupActive && onTutorialControlClick) {
+        ev.preventDefault();
+        onTutorialControlClick(id);
+        return;
+      }
+      normalFn(ev);
+      onTutorialControlClick?.(id);
+    };
+  const lookupHoverCls = reverseLookupActive
+    ? "cursor-help hover:outline-[0.3cqw] hover:outline-dashed hover:outline-[var(--color-te-blue,#5394b5)]"
+    : "";
+
   return (
     <section
       aria-label="Teenage Engineering EP-133 K.O. II interactive unit"
@@ -366,14 +603,49 @@ export function Ep133HardwareUnit({
     >
       {/* Top I/O port edge matching orthographic EP-133 rear rim */}
       <div
-        aria-hidden="true"
+        aria-hidden={!(reverseLookupActive || onTutorialControlClick)}
         className="grid h-[4.55cqw] grid-cols-[repeat(44,minmax(0,1fr))] gap-0 overflow-visible rounded-t-[1px] bg-[linear-gradient(180deg,#d9dbdb,#c3c6c6_88%,#a3a5a6)] text-center text-[1.33cqw] leading-none font-medium tracking-[0.045em] shadow-[inset_0_0.16cqw_#fcfcfa99,inset_0_-0.16cqw_#24262866]"
       >
-        <span className={`${IO_TAB_BASE} col-[3/span_4] bg-[#e6e5e0] text-[#363533]`}>OUTPUT</span>
-        <span className={`${IO_TAB_BASE} col-[11/span_4] bg-[#ef5b29] text-[#fff6f2]`}>INPUT</span>
-        <span className={`${IO_TAB_BASE} ${IO_DARK_JACK} col-[17/span_5]`}>SYNC</span>
-        <span className={`${IO_TAB_BASE} ${IO_DARK_JACK} col-[22/span_5]`}>MIDI</span>
-        <span className={`${IO_TAB_BASE} col-[33/span_4] bg-[#879097] text-[#f6f6f4]`}>USB</span>
+        <IoPortTab
+          controlId="OUTPUT"
+          label="OUTPUT"
+          className={`${IO_TAB_BASE} col-[3/span_4] bg-[#e6e5e0] text-[#363533]`}
+          highlight={getHighlight("OUTPUT")}
+          reverseLookupActive={reverseLookupActive}
+          onTutorialControlClick={onTutorialControlClick}
+        />
+        <IoPortTab
+          controlId="INPUT"
+          label="INPUT"
+          className={`${IO_TAB_BASE} col-[11/span_4] bg-[#ef5b29] text-[#fff6f2]`}
+          highlight={getHighlight("INPUT")}
+          reverseLookupActive={reverseLookupActive}
+          onTutorialControlClick={onTutorialControlClick}
+        />
+        <IoPortTab
+          controlId="SYNC"
+          label="SYNC"
+          className={`${IO_TAB_BASE} ${IO_DARK_JACK} col-[17/span_5]`}
+          highlight={getHighlight("SYNC")}
+          reverseLookupActive={reverseLookupActive}
+          onTutorialControlClick={onTutorialControlClick}
+        />
+        <IoPortTab
+          controlId="MIDI"
+          label="MIDI"
+          className={`${IO_TAB_BASE} ${IO_DARK_JACK} col-[22/span_5]`}
+          highlight={getHighlight("MIDI")}
+          reverseLookupActive={reverseLookupActive}
+          onTutorialControlClick={onTutorialControlClick}
+        />
+        <IoPortTab
+          controlId="USB"
+          label="USB"
+          className={`${IO_TAB_BASE} col-[33/span_4] bg-[#879097] text-[#f6f6f4]`}
+          highlight={getHighlight("USB")}
+          reverseLookupActive={reverseLookupActive}
+          onTutorialControlClick={onTutorialControlClick}
+        />
         <span className={`${IO_TAB_BASE} col-[37/-1] bg-transparent text-[#3a3937]`}>
           POWER
           <i className="pointer-events-none absolute top-[-2.7cqw] right-[6.85cqw] z-[1] h-[3.05cqw] w-[4.35cqw] rounded-t-[0.45cqw] border-[0.18cqw] border-[#b9411b] bg-[linear-gradient(#fb7040,#e75122)] shadow-[inset_0.35cqw_0_#ff9270,0_0.15cqw_0.4cqw_#41291e50]" />
@@ -448,7 +720,10 @@ export function Ep133HardwareUnit({
             turnDeg={volTurn}
             ariaLabel="Master Volume"
             title={`Volume ${volume}% (drag vertically)`}
-            onPointerDown={onVolumePointerDown}
+            controlId="VOLUME"
+            tutorialHighlight={getHighlight("VOLUME")}
+            reverseLookupActive={reverseLookupActive}
+            onPointerDown={wrapPointerDown("VOLUME", onVolumePointerDown)}
             {...inspect("volume")}
           />
         </div>
@@ -461,8 +736,11 @@ export function Ep133HardwareUnit({
           shiftLatched={shiftLatched}
           ariaLabel="Sound / Edit"
           title={controlTitles?.sound}
+          controlId="SOUND"
+          tutorialHighlight={getHighlight("SOUND")}
+          reverseLookupActive={reverseLookupActive}
           gridStyle={{ gridColumn: 2, gridRow: 1 }}
-          onClick={onSoundClick}
+          onClick={wrapClick("SOUND", onSoundClick)}
           {...inspect("sound")}
         />
 
@@ -474,8 +752,11 @@ export function Ep133HardwareUnit({
           shiftLatched={shiftLatched}
           ariaLabel="Main / Commit"
           title={controlTitles?.main}
+          controlId="MAIN"
+          tutorialHighlight={getHighlight("MAIN")}
+          reverseLookupActive={reverseLookupActive}
           gridStyle={{ gridColumn: 3, gridRow: 1 }}
-          onClick={onMainClick}
+          onClick={wrapClick("MAIN", onMainClick)}
           {...inspect("main")}
         />
 
@@ -489,8 +770,11 @@ export function Ep133HardwareUnit({
           ariaLabel="Toggle pattern loop"
           ariaPressed={loop}
           title={controlTitles?.tempo ?? "Tempo / Toggle Loop"}
+          controlId="TEMPO"
+          tutorialHighlight={getHighlight("TEMPO")}
+          reverseLookupActive={reverseLookupActive}
           gridStyle={{ gridColumn: 4, gridRow: 1 }}
-          onClick={onTempoClick}
+          onClick={wrapClick("TEMPO", onTempoClick)}
           {...inspect("tempo")}
         />
 
@@ -503,7 +787,10 @@ export function Ep133HardwareUnit({
             turnDeg={xTurn}
             ariaLabel="Knob X: BPM"
             title={`BPM ${Math.round(bpm)} (drag vertically)`}
-            onPointerDown={onKnobXPointerDown}
+            controlId="KNOB_X"
+            tutorialHighlight={getHighlight("KNOB_X")}
+            reverseLookupActive={reverseLookupActive}
+            onPointerDown={wrapPointerDown("KNOB_X", onKnobXPointerDown)}
             {...inspect("knobX")}
           />
           <span className="absolute top-[calc(100%+1.03cqw)] min-w-[2.2cqw] rounded-[0.34cqw] bg-[#f15a22] px-[0.35cqw] pt-[0.35cqw] pb-[0.26cqw] text-center text-[1.5cqw] leading-none font-medium text-[#fff6f2]">
@@ -520,7 +807,10 @@ export function Ep133HardwareUnit({
             turnDeg={yTurn}
             ariaLabel="Knob Y: Swing"
             title={`Swing ${swing}% (drag vertically)`}
-            onPointerDown={onKnobYPointerDown}
+            controlId="KNOB_Y"
+            tutorialHighlight={getHighlight("KNOB_Y")}
+            reverseLookupActive={reverseLookupActive}
+            onPointerDown={wrapPointerDown("KNOB_Y", onKnobYPointerDown)}
             {...inspect("knobY")}
           />
           <span className="absolute top-[calc(100%+1.03cqw)] min-w-[2.2cqw] rounded-[0.34cqw] bg-[#232221] px-[0.35cqw] pt-[0.35cqw] pb-[0.26cqw] text-center text-[1.5cqw] leading-none font-medium text-[#e6e5e0]">
@@ -582,40 +872,50 @@ export function Ep133HardwareUnit({
               })}
 
               {/* Group button A..D */}
-              <motion.button
-                type="button"
-                aria-label={`Select group ${rowGroup}`}
-                aria-pressed={group === rowGroup}
-                title={`Show group ${rowGroup} on the pads (notes ${GROUP_BASE[rowGroup]}–${GROUP_BASE[rowGroup] + 11})`}
-                style={{ gridColumn: 2, gridRow: keyRow }}
-                whileTap={TAP_PRESS}
-                transition={SPRING_KEY}
-                onClick={() => onSelectGroup(rowGroup)}
-                {...inspect("group")}
-                className={`flex h-[9.09cqw] w-[9.09cqw] cursor-pointer flex-col items-start justify-between rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-[1.1cqw_1.08cqw_0.9cqw] text-[#f8f7f4] [--ko-cap-rim:#687177] [--ko-cap-shine:#fffc] [--ko-cap-top:#aeb6b9] [--ko-cap-bottom:#969fa4] [--ko-cap-edge:#6f797e] ${CAP_SHADOW} ${FOCUS_RING} ${
-                  group === rowGroup
-                    ? "outline-[0.24cqw] outline-[#ee5923] -outline-offset-[0.32cqw]"
-                    : groupLinked
-                      ? "outline-[0.28cqw] outline-[#5eacd1] -outline-offset-[0.32cqw]"
-                      : ""
-                }`}
-              >
-                <span className="text-[2.85cqw] leading-none font-normal tracking-[-0.035em]">
-                  {rowGroup}
-                </span>
-                <svg
-                  className="h-[2.2cqw] w-[2.2cqw] self-end text-[#f8f7f0]"
-                  viewBox="0 0 12 12"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="0.95"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d={GROUP_GLYPHS[rowGroup]} />
-                </svg>
-              </motion.button>
+              {(() => {
+                const groupCtrlId = groupToControlId(rowGroup);
+                const groupHl = getHighlight(groupCtrlId);
+                return (
+                  <motion.button
+                    type="button"
+                    data-control-id={groupCtrlId}
+                    data-tutorial-intent={groupHl?.intent}
+                    aria-label={`Select group ${rowGroup}`}
+                    aria-pressed={group === rowGroup}
+                    title={`Show group ${rowGroup} on the pads (notes ${GROUP_BASE[rowGroup]}–${GROUP_BASE[rowGroup] + 11})`}
+                    style={{ gridColumn: 2, gridRow: keyRow }}
+                    whileTap={TAP_PRESS}
+                    transition={SPRING_KEY}
+                    onClick={wrapClick(groupCtrlId, () => onSelectGroup(rowGroup))}
+                    {...inspect("group")}
+                    className={`relative flex h-[9.09cqw] w-[9.09cqw] cursor-pointer flex-col items-start justify-between rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-[1.1cqw_1.08cqw_0.9cqw] text-[#f8f7f4] [--ko-cap-rim:#687177] [--ko-cap-shine:#fffc] [--ko-cap-top:#aeb6b9] [--ko-cap-bottom:#969fa4] [--ko-cap-edge:#6f797e] ${CAP_SHADOW} ${FOCUS_RING} ${lookupHoverCls} ${
+                      group === rowGroup
+                        ? "outline-[0.24cqw] outline-[#ee5923] -outline-offset-[0.32cqw]"
+                        : groupLinked
+                          ? "outline-[0.28cqw] outline-[#5eacd1] -outline-offset-[0.32cqw]"
+                          : ""
+                    }`}
+                  >
+                    <span className="text-[2.85cqw] leading-none font-normal tracking-[-0.035em]">
+                      {rowGroup}
+                    </span>
+                    <svg
+                      className="h-[2.2cqw] w-[2.2cqw] self-end text-[#f8f7f0]"
+                      viewBox="0 0 12 12"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="0.95"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d={GROUP_GLYPHS[rowGroup]} />
+                    </svg>
+                    <CoachRingOverlay highlight={groupHl} roundedClass="rounded-[0.6cqw]" />
+                    <TutorialIntentBadge highlight={groupHl} />
+                  </motion.button>
+                );
+              })()}
 
               {/* 3 numeric/musical pads in this row */}
               {rowPads.map(({ key, colIdx, desc }) => {
@@ -627,6 +927,8 @@ export function Ep133HardwareUnit({
                 const kbdKey = KBD_BY_PAD_KEY[key];
                 const isLinked = Boolean(desc?.linked);
                 const isDeviceSelected = Boolean(desc?.deviceSelected);
+                const padCtrlId = padKeyToControlId(key);
+                const padHl = getHighlight(padCtrlId);
 
                 return (
                   <motion.button
@@ -635,6 +937,8 @@ export function Ep133HardwareUnit({
                       if (padRefs) padRefs.current[key] = el;
                     }}
                     type="button"
+                    data-control-id={padCtrlId}
+                    data-tutorial-intent={padHl?.intent}
                     aria-label={`Pad ${fullLabel}${alias ? ` (${alias})` : ""}, MIDI ${midi}`}
                     title={`${fullLabel} · note ${midi}${alias ? ` · ${alias}` : ""}`}
                     style={{ gridColumn: 3 + colIdx, gridRow: keyRow }}
@@ -650,12 +954,24 @@ export function Ep133HardwareUnit({
                     onFocus={() => onInspectControl?.("pad")}
                     onPointerDown={(ev) => {
                       ev.preventDefault();
+                      if (reverseLookupActive && onTutorialControlClick) {
+                        onTutorialControlClick(padCtrlId);
+                        return;
+                      }
                       onPadPointerDown(fullLabel);
+                      onTutorialControlClick?.(padCtrlId);
                     }}
                     onClick={(ev) => {
-                      if (ev.detail === 0) onPadKeyboardClick?.(fullLabel);
+                      if (ev.detail === 0) {
+                        if (reverseLookupActive && onTutorialControlClick) {
+                          onTutorialControlClick(padCtrlId);
+                          return;
+                        }
+                        onPadKeyboardClick?.(fullLabel);
+                        onTutorialControlClick?.(padCtrlId);
+                      }
                     }}
-                    className={`group/pad relative flex h-[9.09cqw] w-[9.09cqw] cursor-pointer flex-col items-start justify-between overflow-hidden rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-[1.1cqw_1.08cqw_0.9cqw] text-left text-[#f2f1ec] [--ko-cap-rim:#191718] [--ko-cap-shine:#fff3] [--ko-cap-top:#393636] [--ko-cap-bottom:#242123] [--ko-cap-edge:#171516] ${CAP_SHADOW} ${FOCUS_RING} ${
+                    className={`group/pad relative flex h-[9.09cqw] w-[9.09cqw] cursor-pointer flex-col items-start justify-between overflow-hidden rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-[1.1cqw_1.08cqw_0.9cqw] text-left text-[#f2f1ec] [--ko-cap-rim:#191718] [--ko-cap-shine:#fff3] [--ko-cap-top:#393636] [--ko-cap-bottom:#242123] [--ko-cap-edge:#171516] ${CAP_SHADOW} ${FOCUS_RING} ${lookupHoverCls} ${
                       isLinked
                         ? "linked outline-[0.24cqw] outline-[#ee5923] -outline-offset-[0.32cqw]"
                         : isDeviceSelected
@@ -663,6 +979,17 @@ export function Ep133HardwareUnit({
                           : ""
                     } [&.lit]:text-[#fff5ea] [&.lit]:outline-[0.36cqw] [&.lit]:outline-[#ff874c] [&.lit]:-outline-offset-[0.39cqw] [&.lit]:[--ko-cap-top:color-mix(in_srgb,#f15a22_calc(var(--level,0)*64%),#3b3737)] [&.lit]:[--ko-cap-bottom:color-mix(in_srgb,#aa3e18_calc(var(--level,0)*61%),#252124)] [&.pressed]:text-[#fff5ea] [&.pressed]:outline-[0.36cqw] [&.pressed]:outline-[#81d4f9] [&.pressed]:-outline-offset-[0.39cqw] [&.pressed]:[--ko-cap-top:#41657a] [&.pressed]:[--ko-cap-bottom:#304b5e]`}
                   >
+                    <CoachRingOverlay
+                      highlight={padHl}
+                      roundedClass="rounded-[0.45cqw]"
+                      insetClass="inset-[0.18cqw]"
+                    />
+                    <TutorialIntentBadge
+                      highlight={padHl}
+                      insetClass={
+                        keyboardPads ? "bottom-[0.5cqw] right-[0.5cqw]" : "top-[0.55cqw] right-[0.55cqw]"
+                      }
+                    />
                     {keyboardPads ? (
                       <span
                         aria-hidden="true"
@@ -691,45 +1018,55 @@ export function Ep133HardwareUnit({
         {/* Left column: KEYS, FADER, vertical slider well, SHIFT */}
         <motion.button
           type="button"
+          data-control-id="KEYS"
+          data-tutorial-intent={getHighlight("KEYS")?.intent}
           aria-label="Keys chromatic mode"
           aria-pressed={keysMode}
           title={controlTitles?.keys}
           style={{ gridColumn: 1, gridRow: 3 }}
           whileTap={TAP_PRESS}
           transition={SPRING_KEY}
-          onClick={onKeysClick}
+          onClick={wrapClick("KEYS", onKeysClick)}
           {...inspect("keys")}
-          className={`grid h-[4.45cqw] w-[9.09cqw] cursor-pointer place-items-center self-start rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-0 text-[1.5cqw] leading-none font-medium tracking-[0.01em] text-[#f0efe9] [--ko-cap-rim:#191718] [--ko-cap-shine:#fff3] [--ko-cap-top:#393636] [--ko-cap-bottom:#242123] [--ko-cap-edge:#171516] ${CAP_SHADOW} ${FOCUS_RING} ${
+          className={`relative grid h-[4.45cqw] w-[9.09cqw] cursor-pointer place-items-center self-start rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-0 text-[1.5cqw] leading-none font-medium tracking-[0.01em] text-[#f0efe9] [--ko-cap-rim:#191718] [--ko-cap-shine:#fff3] [--ko-cap-top:#393636] [--ko-cap-bottom:#242123] [--ko-cap-edge:#171516] ${CAP_SHADOW} ${FOCUS_RING} ${lookupHoverCls} ${
             keysMode ? "outline-[0.24cqw] outline-[#ee5923] -outline-offset-[0.32cqw]" : ""
           }`}
         >
           KEYS
+          <CoachRingOverlay highlight={getHighlight("KEYS")} roundedClass="rounded-[0.55cqw]" />
+          <TutorialIntentBadge highlight={getHighlight("KEYS")} />
         </motion.button>
 
         <motion.button
           type="button"
+          data-control-id="FADER"
+          data-tutorial-intent={getHighlight("FADER")?.intent}
           aria-label="Fader target"
           title={controlTitles?.fader}
           style={{ gridColumn: 1, gridRow: 5 }}
           whileTap={TAP_PRESS}
           transition={SPRING_KEY}
-          onClick={onFaderTargetClick}
+          onClick={wrapClick("FADER", onFaderTargetClick)}
           {...inspect("fader")}
-          className={`z-10 -mt-[4.545cqw] grid h-[4.45cqw] w-[9.09cqw] cursor-pointer place-items-center self-start rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-0 text-[1.5cqw] leading-none font-medium tracking-[0.01em] text-[#f0efe9] [--ko-cap-rim:#191718] [--ko-cap-shine:#fff3] [--ko-cap-top:#393636] [--ko-cap-bottom:#242123] [--ko-cap-edge:#171516] ${CAP_SHADOW} ${FOCUS_RING}`}
+          className={`relative z-10 -mt-[4.545cqw] grid h-[4.45cqw] w-[9.09cqw] cursor-pointer place-items-center self-start rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-0 text-[1.5cqw] leading-none font-medium tracking-[0.01em] text-[#f0efe9] [--ko-cap-rim:#191718] [--ko-cap-shine:#fff3] [--ko-cap-top:#393636] [--ko-cap-bottom:#242123] [--ko-cap-edge:#171516] ${CAP_SHADOW} ${FOCUS_RING} ${lookupHoverCls}`}
         >
           FADER
+          <CoachRingOverlay highlight={getHighlight("FADER")} roundedClass="rounded-[0.55cqw]" />
+          <TutorialIntentBadge highlight={getHighlight("FADER")} />
         </motion.button>
 
         <div
           style={{ gridColumn: 1, gridRow: "5 / 9" }}
           role="slider"
           tabIndex={0}
+          data-control-id="FADER_SLIDER"
+          data-tutorial-intent={getHighlight("FADER_SLIDER")?.intent}
           aria-label="Group Fader"
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={fader}
           title={`${faderTargetLegend} ${fader}% (drag vertically)`}
-          onPointerDown={onFaderPointerDown}
+          onPointerDown={wrapPointerDown("FADER_SLIDER", onFaderPointerDown)}
           onKeyDown={(ev) => {
             if (ev.key === "ArrowUp") {
               ev.preventDefault();
@@ -741,32 +1078,45 @@ export function Ep133HardwareUnit({
             }
           }}
           {...inspect("faderSlider")}
-          className={`relative h-[22.3cqw] min-h-0 w-full cursor-ns-resize touch-none self-end before:absolute before:inset-x-[0.55cqw] before:top-1/2 before:h-[0.18cqw] before:bg-[#535759] before:content-[''] ${FOCUS_RING}`}
+          className={`relative h-[22.3cqw] min-h-0 w-full ${reverseLookupActive ? "cursor-help" : "cursor-ns-resize"} touch-none self-end before:absolute before:inset-x-[0.55cqw] before:top-1/2 before:h-[0.18cqw] before:bg-[#535759] before:content-[''] ${FOCUS_RING} ${lookupHoverCls}`}
         >
           <div className="pointer-events-none absolute inset-y-0 left-1/2 w-[1.12cqw] -translate-x-1/2 rounded-[0.65cqw] bg-[#282627] shadow-[inset_0.18cqw_0.25cqw_0.34cqw_#110d0eae,0.15cqw_0.1cqw_#fafaf587]" />
           <div
             className="pointer-events-none absolute left-1/2 h-[4.53cqw] w-[4.53cqw] -translate-x-1/2 -translate-y-1/2 rounded-full border-[0.23cqw] border-[#566066] bg-[radial-gradient(circle_at_33%_26%,#bcc5ca,#9da7ac_63%,#79868b)] shadow-[inset_0_0.2cqw_0.2cqw_#f5f7f7c2,0.25cqw_0.48cqw_0.65cqw_#2b2e30a6]"
             style={{ top: `${Math.round((1 - fader / 100) * 76 + 12)}%` }}
           />
+          <CoachRingOverlay
+            highlight={getHighlight("FADER_SLIDER")}
+            roundedClass="rounded-[0.5cqw]"
+            insetClass="inset-[0.2cqw]"
+          />
+          <TutorialIntentBadge
+            highlight={getHighlight("FADER_SLIDER")}
+            insetClass="top-[0.4cqw] right-[-0.8cqw]"
+          />
         </div>
 
         <motion.button
           type="button"
+          data-control-id="SHIFT"
+          data-tutorial-intent={getHighlight("SHIFT")?.intent}
           aria-label="Shift modifier"
           aria-pressed={shiftLatched}
           title={controlTitles?.shift}
           style={{ gridColumn: 1, gridRow: 9 }}
           whileTap={TAP_PRESS}
           transition={SPRING_KEY}
-          onClick={onShiftClick}
+          onClick={wrapClick("SHIFT", onShiftClick)}
           {...inspect("shift")}
-          className={`grid h-[4.45cqw] w-[9.09cqw] cursor-pointer place-items-center self-end rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-0 text-[1.5cqw] leading-none font-medium tracking-[0.01em] [--ko-cap-rim:#687177] [--ko-cap-shine:#fffc] [--ko-cap-top:#aeb6b9] [--ko-cap-bottom:#969fa4] [--ko-cap-edge:#6f797e] ${CAP_SHADOW} ${FOCUS_RING} ${
+          className={`relative grid h-[4.45cqw] w-[9.09cqw] cursor-pointer place-items-center self-end rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-0 text-[1.5cqw] leading-none font-medium tracking-[0.01em] [--ko-cap-rim:#687177] [--ko-cap-shine:#fffc] [--ko-cap-top:#aeb6b9] [--ko-cap-bottom:#969fa4] [--ko-cap-edge:#6f797e] ${CAP_SHADOW} ${FOCUS_RING} ${lookupHoverCls} ${
             shiftLatched
               ? "text-[#241f1e] outline-[0.24cqw] outline-[#ee5923] -outline-offset-[0.32cqw]"
               : "text-[#f8f7f4]"
           }`}
         >
           SHIFT
+          <CoachRingOverlay highlight={getHighlight("SHIFT")} roundedClass="rounded-[0.55cqw]" />
+          <TutorialIntentBadge highlight={getHighlight("SHIFT")} />
         </motion.button>
 
         {/* Right function & transport columns */}
@@ -778,8 +1128,11 @@ export function Ep133HardwareUnit({
           shiftLatched={shiftLatched}
           ariaLabel="Sample / Chop"
           title={controlTitles?.sample}
+          controlId="SAMPLE"
+          tutorialHighlight={getHighlight("SAMPLE")}
+          reverseLookupActive={reverseLookupActive}
           gridStyle={{ gridColumn: 6, gridRow: 3 }}
-          onClick={onSampleClick}
+          onClick={wrapClick("SAMPLE", onSampleClick)}
           {...inspect("sample")}
         />
 
@@ -791,8 +1144,11 @@ export function Ep133HardwareUnit({
           shiftLatched={shiftLatched}
           ariaLabel="Timing / Correct"
           title={controlTitles?.timing}
+          controlId="TIMING"
+          tutorialHighlight={getHighlight("TIMING")}
+          reverseLookupActive={reverseLookupActive}
           gridStyle={{ gridColumn: 7, gridRow: 3 }}
-          onClick={onTimingClick}
+          onClick={wrapClick("TIMING", onTimingClick)}
           {...inspect("timing")}
         />
 
@@ -804,8 +1160,11 @@ export function Ep133HardwareUnit({
           shiftLatched={shiftLatched}
           ariaLabel="FX / Output"
           title={controlTitles?.fx}
+          controlId="FX"
+          tutorialHighlight={getHighlight("FX")}
+          reverseLookupActive={reverseLookupActive}
           gridStyle={{ gridColumn: 6, gridRow: 5 }}
-          onClick={onFxClick}
+          onClick={wrapClick("FX", onFxClick)}
           {...inspect("fx")}
         />
 
@@ -817,37 +1176,48 @@ export function Ep133HardwareUnit({
           shiftLatched={shiftLatched}
           ariaLabel="Erase / System"
           title={controlTitles?.erase}
+          controlId="ERASE"
+          tutorialHighlight={getHighlight("ERASE")}
+          reverseLookupActive={reverseLookupActive}
           gridStyle={{ gridColumn: 7, gridRow: 5 }}
-          onClick={onEraseClick}
+          onClick={wrapClick("ERASE", onEraseClick)}
           {...inspect("erase")}
         />
 
         <motion.button
           type="button"
+          data-control-id="MINUS"
+          data-tutorial-intent={getHighlight("MINUS")?.intent}
           aria-label="Tempo minus 1"
           title="Tempo −1"
           style={{ gridColumn: 6, gridRow: 7 }}
           whileTap={TAP_PRESS}
           transition={SPRING_KEY}
-          onClick={onMinusClick}
+          onClick={wrapClick("MINUS", onMinusClick)}
           {...inspect("minus")}
-          className={`grid h-[9.09cqw] w-[9.09cqw] cursor-pointer place-items-center rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-0 text-[4.05cqw] leading-none font-light text-[#363533] [--ko-cap-rim:#898a83] [--ko-cap-shine:#ffffffe6] [--ko-cap-top:#f3f1eb] [--ko-cap-bottom:#dddcd6] [--ko-cap-edge:#8a8c85] ${CAP_SHADOW} ${FOCUS_RING}`}
+          className={`relative grid h-[9.09cqw] w-[9.09cqw] cursor-pointer place-items-center rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-0 text-[4.05cqw] leading-none font-light text-[#363533] [--ko-cap-rim:#898a83] [--ko-cap-shine:#ffffffe6] [--ko-cap-top:#f3f1eb] [--ko-cap-bottom:#dddcd6] [--ko-cap-edge:#8a8c85] ${CAP_SHADOW} ${FOCUS_RING} ${lookupHoverCls}`}
         >
           −
+          <CoachRingOverlay highlight={getHighlight("MINUS")} roundedClass="rounded-[0.55cqw]" />
+          <TutorialIntentBadge highlight={getHighlight("MINUS")} />
         </motion.button>
 
         <motion.button
           type="button"
+          data-control-id="PLUS"
+          data-tutorial-intent={getHighlight("PLUS")?.intent}
           aria-label="Tempo plus 1"
           title="Tempo +1"
           style={{ gridColumn: 7, gridRow: 7 }}
           whileTap={TAP_PRESS}
           transition={SPRING_KEY}
-          onClick={onPlusClick}
+          onClick={wrapClick("PLUS", onPlusClick)}
           {...inspect("plus")}
-          className={`grid h-[9.09cqw] w-[9.09cqw] cursor-pointer place-items-center rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-0 text-[4.05cqw] leading-none font-light text-[#363533] [--ko-cap-rim:#898a83] [--ko-cap-shine:#ffffffe6] [--ko-cap-top:#f3f1eb] [--ko-cap-bottom:#dddcd6] [--ko-cap-edge:#8a8c85] ${CAP_SHADOW} ${FOCUS_RING}`}
+          className={`relative grid h-[9.09cqw] w-[9.09cqw] cursor-pointer place-items-center rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-0 text-[4.05cqw] leading-none font-light text-[#363533] [--ko-cap-rim:#898a83] [--ko-cap-shine:#ffffffe6] [--ko-cap-top:#f3f1eb] [--ko-cap-bottom:#dddcd6] [--ko-cap-edge:#8a8c85] ${CAP_SHADOW} ${FOCUS_RING} ${lookupHoverCls}`}
         >
           +
+          <CoachRingOverlay highlight={getHighlight("PLUS")} roundedClass="rounded-[0.55cqw]" />
+          <TutorialIntentBadge highlight={getHighlight("PLUS")} />
         </motion.button>
 
         {/* Record & Play recessed SMD LEDs */}
@@ -866,35 +1236,43 @@ export function Ep133HardwareUnit({
 
         <motion.button
           type="button"
+          data-control-id="RECORD"
+          data-tutorial-intent={getHighlight("RECORD")?.intent}
           aria-label="Record step arm"
           aria-pressed={recordArmed}
           title={controlTitles?.record}
           style={{ gridColumn: 6, gridRow: 9 }}
           whileTap={TAP_PRESS}
           transition={SPRING_KEY}
-          onClick={onRecordClick}
+          onClick={wrapClick("RECORD", onRecordClick)}
           {...inspect("record")}
-          className={`flex h-[9.09cqw] w-[9.09cqw] cursor-pointer items-start justify-start rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-[1.16cqw_1.12cqw] text-[1.6cqw] leading-none font-medium tracking-[0.012em] text-[#fff6f2] [--ko-cap-rim:#b74920] [--ko-cap-shine:#ffd7afcc] [--ko-cap-top:#fb6b36] [--ko-cap-bottom:#ee5522] [--ko-cap-edge:#a33816] ${CAP_SHADOW} ${FOCUS_RING} ${
+          className={`relative flex h-[9.09cqw] w-[9.09cqw] cursor-pointer items-start justify-start rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-[1.16cqw_1.12cqw] text-[1.6cqw] leading-none font-medium tracking-[0.012em] text-[#fff6f2] [--ko-cap-rim:#b74920] [--ko-cap-shine:#ffd7afcc] [--ko-cap-top:#fb6b36] [--ko-cap-bottom:#ee5522] [--ko-cap-edge:#a33816] ${CAP_SHADOW} ${FOCUS_RING} ${lookupHoverCls} ${
             recordArmed ? "outline-[0.24cqw] outline-[#fff1dd] -outline-offset-[0.32cqw]" : ""
           }`}
         >
           RECORD
+          <CoachRingOverlay highlight={getHighlight("RECORD")} roundedClass="rounded-[0.55cqw]" />
+          <TutorialIntentBadge highlight={getHighlight("RECORD")} />
         </motion.button>
 
         <motion.button
           type="button"
+          data-control-id="PLAY"
+          data-tutorial-intent={getHighlight("PLAY")?.intent}
           aria-label={playing ? "Stop playback" : "Play pattern"}
           title={controlTitles?.play ?? "Play or stop pattern (Space)"}
           style={{ gridColumn: 7, gridRow: 9 }}
           whileTap={TAP_PRESS}
           transition={SPRING_KEY}
-          onClick={onPlayClick}
+          onClick={wrapClick("PLAY", onPlayClick)}
           {...inspect("play")}
-          className={`flex h-[9.09cqw] w-[9.09cqw] cursor-pointer items-start justify-start rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-[1.16cqw_1.12cqw] text-[1.6cqw] leading-none font-medium tracking-[0.012em] text-[#f4f4f1] [--ko-cap-rim:#59676c] [--ko-cap-shine:#e5e8e8bb] [--ko-cap-top:#98a5ac] [--ko-cap-bottom:#7e8c93] [--ko-cap-edge:#59666a] ${CAP_SHADOW} ${FOCUS_RING} ${
+          className={`relative flex h-[9.09cqw] w-[9.09cqw] cursor-pointer items-start justify-start rounded-[0.57cqw] border-[0.2cqw] border-[var(--ko-cap-rim)] bg-[linear-gradient(154deg,var(--ko-cap-top),var(--ko-cap-bottom)_89%)] p-[1.16cqw_1.12cqw] text-[1.6cqw] leading-none font-medium tracking-[0.012em] text-[#f4f4f1] [--ko-cap-rim:#59676c] [--ko-cap-shine:#e5e8e8bb] [--ko-cap-top:#98a5ac] [--ko-cap-bottom:#7e8c93] [--ko-cap-edge:#59666a] ${CAP_SHADOW} ${FOCUS_RING} ${lookupHoverCls} ${
             playing ? "outline-[0.24cqw] outline-[#ee5923] -outline-offset-[0.32cqw]" : ""
           }`}
         >
           PLAY
+          <CoachRingOverlay highlight={getHighlight("PLAY")} roundedClass="rounded-[0.55cqw]" />
+          <TutorialIntentBadge highlight={getHighlight("PLAY")} />
         </motion.button>
       </div>
     </section>

@@ -8,6 +8,11 @@ import {
   padToNote,
 } from "@ep133/core/device";
 import type { Ep133ScreenHandle } from "@ep133/hardware/screen";
+import type {
+  ControlHighlight,
+  HardwareControlId,
+  ScreenPreviewOverlay,
+} from "@ep133/hardware/tutorial-types";
 import { Ep133HardwareUnit, type Ep133PadDescriptor, FADER_PARAMS } from "@ep133/hardware/unit";
 import { PlainButton } from "@ep133/ui/button";
 import { Toggle } from "@ep133/ui/toggle";
@@ -72,7 +77,23 @@ interface LitEntry {
   since: number;
 }
 
-export function Ep133Unit({ showWorkbenchControls = true }: { showWorkbenchControls?: boolean }) {
+export interface Ep133UnitProps {
+  showWorkbenchControls?: boolean;
+  tutorialMode?: boolean;
+  tutorialHighlights?: readonly ControlHighlight[];
+  tutorialScreenPreview?: ScreenPreviewOverlay | null;
+  reverseLookupActive?: boolean;
+  onTutorialControlClick?: (controlId: HardwareControlId) => void;
+}
+
+export function Ep133Unit({
+  showWorkbenchControls = true,
+  tutorialMode = false,
+  tutorialHighlights,
+  tutorialScreenPreview = null,
+  reverseLookupActive = false,
+  onTutorialControlClick,
+}: Ep133UnitProps) {
   const { messages, isBeginner } = useI18n();
   const [group, setGroup] = useState<GroupId>("A");
   const [volume, setVolume] = useState(82);
@@ -471,7 +492,11 @@ export function Ep133Unit({ showWorkbenchControls = true }: { showWorkbenchContr
           recordActive: recordArmed,
           fxActive,
           shiftActive: shiftLatched,
+          previewOverlay: tutorialScreenPreview,
         }}
+        tutorialHighlights={tutorialHighlights}
+        reverseLookupActive={reverseLookupActive}
+        onTutorialControlClick={onTutorialControlClick}
         controlTitles={{
           sound: messages.ep133.controls.sound.title,
           main: messages.ep133.controls.main.title,
@@ -543,20 +568,20 @@ export function Ep133Unit({ showWorkbenchControls = true }: { showWorkbenchContr
         onSoundClick={() => {
           if (shiftLatched) {
             setShiftLatched(false);
-            useDesignerStore.getState().setTab("design");
+            if (!tutorialMode) useDesignerStore.getState().setTab("design");
             flashScreen("Edt", "sound designer");
           } else {
             flashScreen("Snd", "sounds view");
           }
-          setView("sounds");
+          if (!tutorialMode) setView("sounds");
         }}
         onMainClick={() => {
           if (shiftLatched) {
             setShiftLatched(false);
-            void savePattern();
+            if (!tutorialMode) void savePattern();
             flashScreen("Cmt", "commit pattern");
           } else {
-            setView("beat");
+            if (!tutorialMode) setView("beat");
             flashScreen("1.1", "main mode");
           }
         }}
@@ -583,8 +608,12 @@ export function Ep133Unit({ showWorkbenchControls = true }: { showWorkbenchContr
         }}
         onSampleClick={() => {
           setShiftLatched(false);
-          useDesignerStore.getState().setTab("sample");
-          setView("sounds");
+          if (!tutorialMode) {
+            useDesignerStore.getState().setTab("sample");
+            setView("sounds");
+          } else {
+            flashScreen("SMP", "sample mode");
+          }
         }}
         onTimingClick={() => {
           const curIdx = GRID_CYCLE.indexOf(grid as (typeof GRID_CYCLE)[number]);
@@ -610,7 +639,8 @@ export function Ep133Unit({ showWorkbenchControls = true }: { showWorkbenchContr
         onEraseClick={() => {
           if (shiftLatched) {
             setShiftLatched(false);
-            setView("device");
+            if (!tutorialMode) setView("device");
+            else flashScreen("SYS", "system mode");
           } else {
             setBrush(".");
             flashScreen("Ers", "erase brush (.)");

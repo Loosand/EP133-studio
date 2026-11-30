@@ -11,6 +11,7 @@
     "./unit": "./src/ep133-unit.tsx",
     "./screen": "./src/ep133-screen.tsx",
     "./screen-data": "./src/ep133-screen-data.ts",
+    "./tutorial-types": "./src/tutorial-types.ts",
     "./ep133.css": "./src/ep133.css"
   },
   "dependencies": {

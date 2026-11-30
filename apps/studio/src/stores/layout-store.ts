@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { STORAGE_PREFIX } from "@/domain/storage";
 
-export type ViewId = "beat" | "song" | "sounds" | "device";
+export type ViewId = "beat" | "song" | "sounds" | "device" | "learn";
 export type ModuleId =
   | "ep-unit"
   | "editor"
@@ -16,7 +16,9 @@ export type ModuleId =
   | "identity"
   | "device-pads"
   | "midi"
-  | "backup";
+  | "backup"
+  | "learn-unit"
+  | "tutorial";
 export type ModuleSpan = 1 | 2 | 3;
 
 export interface ModuleMeta {
@@ -133,6 +135,20 @@ export const MODULE_CATALOG: Record<ModuleId, ModuleMeta> = {
     subtitle: "Device snapshot & sound aliases",
     defaultSpan: 3,
   },
+  "learn-unit": {
+    id: "learn-unit",
+    index: "01",
+    title: "EP-133 K.O. II",
+    subtitle: "Linked hardware surface & key highlights",
+    defaultSpan: 1,
+  },
+  tutorial: {
+    id: "tutorial",
+    index: "02",
+    title: "Official Interactive Guide",
+    subtitle: "Step-by-step OS 2.5 manual & demos",
+    defaultSpan: 2,
+  },
 };
 
 export const VIEW_DEFAULT_ORDER: Record<ViewId, ModuleId[]> = {
@@ -140,6 +156,7 @@ export const VIEW_DEFAULT_ORDER: Record<ViewId, ModuleId[]> = {
   song: ["song", "parts", "export"],
   sounds: ["sample-library", "pads", "designer", "packs"],
   device: ["identity", "device-pads", "midi", "backup"],
+  learn: ["learn-unit", "tutorial"],
 };
 
 function defaultViewLayout(view: ViewId): ViewLayoutState {
@@ -242,6 +259,7 @@ export const useLayoutStore = create<LayoutStore>((set) => ({
     song: loadViewLayout("song"),
     sounds: loadViewLayout("sounds"),
     device: loadViewLayout("device"),
+    learn: loadViewLayout("learn"),
   },
   setEditing: (editing) => set({ editing }),
   toggleEditing: () => set((s) => ({ editing: !s.editing })),

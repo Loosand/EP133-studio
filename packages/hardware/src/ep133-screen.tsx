@@ -1,8 +1,9 @@
 "use client";
 
 import type { GroupId } from "@ep133/core/device";
-import { useImperativeHandle, useRef } from "react";
+import { useCallback, useEffect, useImperativeHandle, useRef } from "react";
 import { SCREEN_LAYERS, type ScreenLayerId } from "./ep133-screen-data";
+import type { ScreenPreviewOverlay } from "./tutorial-types";
 
 export interface Ep133ScreenHandle {
   setDisplay: (text: string) => void;
@@ -29,6 +30,7 @@ export interface Ep133ScreenProps {
   fxActive?: boolean;
   shiftActive?: boolean;
   defaultStatus?: string;
+  previewOverlay?: ScreenPreviewOverlay | null;
 }
 
 // Segments a..g bitmask per character (a=top, b=tr, c=br, d=bottom, e=bl, f=tl, g=mid)
@@ -160,74 +162,109 @@ export function Ep133Screen({
   fxActive = false,
   shiftActive = false,
   defaultStatus = "ready",
+  previewOverlay = null,
 }: Ep133ScreenProps) {
   const segRefs = useRef<(SVGPathElement | null)[][]>([[], [], []]);
   const dotRefs = useRef<(SVGCircleElement | null)[]>([]);
   const layerRefs = useRef<Partial<Record<ScreenLayerId, SVGGElement | null>>>({});
   const statusRef = useRef<HTMLDivElement>(null);
+  const lastLiveDisplayRef = useRef<string>("");
+  const lastLiveStatusRef = useRef<string>(defaultStatus);
+  const previewOverlayRef = useRef<ScreenPreviewOverlay | null>(previewOverlay);
 
-  useImperativeHandle(ref, () => ({
-    setDisplay: (text: string) => {
-      const { chars, dots } = parseDisplayString(text);
-      for (let d = 0; d < 3; d++) {
-        const ch = chars[d] ?? " ";
-        const mask = SEG_MASKS[ch] ?? SEG_MASKS[ch.toUpperCase()] ?? 0;
-        const digitEls = segRefs.current[d] ?? [];
-        for (let s = 0; s < 7; s++) {
-          const el = digitEls[s];
-          if (!el) continue;
-          const on = Boolean(mask & (1 << s));
-          el.setAttribute("fill", on ? "#ffffff" : "#1e1c1a");
-          el.setAttribute("opacity", on ? "1" : "0.55");
-        }
+  const renderDigits = useCallback((text: string, isPreview: boolean) => {
+    const { chars, dots } = parseDisplayString(text);
+    const activeFill = isPreview ? "#dda574" : "#ffffff";
+    for (let d = 0; d < 3; d++) {
+      const ch = chars[d] ?? " ";
+      const mask = SEG_MASKS[ch] ?? SEG_MASKS[ch.toUpperCase()] ?? 0;
+      const digitEls = segRefs.current[d] ?? [];
+      for (let s = 0; s < 7; s++) {
+        const el = digitEls[s];
+        if (!el) continue;
+        const on = Boolean(mask & (1 << s));
+        el.setAttribute("fill", on ? activeFill : "#1e1c1a");
+        el.setAttribute("opacity", on ? "1" : "0.55");
       }
-      for (let i = 0; i < 2; i++) {
-        const dotEl = dotRefs.current[i];
-        if (!dotEl) continue;
-        const on = dots[i] ?? false;
-        dotEl.setAttribute("fill", on ? "#ffffff" : "#1e1c1a");
-        dotEl.setAttribute("opacity", on ? "1" : "0.55");
-      }
-    },
-    setGroupLevels: (levels: Record<GroupId, number>) => {
-      const applyMeter = (layerId: ScreenLayerId, lvl: number) => {
-        const g = layerRefs.current[layerId];
-        if (!g) return;
-        const clamped = Math.max(0, Math.min(1, lvl));
-        g.style.opacity = clamped > 0.04 ? (0.35 + clamped * 0.65).toFixed(2) : "0.14";
-      };
-      applyMeter("meterA", levels.A);
-      applyMeter("meterB", levels.B);
-      applyMeter("meterC", levels.C);
-      applyMeter("meterD", levels.D);
+    }
+    for (let i = 0; i < 2; i++) {
+      const dotEl = dotRefs.current[i];
+      if (!dotEl) continue;
+      const on = dots[i] ?? false;
+      dotEl.setAttribute("fill", on ? activeFill : "#1e1c1a");
+      dotEl.setAttribute("opacity", on ? "1" : "0.55");
+    }
+  }, []);
 
-      const peak = Math.max(levels.A, levels.B, levels.C, levels.D);
-      applyMeter("rightMeterBot", Math.min(1, peak * 1.4));
-      applyMeter("rightMeterMid", Math.max(0, (peak - 0.3) * 1.5));
-      applyMeter("rightMeterTop", Math.max(0, (peak - 0.65) * 2.8));
-    },
-    blinkGroup: (group: GroupId) => {
-      const id = `group${group}` as ScreenLayerId;
-      const el = layerRefs.current[id];
-      if (!el) return;
-      el.classList.remove("ko-svg-blink");
-      void el.getBoundingClientRect();
-      el.classList.add("ko-svg-blink");
-    },
-    setStatusText: (text: string) => {
-      if (statusRef.current) statusRef.current.textContent = text;
-    },
-  }));
+  useEffect(() => {
+    previewOverlayRef.current = previewOverlay ?? null;
+    if (previewOverlay) {
+      renderDigits(previewOverlay.digits, true);
+      if (statusRef.current) {
+        statusRef.current.textContent = previewOverlay.caption;
+      }
+    } else {
+      renderDigits(lastLiveDisplayRef.current, false);
+      if (statusRef.current) {
+        statusRef.current.textContent = lastLiveStatusRef.current;
+      }
+    }
+  }, [previewOverlay, renderDigits]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      setDisplay: (text: string) => {
+        lastLiveDisplayRef.current = text;
+        if (previewOverlayRef.current) return;
+        renderDigits(text, false);
+      },
+      setGroupLevels: (levels: Record<GroupId, number>) => {
+        const applyMeter = (layerId: ScreenLayerId, lvl: number) => {
+          const g = layerRefs.current[layerId];
+          if (!g) return;
+          const clamped = Math.max(0, Math.min(1, lvl));
+          g.style.opacity = clamped > 0.04 ? (0.35 + clamped * 0.65).toFixed(2) : "0.14";
+        };
+        applyMeter("meterA", levels.A);
+        applyMeter("meterB", levels.B);
+        applyMeter("meterC", levels.C);
+        applyMeter("meterD", levels.D);
+
+        const peak = Math.max(levels.A, levels.B, levels.C, levels.D);
+        applyMeter("rightMeterBot", Math.min(1, peak * 1.4));
+        applyMeter("rightMeterMid", Math.max(0, (peak - 0.3) * 1.5));
+        applyMeter("rightMeterTop", Math.max(0, (peak - 0.65) * 2.8));
+      },
+      blinkGroup: (group: GroupId) => {
+        const id = `group${group}` as ScreenLayerId;
+        const el = layerRefs.current[id];
+        if (!el) return;
+        el.classList.remove("ko-svg-blink");
+        void el.getBoundingClientRect();
+        el.classList.add("ko-svg-blink");
+      },
+      setStatusText: (text: string) => {
+        lastLiveStatusRef.current = text;
+        if (previewOverlayRef.current) return;
+        if (statusRef.current) statusRef.current.textContent = text;
+      },
+    }),
+    [renderDigits],
+  );
 
   const isLayerActive = (id: ScreenLayerId): boolean => {
+    const hasPreviewMode = previewOverlay !== null && previewOverlay.activeMode !== undefined;
+    const previewMode = previewOverlay?.activeMode;
+
     switch (id) {
       case "batteryIcon":
         return true;
       case "barBadge":
-        return activeMode === "main";
+        return hasPreviewMode ? previewMode === "main" : activeMode === "main";
       case "bpmBadge":
       case "metronomeIcon":
-        return bpmActive ?? (activeMode === "tempo" || playing);
+        return hasPreviewMode ? previewMode === "tempo" : (bpmActive ?? (activeMode === "tempo" || playing));
       case "playIcon":
         return playing;
       case "loopIcon":
@@ -240,11 +277,11 @@ export function Ep133Screen({
       case "faderIcon":
         return faderActive;
       case "keysIcon":
-        return keysActive;
+        return hasPreviewMode ? previewMode === "keys" : keysActive;
       case "recIcon":
         return recordActive;
       case "fxIcon":
-        return fxActive;
+        return hasPreviewMode ? previewMode === "fx" : fxActive;
       case "modeSystem":
         return shiftActive;
       case "swingIcon":
@@ -254,11 +291,11 @@ export function Ep133Screen({
       case "dialY":
         return dialYActive;
       case "modeMain":
-        return activeMode === "main";
+        return hasPreviewMode ? previewMode === "main" : activeMode === "main";
       case "modeTempo":
-        return activeMode === "tempo";
+        return hasPreviewMode ? previewMode === "tempo" : activeMode === "tempo";
       case "modeSound":
-        return activeMode === "sound";
+        return hasPreviewMode ? previewMode === "sound" : activeMode === "sound";
       case "groupA":
         return activeGroup === "A";
       case "groupB":
@@ -352,12 +389,20 @@ export function Ep133Screen({
         }}
         aria-hidden="true"
       />
+      {previewOverlay ? (
+        <span
+          data-slot="screen-preview-badge"
+          className="pointer-events-none absolute top-[1.2cqw] left-[4.55cqw] rounded-[0.3cqw] border border-[#dda574]/60 bg-[#050506]/90 px-[0.8cqw] py-[0.25cqw] font-mono text-[1.35cqw] font-bold tracking-[0.08em] text-[#dda574]"
+        >
+          PREVIEW
+        </span>
+      ) : null}
       <div
         ref={statusRef}
         className="pointer-events-none absolute bottom-[0.8cqw] left-[4.55cqw] max-w-[72%] truncate font-mono text-[1.55cqw] leading-none tracking-[0.03em] text-[#dda574]/80"
         aria-live="off"
       >
-        {defaultStatus}
+        {previewOverlay ? previewOverlay.caption : defaultStatus}
       </div>
     </div>
   );

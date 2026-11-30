@@ -12,7 +12,7 @@ import type { ViewId } from "@/stores/layout-store";
 import { realtimeBus } from "@/stores/realtime-bus";
 import { useSongStore } from "@/stores/song-store";
 
-const VALID_VIEWS: readonly ViewId[] = ["beat", "song", "sounds", "device"];
+const VALID_VIEWS: readonly ViewId[] = ["beat", "song", "sounds", "device", "learn"];
 const MAX_ACTIVITY = 80;
 
 function isViewId(value: string | null | undefined): value is ViewId {

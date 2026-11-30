@@ -10,6 +10,7 @@ import {
   CheckIcon,
   CpuIcon,
   GlobeIcon,
+  GraduationCapIcon,
   Grid3x3Icon,
   HelpCircleIcon,
   LayoutGridIcon,
@@ -40,6 +41,7 @@ const VIEW_NAV: ReadonlyArray<{ id: ViewId; icon: typeof Grid3x3Icon }> = [
   { id: "song", icon: ListMusicIcon },
   { id: "sounds", icon: SlidersHorizontalIcon },
   { id: "device", icon: CpuIcon },
+  { id: "learn", icon: GraduationCapIcon },
 ];
 
 function readInitialCollapsed(): boolean {

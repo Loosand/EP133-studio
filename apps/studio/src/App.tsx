@@ -9,6 +9,8 @@ import { DeviceIdentityPanel } from "@/components/device/DeviceIdentityPanel";
 import { MidiMonitorPanel } from "@/components/device/MidiMonitorPanel";
 import { PadBankSnapshotPanel } from "@/components/device/PadBankSnapshotPanel";
 import { SamplesBackupAliasesPanel } from "@/components/device/SamplesBackupAliasesPanel";
+import { LearnHardwareUnit } from "@/components/learn/LearnHardwareUnit";
+import { TutorialWorkbench } from "@/components/learn/TutorialWorkbench";
 import { GuideDrawer } from "@/components/shell/GuideDrawer";
 import { LogDrawer } from "@/components/shell/LogDrawer";
 import { RemoteMcpDrawer } from "@/components/shell/RemoteMcpDrawer";
@@ -31,7 +33,7 @@ import { usePadsStore } from "@/stores/pads-store";
 import { useSongStore } from "@/stores/song-store";
 import { useStudioStore } from "@/stores/studio-store";
 
-const VIEWS: readonly ViewId[] = ["beat", "song", "sounds", "device"];
+const VIEWS: readonly ViewId[] = ["beat", "song", "sounds", "device", "learn"];
 
 function ModuleBody({ id }: { id: ModuleId }) {
   const server = useStudioStore((s) => s.server);
@@ -80,6 +82,10 @@ function ModuleBody({ id }: { id: ModuleId }) {
       return <MidiMonitorPanel />;
     case "backup":
       return <SamplesBackupAliasesPanel />;
+    case "learn-unit":
+      return <LearnHardwareUnit />;
+    case "tutorial":
+      return <TutorialWorkbench />;
   }
 }
 

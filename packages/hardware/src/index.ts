@@ -8,3 +8,9 @@ export {
   FADER_PARAMS,
   type FaderParam,
 } from "./ep133-unit";
+export type {
+  ControlActionIntent,
+  ControlHighlight,
+  HardwareControlId,
+  ScreenPreviewOverlay,
+} from "./tutorial-types";

@@ -223,6 +223,26 @@ export function ViewLayout({ view, renderModule }: ViewLayoutProps) {
     );
   }
 
+  if (view === "learn") {
+    const singleVisible = visibleIds.length === 1;
+    return (
+      <div
+        data-view={view}
+        className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-auto p-3 lg:overflow-hidden"
+      >
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2 lg:auto-rows-fr">
+          {visibleIds.map((id) =>
+            renderCard(id, {
+              unconstrained: true,
+              className: singleVisible ? "min-h-0 lg:col-span-2" : "min-h-0",
+              bodyClassName: "flex min-h-0 flex-col",
+            }),
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div data-view={view} className="view-grid grid grid-cols-12 gap-3 p-3">
       {visibleIds.map((id) => renderCard(id))}

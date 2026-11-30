@@ -60,6 +60,7 @@ export interface Messages {
     song: string;
     sounds: string;
     device: string;
+    learn: string;
     workspaceViews: string;
   };
   topbar: {
@@ -578,6 +579,56 @@ export interface Messages {
     clearCallsBtn: string;
     noCallsYet: string;
   };
+  learn: {
+    tocToggle: string;
+    tocTitle: string;
+    searchPlaceholder: string;
+    quickStartLabel: string;
+    prevChapter: string;
+    nextChapter: string;
+    officialSource: string;
+    loading: string;
+    unavailableTitle: string;
+    unavailableBody: string;
+    openBuiltInGuide: string;
+    noMatches: string;
+    chapterCount: string;
+    archetypes: {
+      hub: string;
+      "step-flow": string;
+      "table-ref": string;
+      "topic-cards": string;
+      "simple-note": string;
+    };
+    stepMode: string;
+    fullMode: string;
+    prevStep: string;
+    nextStep: string;
+    markDone: string;
+    doneBadge: string;
+    completedCount: string;
+    reverseLookup: string;
+    reverseLookupHint: string;
+    reverseLookupJumped: string;
+    dismissNotice: string;
+    tableFilterPlaceholder: string;
+    noTableMatches: string;
+    midiTableHint: string;
+    childChapters: string;
+    noControlsHint: string;
+    theoryLabel: string;
+    demosLabel: string;
+    stopDemo: string;
+    verifyReady: string;
+    verifyPassed: string;
+    verifyPendingHits: string;
+    usbConnected: string;
+    usbSimulator: string;
+    projectPrefix: string;
+    groupPrefix: string;
+    padsLoaded: string;
+    switchToEmptyProject: string;
+  };
 }
 
 export const enMessages: Messages = {
@@ -592,6 +643,7 @@ export const enMessages: Messages = {
     song: "Song",
     sounds: "Sounds",
     device: "Device",
+    learn: "Learn",
     workspaceViews: "Workspace views",
   },
   topbar: {
@@ -672,6 +724,8 @@ export const enMessages: Messages = {
     "device-pads": { title: "Pad Bank Snapshot", subtitle: "Assigned samples per pad" },
     midi: { title: "MIDI Monitor", subtitle: "Live pad & clock feed" },
     backup: { title: "Backup & Aliases", subtitle: "Device snapshot & sound aliases" },
+    "learn-unit": { title: "EP-133 K.O. II", subtitle: "Linked hardware surface & key highlights" },
+    tutorial: { title: "Official Interactive Guide", subtitle: "Step-by-step OS 2.5 manual & demos" },
   },
   guides: {
     beginnerBadge: "GUIDE MODE",
@@ -717,6 +771,20 @@ export const enMessages: Messages = {
           {
             step: "03",
             text: "Back up your EP-133 samples before uploading custom sounds or editing slots.",
+          },
+        ],
+      },
+      learn: {
+        title: "Interactive Tutorial",
+        steps: [
+          {
+            step: "01",
+            text: "Follow each step on the right to see matching keys light up on the left unit.",
+          },
+          { step: "02", text: "Audition audio demos and inspect LCD preview readouts right in the browser." },
+          {
+            step: "03",
+            text: "Enable Inspect Key to click any physical control and jump straight to its chapter.",
           },
         ],
       },
@@ -1435,5 +1503,56 @@ export const enMessages: Messages = {
     recentCallsLabel: "Recent Tool Calls",
     clearCallsBtn: "Clear",
     noCallsYet: "No Remote MCP calls recorded in this session yet.",
+  },
+  learn: {
+    tocToggle: "Contents",
+    tocTitle: "Official OS 2.5 Guide",
+    searchPlaceholder: "Filter chapters or topics…",
+    quickStartLabel: "Quick Start",
+    prevChapter: "Previous",
+    nextChapter: "Next",
+    officialSource: "Official Page",
+    loading: "Loading tutorial chapter…",
+    unavailableTitle: "Local Official Guide Mirror Not Loaded",
+    unavailableBody:
+      "The local EP-133 OS 2.5 documentation directory (docs/.local/ep133-reference/) is only served in Vite dev or preview mode. You can open the built-in manual instead.",
+    openBuiltInGuide: "Open Built-in Manual",
+    noMatches: "No chapters match your search.",
+    chapterCount: "chapters",
+    archetypes: {
+      hub: "Chapter Hub",
+      "step-flow": "Step-by-step",
+      "table-ref": "Reference Table",
+      "topic-cards": "Topic Guide",
+      "simple-note": "Focused Note",
+    },
+    stepMode: "Steps",
+    fullMode: "Full Page",
+    prevStep: "Prev Step",
+    nextStep: "Next Step",
+    markDone: "Mark Done",
+    doneBadge: "Done",
+    completedCount: "Completed",
+    reverseLookup: "Inspect Key → Chapter",
+    reverseLookupHint: "Click any key on the EP-133 left panel to jump to its official chapter.",
+    reverseLookupJumped: "Jumped to chapter",
+    dismissNotice: "Dismiss",
+    tableFilterPlaceholder: "Filter table rows…",
+    noTableMatches: "No rows match this filter.",
+    midiTableHint: "Click any row below to highlight and audition that pad on the left unit.",
+    childChapters: "Subsections",
+    noControlsHint: "No specific hardware key combo detected for this section.",
+    theoryLabel: "Beginner Concept Note",
+    demosLabel: "Audio Comparison Demo",
+    stopDemo: "Stop Demo",
+    verifyReady: "Waiting for hardware or virtual action",
+    verifyPassed: "Verified",
+    verifyPendingHits: "Recorded hits",
+    usbConnected: "USB Hardware",
+    usbSimulator: "Simulator",
+    projectPrefix: "P.",
+    groupPrefix: "Group",
+    padsLoaded: "pads loaded",
+    switchToEmptyProject: "Switch to empty P.06",
   },
 };
