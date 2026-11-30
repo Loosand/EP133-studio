@@ -14,7 +14,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { HeroEp133Unit } from "@/components/HeroEp133Unit";
+import { HeroEp133Demo } from "@/components/HeroEp133Demo";
 import { InteractiveWorkbench, type WorkbenchTabId } from "@/components/InteractiveWorkbench";
 import { BrandWordmark } from "@ep133/ui/brand-logo";
 import { Button, buttonVariants } from "@ep133/ui/button";
@@ -226,7 +226,7 @@ export function LandingPage() {
               className="pointer-events-none absolute -inset-3 rounded-2xl bg-[radial-gradient(circle_at_50%_35%,rgba(241,90,34,0.08),transparent_68%)]"
             />
             <div className="relative">
-              <HeroEp133Unit
+              <HeroEp133Demo
                 locale={locale}
                 playing={seq.playing}
                 loop={seq.loop}
