@@ -176,6 +176,13 @@ export interface StudioTransport {
 | CSS（`index.css`） | `101.5 kB`（gzip `19.6 kB`） | 单文件同步加载，控制 Tailwind 产物无冗余 |
 | CC0/MIT 采样库（`public/samples/cc0/`） | 222 个 MP3 共 `3.71 MB` | 首屏仅拉取 `catalog.json` 并按当前 Kit 预加载所用 Pad 音色，其余音色仅在试听或切换套件时按需获取 |
 
+### 5.3 Remote MCP 云端中继部署与端到端实测基线
+
+- **线上 Worker 地址**：`https://ep133-mcp-relay.loosandzzz.workers.dev`（`23.44 KiB` / gzip `6.50 KiB`，Durable Object `RELAY_ROOM / McpRelayRoom`，开启 WebSocket Hibernation 与 Workers Logs/Traces）。
+- **已验证实测链路**：
+  1. **协议与离线保护**：`/health` 返回 `35` 个工具，`initialize` 协商协议版本 `2025-03-26`；浏览器未连接时调用工具返回明确的 `isError: true` 离线引导。
+  2. **Vercel Preview 真实浏览器联动**：在 Chrome 打开带 SSO 的 Preview `/studio` 并启用右上角「MCP」中继后，外部 Streamable HTTP 连续调用 `status` → `save_pattern` → `list_sample_bank` → `select_kit("electronic-808")` → `play`，实时写入步进音序器、切换 222 采样库套组并触发本地 Web Audio 音频播放，全程无云端时钟抖动。
+
 ---
 
 ## 6. 分阶段实施路线图与验收门禁（M1–M4）
@@ -185,7 +192,7 @@ export interface StudioTransport {
 | **M1：核心解耦与边界固化** | 已完成 | 1. 验证 Chrome Web MIDI SysEx 权限、握手与目录分页<br>2. 拆出 Sans-IO 协议层与无 `fs` 依赖的 Rust Core<br>3. 通过 `StudioTransport` 统一前端命令、事件和二进制读取 | `cargo test --workspace --locked` 与三 crate 的 `wasm32` 检查通过；`pnpm typecheck`、`pnpm test:studio` 通过 |
 | **M2：WASM 封装与 Web MIDI SysEx 验证** | 已完成 | 1. 建立 `crates/koii-wasm` 并通过 `wasm-bindgen` 导出能力<br>2. 在独立 Web MIDI 页跑通目录读取、空槽上传、CRC-32 回读与 Lookahead 播放 | 桌面端 Chrome + EP-133 实机通过连续 10/10 次空槽上传回读校验 |
 | **M3：纯网页四视图工作台与 CI/CD 验证** | 已完成 | 1. 四视图全面接入 `BrowserStudioTransport`，淘汰 `apps/site` 旧 `/studio` 副本<br>2. 接入 222 个 CC0/MIT 采样库、`BrowserSynth`、三区侧栏与全视口 DAW 布局<br>3. 建立 GitHub Actions → Vercel Prebuilt 自动构建发布链路，并在 Preview 环境验证 `/studio` 与 `catalog.json` | Preview `/studio` 返回完整 WASM 工作台与 222 采样目录；`pnpm lint:studio` 与核心视图单测全数通过 |
-| **M4：生产上线、Remote MCP 与退役收尾** | 进行中 | 1. 将 `feat/web-first-studio` 合并入 `main`，在正式域名 `ep133-studio.vercel.app/studio` 完成生产上线与实机链路复测<br>2. 部署 `apps/mcp-relay` 至 Cloudflare Workers 并使用 Codex / Claude Code 完成 Remote MCP 端到端实机与模拟器验证；验证通过后彻底退役 `apps/server/` 及前端 `http-transport` 双模式胶水<br>3. 补充**工作区配置（Pattern + Pad 映射）一键导出/导入**，降低清浏览器缓存导致的创作丢失风险<br>4. 拆分 `apps/studio` 路由/重型视图代码（消除 `> 500 kB` chunk 告警），统一官网（`apps/site`）与 README 文案口径 | 主域名 `/studio` 开箱可用、支持匿名公开访问；外部 Agent 经 Remote MCP 可实时编鼓与联动 UI；工作区备份导入导出可完整还原曲谱与音色映射；生产构建无超标主包体 |
+| **M4：生产上线、Remote MCP 验证与退役收尾** | 进行中 | **已验证完成**：<br>1. `apps/mcp-relay` 已部署至 Cloudflare Workers，并在 Vercel Preview Chrome 标签页完成 `status` / `save_pattern` / `select_kit` / `play` 端到端实时联动验证<br>2. 官网（`apps/site`）接入指引与双语 README 已统一切换至纯网页 + Remote MCP 口径<br>**待收尾项**：<br>3. 将 `feat/web-first-studio` 合并入 `main`，在正式域名 `ep133-studio.vercel.app/studio` 完成生产上线与实机链路复测<br>4. 正式退役 `apps/server/` 及前端 `http-transport` 双模式胶水<br>5. 补充**工作区配置（Pattern + Pad 映射）一键导出/导入**，并拆分 `apps/studio` 路由代码消除 `> 500 kB` chunk 告警 | 主域名 `/studio` 开箱可用、支持匿名公开访问；旧后端代码平滑退役且无功能回退；工作区备份导入导出可完整还原曲谱与音色映射；生产构建无超标主包体 |
 
 > [!NOTE]
 > **上层新功能独立演进**（与第一层核心工作台保持解耦）：
