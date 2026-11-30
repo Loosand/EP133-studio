@@ -9,12 +9,7 @@ import { Toggle } from "@ep133/ui/toggle";
 import { FilePlus2Icon, PlayIcon, RepeatIcon, SaveIcon, SquareIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { SongSummary } from "@/api/types";
-import {
-  DRAG_PATTERN_TYPE,
-  DRAG_SECTION_TYPE,
-  formatSeconds,
-  measureSection,
-} from "@/domain/arranger";
+import { DRAG_PATTERN_TYPE, DRAG_SECTION_TYPE, formatSeconds, measureSection } from "@/domain/arranger";
 import { useEditorStore } from "@/stores/editor-store";
 import { useI18n } from "@/stores/i18n-store";
 import { useSongStore } from "@/stores/song-store";
@@ -49,9 +44,14 @@ function deriveClipContent(lane: string, laneIdx: number, patternText?: string):
   const lines = (patternText ?? "")
     .split("\n")
     .map((line) => line.trim())
-    .filter((line) => line.length > 0 && !line.startsWith("@") && !line.startsWith("#") && line.includes(":"));
+    .filter(
+      (line) => line.length > 0 && !line.startsWith("@") && !line.startsWith("#") && line.includes(":"),
+    );
 
-  if (/bass|chord|pad|vocal|sample|melod|lead|keys|bossa/i.test(lane) || (laneIdx % 3 === 1 && lines.length === 0)) {
+  if (
+    /bass|chord|pad|vocal|sample|melod|lead|keys|bossa/i.test(lane) ||
+    (laneIdx % 3 === 1 && lines.length === 0)
+  ) {
     const tokens = lines.map((line) => (line.split(":")[1] ?? "").replace(/[\s|]/g, "")).join("");
     const peaks = Array.from({ length: 24 }, (_, idx) => {
       if (tokens.length > 0) {

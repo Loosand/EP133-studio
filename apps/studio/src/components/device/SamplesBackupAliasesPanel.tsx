@@ -113,9 +113,7 @@ export function SamplesBackupAliasesPanel() {
   const backupReused = typeof backup?.reused === "number" ? backup.reused : 0;
   const showBackupProgress = Boolean(backup && (backupBusy || backup.stage));
   const localizedWaveMessage =
-    waveMessage === "Choose a sample to inspect" && locale === "zh-CN"
-      ? "选择左侧采样查看波形"
-      : waveMessage;
+    waveMessage === "Choose a sample to inspect" && locale === "zh-CN" ? "选择左侧采样查看波形" : waveMessage;
 
   return (
     <div className="grid grid-cols-1 gap-4 text-xs xl:grid-cols-12">

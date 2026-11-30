@@ -338,10 +338,7 @@ export function StepGrid() {
     else if (brush === "cycle") value = CYCLE[currentSym] ?? "x";
     else value = brush;
 
-    const baseVelIdx = Math.max(
-      0,
-      VEL_SCALE.indexOf(currentSym as (typeof VEL_SCALE)[number]),
-    );
+    const baseVelIdx = Math.max(0, VEL_SCALE.indexOf(currentSym as (typeof VEL_SCALE)[number]));
 
     if (isHitCycle) {
       paintingRef.current = {
@@ -660,7 +657,8 @@ export function StepGrid() {
                         const isRepeat = step >= own;
                         const vel = velocityOf(sym);
                         const isHold = sym === "-";
-                        const nextIsHold = step + 1 < length && (displaySymbols[(step + 1) % own] ?? ".") === "-";
+                        const nextIsHold =
+                          step + 1 < length && (displaySymbols[(step + 1) % own] ?? ".") === "-";
                         const hit = !isHold && isHit(sym);
                         const isAccent = hit && sym === "X";
                         const isGhost = hit && sym === "o";
@@ -712,11 +710,7 @@ export function StepGrid() {
                                 aria-hidden="true"
                                 style={{ height: `${barHeightPct}%` }}
                                 className={`w-full transition-[height] duration-75 ${
-                                  isAccent
-                                    ? "bg-te-orange"
-                                    : isGhost
-                                      ? "bg-te-grey"
-                                      : "bg-te-ink"
+                                  isAccent ? "bg-te-orange" : isGhost ? "bg-te-grey" : "bg-te-ink"
                                 }`}
                               />
                             ) : null}

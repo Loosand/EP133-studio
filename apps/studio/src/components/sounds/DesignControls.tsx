@@ -300,7 +300,9 @@ function ParamGroup({
                       label={displayLabel}
                       displayValue={formatSpecValue(spec, numValue)}
                       aria-label={displayLabel}
-                      onValueChange={(nextPos) => onFieldChange(spec.name, fromPosition(spec, nextPos / 1000))}
+                      onValueChange={(nextPos) =>
+                        onFieldChange(spec.name, fromPosition(spec, nextPos / 1000))
+                      }
                     />
                   );
                 })}

@@ -190,9 +190,7 @@ export function DeviceIdentityPanel() {
           </div>
           <div className="rounded-xs border border-line bg-te-white px-1.5 py-0.5">
             <div className="font-num text-[9px] text-te-muted">511 MEM</div>
-            <div className="font-num text-[11px] font-bold text-te-ink">
-              {(usedBytes / 1e6).toFixed(1)}M
-            </div>
+            <div className="font-num text-[11px] font-bold text-te-ink">{(usedBytes / 1e6).toFixed(1)}M</div>
           </div>
         </div>
       </div>

@@ -61,10 +61,7 @@ export function NowPlayingBar() {
         </span>
       </div>
       <div className="h-1 w-full overflow-hidden rounded-xs bg-te-white/15">
-        <div
-          ref={fillRef}
-          className={pass ? "h-full bg-te-orange" : "h-full w-0 bg-te-orange"}
-        />
+        <div ref={fillRef} className={pass ? "h-full bg-te-orange" : "h-full w-0 bg-te-orange"} />
       </div>
     </div>
   );

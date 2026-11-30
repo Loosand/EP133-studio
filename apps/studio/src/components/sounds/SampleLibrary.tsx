@@ -718,11 +718,7 @@ export function SampleLibrary() {
             value={String(bank)}
             onValueChange={(val) => selectBank(Number(val))}
             items={binderItems}
-            onDropOnTab={
-              port
-                ? (val, event) => drop(event, { slot: bankStart(Number(val)) })
-                : undefined
-            }
+            onDropOnTab={port ? (val, event) => drop(event, { slot: bankStart(Number(val)) }) : undefined}
             className="shrink-0 pt-9"
           />
         </div>

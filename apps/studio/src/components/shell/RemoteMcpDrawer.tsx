@@ -269,11 +269,7 @@ export function RemoteMcpDrawer() {
           <section className="space-y-2.5 rounded-sm border border-te-ink/20 bg-paper-2/70 p-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
-                <StatusPill
-                  tone={statusTone}
-                  label={statusLabel}
-                  pulse={isConnecting}
-                />
+                <StatusPill tone={statusTone} label={statusLabel} pulse={isConnecting} />
                 {activeTool ? (
                   <span className="truncate rounded-xs bg-te-orange-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold text-te-ink">
                     {activeTool}
@@ -400,9 +396,7 @@ export function RemoteMcpDrawer() {
           {/* Hardware Write Protection */}
           <section
             className={`flex items-center justify-between gap-3 rounded-sm border p-3 transition-colors ${
-              allowDeviceWrites
-                ? "border-te-red/60 bg-te-red/8"
-                : "border-te-ink/20 bg-paper-2/60"
+              allowDeviceWrites ? "border-te-red/60 bg-te-red/8" : "border-te-ink/20 bg-paper-2/60"
             }`}
           >
             <div className="min-w-0">

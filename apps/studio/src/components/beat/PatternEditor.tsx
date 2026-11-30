@@ -304,7 +304,9 @@ export function PatternEditor() {
                 details={
                   <ul className="m-0 list-disc space-y-1.5 pl-4 font-mono text-[11px] leading-snug text-te-ink-2">
                     {warnings.map((w) => {
-                      const clean = w.replace(/\s*\(see DEVICE\.md\)\s*/gi, "").replace(/\s*see DEVICE\.md\s*/gi, "");
+                      const clean = w
+                        .replace(/\s*\(see DEVICE\.md\)\s*/gi, "")
+                        .replace(/\s*see DEVICE\.md\s*/gi, "");
                       return <li key={w}>{clean}</li>;
                     })}
                   </ul>

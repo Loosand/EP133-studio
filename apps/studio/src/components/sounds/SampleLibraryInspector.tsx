@@ -236,9 +236,7 @@ export function SampleLibraryInspector({
             </span>
           )}
         </div>
-        {wave ? (
-          <InkWave peaks={extractWaveEnvelope(wave.getChannelData(0), 64)} framed height={34} />
-        ) : null}
+        {wave ? <InkWave peaks={extractWaveEnvelope(wave.getChannelData(0), 64)} framed height={34} /> : null}
         <div ref={waveform} className="relative overflow-hidden rounded-sm border border-te-ink bg-te-screen">
           <canvas ref={canvas} className="block h-20 w-full" />
           {sound && !wave && (

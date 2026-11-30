@@ -71,11 +71,7 @@ const HARDWARE_KEY_PATTERN =
 function inferKeycapTone(token: string): KeycapBadgeProps["tone"] {
   const upper = token.toUpperCase();
   if (/\b(REC|RECORD|FX|ENTER|COMMIT|SAMPLE)\b/.test(upper)) return "orange";
-  if (
-    /\b(SHIFT|MAIN|SOUND|TEMPO|ERASE|PLAY|SYSTEM|KEYS|FADER|TIMING|OUTPUT|LOOP|COPY|PASTE)\b/.test(
-      upper,
-    )
-  ) {
+  if (/\b(SHIFT|MAIN|SOUND|TEMPO|ERASE|PLAY|SYSTEM|KEYS|FADER|TIMING|OUTPUT|LOOP|COPY|PASTE)\b/.test(upper)) {
     return "ink";
   }
   if (/^(A|B|C|D|A[–-]D|GROUP|PAD)/.test(upper)) return "grey";

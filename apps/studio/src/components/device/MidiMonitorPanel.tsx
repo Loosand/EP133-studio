@@ -103,9 +103,7 @@ export function MidiMonitorPanel() {
                   >
                     {entry.direction}
                   </span>
-                  <span className="font-num shrink-0 font-bold text-te-screen-text">
-                    {entry.pad ?? "—"}
-                  </span>
+                  <span className="font-num shrink-0 font-bold text-te-screen-text">{entry.pad ?? "—"}</span>
                   <span className="truncate text-[10px] text-te-screen-text/75">
                     {entry.noteLabel} ({entry.note})
                   </span>
