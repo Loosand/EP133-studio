@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main
+      - "feat/**"
+  pull_request:
   workflow_dispatch:
 
 concurrency:
@@ -65,10 +67,32 @@ jobs:
         run: npm install -g vercel@66.6.0
 
       - name: Pull Vercel environment configuration
-        run: vercel pull --yes --environment=production
+        run: |
+          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            vercel pull --yes --environment=production
+          else
+            vercel pull --yes --environment=preview
+          fi
 
-      - name: Build Vercel production output
-        run: vercel build --prod
+      - name: Build Vercel output
+        run: |
+          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            vercel build --prod
+          else
+            vercel build
+          fi
 
-      - name: Deploy prebuilt output to Vercel production
-        run: vercel deploy --prebuilt --prod
+      - name: Deploy prebuilt output to Vercel
+        id: deploy
+        run: |
+          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            URL=$(vercel deploy --prebuilt --prod)
+          else
+            URL=$(vercel deploy --prebuilt)
+          fi
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "Deployed: $URL"
+          echo "Studio: ${URL}/studio"
+          echo "### Vercel Deployment" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **URL**: $URL" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Studio**: ${URL}/studio" >> "$GITHUB_STEP_SUMMARY"
