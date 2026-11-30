@@ -263,14 +263,6 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
           note: "无需安装任何环境，内置 222 个 CC0 / MIT 授权音色与 Chrome Web MIDI 真机驱动：",
           code: `https://ep133-studio.vercel.app/studio`,
         },
-        {
-          id: "local-stdio",
-          label: "本地源码 (可选)",
-          note: "离线调试或需要本地 stdio MCP（apps/server 过渡版本）时可用源码编译：",
-          code: `git clone https://github.com/Loosand/EP133-studio.git
-cd EP133-studio
-cargo build --release --locked -p koii-studio-server`,
-        },
       ],
     },
     hardware: {
@@ -471,14 +463,6 @@ cargo build --release --locked -p koii-studio-server`,
           label: "Open Studio",
           note: "Run immediately in Chrome with 222 built-in CC0/MIT samples and Web MIDI:",
           code: `https://ep133-studio.vercel.app/studio`,
-        },
-        {
-          id: "local-stdio",
-          label: "Local Source",
-          note: "Optional transitional stdio MCP binary built from source (apps/server):",
-          code: `git clone https://github.com/Loosand/EP133-studio.git
-cd EP133-studio
-cargo build --release --locked -p koii-studio-server`,
         },
       ],
     },

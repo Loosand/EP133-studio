@@ -51,35 +51,6 @@ See [DEVICE.md](docs/en/DEVICE.md) for USB-C MIDI / SysEx setup details and [WEB
      }
      ```
 
-<details>
-<summary>Optional transitional local mode (build local stdio MCP binary from source)</summary>
-
-> Note: `apps/server` is retained temporarily during the transition to Cloudflare Remote MCP and is slated for retirement once production Remote MCP verification completes.
-
-Building from source requires stable Rust, Node.js 22.12 or later, and pnpm (plus `libasound2-dev` and `pkg-config` on Debian/Ubuntu):
-
-```bash
-git clone https://github.com/Loosand/EP133-studio.git
-cd EP133-studio
-pnpm install --frozen-lockfile
-pnpm --filter @ep133/studio build:browser
-cargo build --release --locked -p koii-studio-server
-```
-
-Register the local `stdio` binary with **Claude Code**:
-
-```bash
-claude mcp add ep133-studio -- /ABSOLUTE/PATH/TO/EP133-studio/target/release/koii-studio-server
-```
-
-Or launch the local hardware workbench standalone:
-
-```bash
-./target/release/koii-studio-server --web
-```
-
-</details>
-
 ## Workbench
 
 EP-133 Studio mirrors your physical unit—software hits flash orange (`#f15a22`), physical pad taps flash blue (`#5394b5`), and you can toggle **Guide Mode** (`EN / 简体中文`) for 5 playable lessons and the Super Segment screen atlas, or **Pro Mode** for a zero-clutter bench (see the [workbench guide](docs/en/GUIDE.md)).
@@ -116,7 +87,6 @@ hat:   x.x.x.x.|x.x.x.x.|x.x.x.x.|x.x.x.xX
 | **[apps/studio](apps/studio)** | Pure-browser React 19 + TypeScript + Tailwind v4 hardware workbench (`koii-wasm`, 222 CC0/MIT samples, Web MIDI, Remote MCP bridge) |
 | **[apps/mcp-relay](apps/mcp-relay)** | Cloudflare Workers + Durable Objects Streamable HTTP Remote MCP relay forwarding Agent tool calls over WebSocket to Studio |
 | **[apps/site](apps/site)** | Next.js project homepage hosting the unified `/studio` production build ([ep133-studio.vercel.app](https://ep133-studio.vercel.app)) |
-| **[apps/server](apps/server)** | Transitional Rust local `stdio` MCP & HTTP/SSE binary (`koii-studio-server`, retained until Remote MCP rollout completes) |
 | **[packages](packages)** | Shared frontend workspace packages (`core`, `hardware`, `ui`) |
 | **[crates](crates)** | Rust core crates: notation and sequencer, 46.875 kHz DSP and sample editing, Sans-IO USB SysEx protocol/WAV, and WASM bindings |
 

@@ -2,7 +2,7 @@
 
 - 文档日期：2026-11-30
 - 适用仓库：[Loosand / EP133-studio](https://github.com/Loosand/EP133-studio)
-- 演进说明：本文在前期的双壳设计基础上，将**纯网页版（`/studio`）确定为唯一的官方交付目标**；外部 Agent（Codex / Claude Code / Cursor）接入改由轻量级 **Cloudflare Workers + Durable Objects Remote MCP 中继（`apps/mcp-relay`）** 经 WebSocket 直连浏览器工作台承接，`apps/server` 在 Remote MCP 生产验证完成前暂作兜底保留，验证通过后将随前端双模式胶水一并退役。
+- 演进说明：本文在前期的双壳设计基础上，将**纯网页版（`/studio`）确定为唯一的官方交付目标**；外部 Agent（Codex / Claude Code / Cursor）接入改由轻量级 **Cloudflare Workers + Durable Objects Remote MCP 中继（`apps/mcp-relay`）** 经 WebSocket 直连浏览器工作台承接。随着正式域名上线与 Remote MCP 验证通过，旧本地 Rust 后端 `apps/server/` 及前端双模式入口已正式退役。
 
 ---
 
@@ -34,7 +34,7 @@ EP-133 Studio 面向 Teenage Engineering EP-133 K.O. II（及同协议 EP-1320 /
 | `apps/mcp-relay` | Cloudflare Workers + Durable Objects（SQLite + WebSocket Hibernation）极薄 Remote MCP 中继，对外暴露 Streamable HTTP `/mcp/:token`，通过 `/ws/:token` 转发 35 个工作台与硬件工具调用 | **外部 Agent 官方接入中继**；零本地安装，实时联动网页 UI 与 USB EP-133 |
 | `packages/*` | `@ep133/core`、`@ep133/hardware`、`@ep133/ui` 与 `storybook` 组件工作区 | 统一官网、工作台与教程的共享 UI / 硬件面板基础 |
 | `apps/site` | Next.js 16 官网；已清除旧的独立 `/studio` 副本，`/studio` 在构建同步后通过 `next.config.ts` 重写至 `apps/site/public/studio/index.html` | 保持官网、文档与教程入口定位，与工作台静态构建产物聚合发布 |
-| `apps/server` | 本地单二进制后端（Axum HTTP/SSE、`midir` 调度、stdio MCP 工具） | **过渡保留，待退役**：在 `apps/mcp-relay` 完成线上生产验证后整体退役（含前端 `http-transport` 双模式胶水） |
+| `apps/server` | 原本地单二进制后端（Axum HTTP/SSE、`midir` 调度、stdio MCP 工具） | **已退役删除**（连同 `tests/backend-contract.test.mjs`、`browser-main.tsx` 及 Vite `/api` 代理一并清除） |
 
 ### 2.2 为什么用 Rust Core → WASM 而不是全量纯 TS 重写？
 
@@ -88,17 +88,11 @@ flowchart TD
     WEBMIDI["Web MIDI API + 80ms Lookahead 调度"]
     STORAGE_WEB["OPFS 缓存 + localStorage + 工作区/.pak 导入导出"]
     CAPTURE["AudioCapture (麦克风 / 标签页内录 / 文件拖入)"]
-    PORT -- "mode = browser" --> WORKER
+    PORT -- "唯一运行入口 (main.tsx)" --> WORKER
     PORT --> SYNTH
     WORKER <--> WEBMIDI
     WORKER --> STORAGE_WEB
     WORKER --> CAPTURE
-  end
-
-  subgraph LOCAL["本地运行壳 HttpTransport (过渡期保留 · 后续退役)"]
-    HTTP["/api/* HTTP + EventSource SSE"]
-    SRV["apps/server (axum + rmcp + midir + std::fs)"]
-    PORT -- "mode = http" --> HTTP --> SRV
   end
 
   subgraph CORE["共享 Rust Core (~9,000 LOC)"]
@@ -110,7 +104,6 @@ flowchart TD
   CODEX -- "Streamable HTTP (POST /mcp/:token)" --> CFW
   DO <-- "WSS (mcp_call / mcp_result)" --> STORE
   WORKER --> N & S & D
-  SRV --> N & S & D
 ```
 
 ### 4.1 Rust Core 跨端隔离规则
@@ -146,8 +139,8 @@ export interface StudioTransport {
 }
 ```
 
-- **纯网页运行（`BrowserStudioTransport`）**：通过 `postMessage` 与 Web Worker 内的 `koii-wasm` 通信，把设备目录、OPFS 缓存、Web MIDI 播放进度与硬件 Pad 通知统一映射为相同的 `CommandMap` 与 `StudioEvent` 事件流；所有音频试听与 222 个 CC0 采样回放由主线程 Web Audio `BrowserSynth` 承担。
-- **本地开发与 MCP 模式（`HttpTransport`）**：保留 `/api/*` 与 `/api/events` SSE 接入能力，不向线上纯浏览器包注入多余的原生服务依赖。
+- **纯网页运行（`BrowserStudioTransport`）**：在 `main.tsx` 直接注入作为唯一运行时，通过 `postMessage` 与 Web Worker 内的 `koii-wasm` 通信，把设备目录、OPFS 缓存、Web MIDI 播放进度与硬件 Pad 通知统一映射为相同的 `CommandMap` 与 `StudioEvent` 事件流；所有音频试听与 222 个 CC0 采样回放由主线程 Web Audio `BrowserSynth` 承担。
+- **测试 Stub 边界（`http-transport.ts`）**：旧后端 `apps/server/` 已删除；仅保留 75 行 `http-transport.ts` 供既有的 `fetch("/api/...")` 单元测试桩使用，后续可随测试迁至 `setStudioTransport` mock 后移除。
 
 ---
 
@@ -192,7 +185,7 @@ export interface StudioTransport {
 | **M1：核心解耦与边界固化** | 已完成 | 1. 验证 Chrome Web MIDI SysEx 权限、握手与目录分页<br>2. 拆出 Sans-IO 协议层与无 `fs` 依赖的 Rust Core<br>3. 通过 `StudioTransport` 统一前端命令、事件和二进制读取 | `cargo test --workspace --locked` 与三 crate 的 `wasm32` 检查通过；`pnpm typecheck`、`pnpm test:studio` 通过 |
 | **M2：WASM 封装与 Web MIDI SysEx 验证** | 已完成 | 1. 建立 `crates/koii-wasm` 并通过 `wasm-bindgen` 导出能力<br>2. 在独立 Web MIDI 页跑通目录读取、空槽上传、CRC-32 回读与 Lookahead 播放 | 桌面端 Chrome + EP-133 实机通过连续 10/10 次空槽上传回读校验 |
 | **M3：纯网页四视图工作台与 CI/CD 验证** | 已完成 | 1. 四视图全面接入 `BrowserStudioTransport`，淘汰 `apps/site` 旧 `/studio` 副本<br>2. 接入 222 个 CC0/MIT 采样库、`BrowserSynth`、三区侧栏与全视口 DAW 布局<br>3. 建立 GitHub Actions → Vercel Prebuilt 自动构建发布链路，并在 Preview 环境验证 `/studio` 与 `catalog.json` | Preview `/studio` 返回完整 WASM 工作台与 222 采样目录；`pnpm lint:studio` 与核心视图单测全数通过 |
-| **M4：生产上线、Remote MCP 验证与退役收尾** | 进行中 | **已验证完成**：<br>1. `apps/mcp-relay` 已部署至 Cloudflare Workers，并在 Vercel Preview Chrome 标签页完成 `status` / `save_pattern` / `select_kit` / `play` 端到端实时联动验证<br>2. 官网（`apps/site`）接入指引与双语 README 已统一切换至纯网页 + Remote MCP 口径<br>3. 已将 `feat/web-first-studio`（`cef257a`）合入 `main` 并发布生产环境，`https://ep133-studio.vercel.app`、`/studio` 与 `catalog.json` 匿名访问均返回 `HTTP/2 200`<br>**待收尾项**：<br>4. 正式退役 `apps/server/` 及前端双模式入口/胶水<br>5. 补充**工作区配置（Pattern + Pad 映射）一键导出/导入**，并拆分 `apps/studio` 路由代码消除 `> 500 kB` chunk 告警 | 主域名 `/studio` 开箱可用、支持匿名公开访问（已达标）；旧后端代码平滑退役且无功能回退；工作区备份导入导出可完整还原曲谱与音色映射；生产构建无超标主包体 |
+| **M4：生产上线、Remote MCP 验证与退役收尾** | 进行中 | **已验证完成**：<br>1. `apps/mcp-relay` 已部署至 Cloudflare Workers，并在 Vercel Preview Chrome 标签页完成 `status` / `save_pattern` / `select_kit` / `play` 端到端实时联动验证<br>2. 官网（`apps/site`）接入指引与双语 README 已统一切换至纯网页 + Remote MCP 口径<br>3. 已将 `feat/web-first-studio`（`cef257a`）合入 `main` 并发布生产环境，`https://ep133-studio.vercel.app`、`/studio` 与 `catalog.json` 匿名访问均返回 `HTTP/2 200`<br>4. 已正式退役 `apps/server/`、`tests/backend-contract.test.mjs`、`browser-main.tsx` 及 Vite 双模式构建分支<br>**待收尾项**：<br>5. 补充**工作区配置（Pattern + Pad 映射）一键导出/导入**，并拆分 `apps/studio` 路由代码消除 `> 500 kB` chunk 告警 | 主域名 `/studio` 开箱可用、支持匿名公开访问（已达标）；旧后端代码平滑退役且无功能回退（已达标）；工作区备份导入导出可完整还原曲谱与音色映射；生产构建无超标主包体 |
 
 > [!NOTE]
 > **上层新功能独立演进**（与第一层核心工作台保持解耦）：

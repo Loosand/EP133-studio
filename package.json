@@ -5,11 +5,11 @@
   "scripts": {
     "dev:site": "pnpm --filter @ep133/site dev --port 3000",
     "dev:studio": "pnpm --filter @ep133/studio dev",
-    "dev:browser": "pnpm --filter @ep133/studio dev:browser",
     "dev:mcp-relay": "pnpm --filter @ep133/mcp-relay dev",
+    "dev:storybook": "pnpm --filter @ep133/storybook dev",
     "build:site": "pnpm --filter @ep133/site build",
     "build:studio": "pnpm --filter @ep133/studio build",
-    "build:browser": "pnpm --filter @ep133/studio build:browser",
+    "build:storybook": "pnpm --filter @ep133/storybook build",
     "build:web": "node apps/site/scripts/sync-studio.mjs && pnpm build:site",
     "typecheck": "pnpm --filter @ep133/site typecheck && pnpm --filter @ep133/studio typecheck && pnpm --filter @ep133/mcp-relay typecheck",
     "lint:studio": "pnpm --filter @ep133/studio lint",

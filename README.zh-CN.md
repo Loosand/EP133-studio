@@ -51,35 +51,6 @@
      }
      ```
 
-<details>
-<summary>可选过渡模式：从源码编译本地 stdio MCP（apps/server）</summary>
-
-> 说明：`apps/server` 仅作为向 Cloudflare Remote MCP 过渡期间的本地源码备选，待 Remote MCP 生产验证完成后将正式退役。
-
-从源码构建需要稳定版 Rust、Node.js 22.12 或更高版本以及 pnpm（Debian / Ubuntu 需先安装 `libasound2-dev` 和 `pkg-config`）：
-
-```bash
-git clone https://github.com/Loosand/EP133-studio.git
-cd EP133-studio
-pnpm install --frozen-lockfile
-pnpm --filter @ep133/studio build:browser
-cargo build --release --locked -p koii-studio-server
-```
-
-接入本地 **Claude Code (`stdio`)**：
-
-```bash
-claude mcp add ep133-studio -- /你的绝对路径/EP133-studio/target/release/koii-studio-server
-```
-
-或独立启动本地服务端：
-
-```bash
-./target/release/koii-studio-server --web
-```
-
-</details>
-
 ## 工作台视图
 
 界面与实体机实时双向映射——Agent 与软件发声亮信号橙（`#f15a22`），实体拍垫回传亮青蓝（`#5394b5`）。顶栏支持一键切换 **新手模式**（5 节可试听实战课 + Super Segment 屏幕图鉴）与 **专业模式**（零噪音极简桌面），完整界面说明见[工作台导览](docs/zh-CN/GUIDE.md)。
@@ -116,7 +87,6 @@ hat:   x.x.x.x.|x.x.x.x.|x.x.x.x.|x.x.x.xX
 | **[apps/studio](apps/studio)** | 纯浏览器 React 19 + TypeScript + Tailwind v4 真机工作台（`koii-wasm`、222 CC0/MIT 采样库、Web MIDI、Remote MCP 桥接） |
 | **[apps/mcp-relay](apps/mcp-relay)** | Cloudflare Workers + Durable Objects 极薄 Remote MCP 中继，经 WebSocket 将外部 Agent 工具调用实时转发给网页端 |
 | **[apps/site](apps/site)** | Next.js 项目官网与 `/studio` 统一生产构建承接入口（[ep133-studio.vercel.app](https://ep133-studio.vercel.app)） |
-| **[apps/server](apps/server)** | 过渡期 Rust 本地 `stdio` MCP 与 HTTP/SSE 服务（`koii-studio-server`，Remote MCP 线上验证完成后退役） |
 | **[packages](packages)** | 共享前端工作区包（`core`、`hardware`、`ui`） |
 | **[crates](crates)** | Rust 核心库：记谱引擎和音序器、46.875 kHz 合成与采样编辑、Sans-IO USB SysEx 协议/WAV 及 WASM 绑定 |
 
