@@ -1,0 +1,47 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Overview/Introduction" />
+
+# EP-133 UI
+
+Precision-instrument component library powering **EP-133 Studio** and **EP-133 Web**. Inspired by Teenage Engineering's tactile industrial aesthetic and documented in the clean, composable spirit of shadcn/ui.
+
+---
+
+## Architecture
+
+`@ep133/ui` separates interaction, visual tokens, and physical motion into three layers:
+
+1. **Accessible Primitives (`@ui-sdk/react`)** — Headless keyboard navigation, focus management, ARIA roles, roving tabindex, and portal positioning. Wrapped cleanly inside `@ep133/ui` so application code never imports `@ui-sdk/*` directly.
+2. **Design System (`Tailwind CSS v4 + @theme`)** — Industrial ground, matte paper, chassis metallic tones, TE safety orange, and high-contrast OLED/LCD accents defined in `packages/ui/src/tokens.css`.
+3. **Tactile Physics (`motion/react`)** — Shared spring presets (`SPRING_KEYCAP`, `SPRING_INDICATOR`, `SPRING_OVERLAY`, `TACTILE_PRESS`) synchronized across buttons, tabs, overlays, and instrument hardware controls.
+
+---
+
+## Usage Rule
+
+Always import components, tokens, and motion utilities from `@ep133/ui`:
+
+```tsx
+import {
+  Button,
+  Input,
+  SelectField,
+  Knob,
+  Fader,
+  InstrumentSection,
+  StatusPill,
+} from "@ep133/ui";
+```
+
+---
+
+## Sections
+
+| Section | Contents |
+| --- | --- |
+| **Overview** | Introduction, Color & Type Tokens, and Brand Lockups |
+| **Components** | 24 general-purpose UI primitives (Inputs, Overlays, Navigation, Feedback, Layout) |
+| **Instrument** | Tactile audio controls (`Knob`, `Fader`, `InstrumentSection`) |
+| **EP-133** | 1:1 orthographic EP-133 K.O. II hardware panel & segment LCD |
+| **Studio** | Composed Studio workbench scenarios (`Beat Kit`) |

@@ -6,7 +6,8 @@ import { mergeConfig } from "vite";
 const studioSource = fileURLToPath(new URL("../../../apps/studio/src/", import.meta.url));
 
 const config: StorybookConfig = {
-  stories: ["../stories/*.stories.tsx"],
+  stories: ["../stories/**/*.mdx", "../stories/**/*.stories.tsx"],
+  addons: ["@storybook/addon-docs"],
   framework: "@storybook/react-vite",
   core: { disableTelemetry: true, disableWhatsNewNotifications: true },
   features: { sidebarOnboardingChecklist: false },
