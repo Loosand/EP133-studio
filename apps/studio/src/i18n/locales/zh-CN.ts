@@ -924,6 +924,9 @@ export const zhCNMessages: Messages = {
   learn: {
     tocToggle: "目录",
     tocTitle: "OS 2.5 官方指南",
+    builtInTocTitle: "EP-133 互动课程",
+    sourceOfficial: "官方镜像",
+    sourceBuiltIn: "内置课程",
     searchPlaceholder: "搜索章节或关键词…",
     quickStartLabel: "新手推荐",
     prevChapter: "上一节",
@@ -956,6 +959,7 @@ export const zhCNMessages: Messages = {
     dismissNotice: "关闭提示",
     tableFilterPlaceholder: "按关键字筛选表格行…",
     noTableMatches: "没有符合筛选条件的表格行。",
+    tableRowHighlightHint: "点击下方任意行，可在左侧 EP-133 上高亮对应按键。",
     midiTableHint: "点击下方任意音符行，可在左侧真机高亮对应组别与打击垫并立即试听。",
     childChapters: "本章小节",
     noControlsHint: "本段暂无对应物理按键标注。",

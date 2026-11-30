@@ -3,11 +3,9 @@ import { Input } from "@ep133/ui/input";
 import { SegmentedControl, SegmentedControlItem } from "@ep133/ui/segmented-control";
 import { StatusPill } from "@ep133/ui/status-pill";
 import {
-  BookOpenIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   ExternalLinkIcon,
-  GraduationCapIcon,
   ListIcon,
   SearchIcon,
   XIcon,
@@ -15,13 +13,15 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LearnHardwareStatusBar } from "@/components/learn/LearnHardwareStatusBar";
 import { TutorialArchetypeRenderer } from "@/components/learn/TutorialArchetypeRenderer";
+import { BUILTIN_GUIDE_CATALOG, getBuiltInTutorialMarkdown } from "@/domain/learn/builtin-curriculum";
 import { getChapterOverlay } from "@/domain/learn/chapter-overlays";
 import { compileTutorialDocument } from "@/domain/learn/compiler";
 import { fetchGuideCatalog, fetchGuideMarkdown } from "@/domain/learn/guide-client";
 import type { GuideCatalogEntry } from "@/domain/learn/types";
-import { useGuideStore } from "@/stores/guide-store";
 import { useI18n } from "@/stores/i18n-store";
 import { type LearnDocLang, useLearnStore } from "@/stores/learn-store";
+
+type TutorialSourceMode = "official-local" | "built-in";
 
 const QUICK_START_IDS = ["7.1", "7.2", "4", "3"] as const;
 
@@ -31,7 +31,6 @@ function entryDisplayTitle(entry: GuideCatalogEntry, lang: "zh-CN" | "en"): stri
 
 export function TutorialWorkbench() {
   const { messages } = useI18n();
-  const openGuide = useGuideStore((s) => s.openGuide);
   const ml = messages.learn;
 
   const selectedId = useLearnStore((s) => s.selectedId);
@@ -40,8 +39,8 @@ export function TutorialWorkbench() {
   const setDocLang = useLearnStore((s) => s.setDocLang);
   const setAvailableChapterIds = useLearnStore((s) => s.setAvailableChapterIds);
 
-  const [catalog, setCatalog] = useState<GuideCatalogEntry[]>([]);
-  const [available, setAvailable] = useState<boolean | null>(null);
+  const [localCatalog, setLocalCatalog] = useState<GuideCatalogEntry[] | null>(null);
+  const [sourceMode, setSourceMode] = useState<TutorialSourceMode | null>(null);
   const [tocOpen, setTocOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [markdown, setMarkdown] = useState("");
@@ -55,24 +54,35 @@ export function TutorialWorkbench() {
     (async () => {
       const data = await fetchGuideCatalog();
       if (cancelled) return;
-      if (!data) {
-        setAvailable(false);
-        return;
-      }
-      setCatalog(data);
-      setAvailableChapterIds(data.map((entry) => entry.id));
-      setAvailable(true);
-
-      const currentId = useLearnStore.getState().selectedId;
-      if (!data.some((entry) => entry.id === currentId)) {
-        const fallback = data.find((entry) => entry.id === "7.1") ?? data[0];
-        if (fallback) selectChapter(fallback.id);
+      if (data) {
+        setLocalCatalog(data);
+        setSourceMode("official-local");
+      } else {
+        setLocalCatalog(null);
+        setSourceMode("built-in");
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [selectChapter, setAvailableChapterIds]);
+  }, []);
+
+  const catalog = useMemo(() => {
+    if (sourceMode === "official-local" && localCatalog) {
+      return localCatalog;
+    }
+    return BUILTIN_GUIDE_CATALOG;
+  }, [sourceMode, localCatalog]);
+
+  useEffect(() => {
+    if (!sourceMode) return;
+    setAvailableChapterIds(catalog.map((entry) => entry.id));
+    const currentId = useLearnStore.getState().selectedId;
+    if (!catalog.some((entry) => entry.id === currentId)) {
+      const fallback = catalog.find((entry) => entry.id === "7.1") ?? catalog[0];
+      if (fallback) selectChapter(fallback.id);
+    }
+  }, [sourceMode, catalog, selectChapter, setAvailableChapterIds]);
 
   const activeIndex = useMemo(() => {
     if (catalog.length === 0) return -1;
@@ -84,8 +94,25 @@ export function TutorialWorkbench() {
   const activeDocPath = activeEntry ? (docLang === "zh-CN" ? activeEntry.zhPath : activeEntry.path) : "";
 
   useEffect(() => {
-    if (!available || !activeDocPath) return;
+    if (!sourceMode || !activeDocPath) return;
     let cancelled = false;
+
+    if (sourceMode === "built-in") {
+      const builtInText = getBuiltInTutorialMarkdown(activeDocPath);
+      if (builtInText === null) {
+        setDocError(`Missing built-in lesson: ${activeDocPath}`);
+        setDocLoading(false);
+        return;
+      }
+      setDocError(null);
+      setMarkdown(builtInText);
+      setDocLoading(false);
+      if (scrollPaneRef.current) {
+        scrollPaneRef.current.scrollTop = 0;
+      }
+      return;
+    }
+
     setDocLoading(true);
     setDocError(null);
 
@@ -107,7 +134,7 @@ export function TutorialWorkbench() {
     return () => {
       cancelled = true;
     };
-  }, [available, activeDocPath]);
+  }, [sourceMode, activeDocPath]);
 
   const selectEntry = useCallback(
     (id: string) => {
@@ -179,23 +206,7 @@ export function TutorialWorkbench() {
       );
   }, [catalog, searchQuery]);
 
-  if (available === false) {
-    return (
-      <div className="flex flex-1 flex-col items-start justify-center gap-3 rounded-sm border border-dashed border-line-strong bg-te-plate p-5">
-        <div className="flex items-center gap-2 font-mono text-xs font-bold text-te-ink">
-          <GraduationCapIcon className="size-4 text-te-orange" aria-hidden="true" />
-          <span>{ml.unavailableTitle}</span>
-        </div>
-        <p className="m-0 max-w-md text-xs leading-relaxed text-te-ink-2">{ml.unavailableBody}</p>
-        <Button size="sm" variant="primary" onClick={() => openGuide("lessons")}>
-          <BookOpenIcon className="size-3.5" aria-hidden="true" />
-          <span>{ml.openBuiltInGuide}</span>
-        </Button>
-      </div>
-    );
-  }
-
-  if (available === null) {
+  if (sourceMode === null) {
     return (
       <div className="flex flex-1 items-center justify-center font-mono text-xs text-te-muted">
         {ml.loading}
@@ -281,10 +292,24 @@ export function TutorialWorkbench() {
       {/* Inline Collapsible TOC Panel */}
       {tocOpen ? (
         <div className="flex min-h-0 flex-1 flex-col gap-2 rounded-sm border border-line bg-te-plate p-2.5">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-mono text-xs font-bold text-te-ink">
-              {ml.tocTitle} ({catalog.length} {ml.chapterCount})
+              {sourceMode === "official-local" ? ml.tocTitle : ml.builtInTocTitle} ({catalog.length}{" "}
+              {ml.chapterCount})
             </span>
+            {localCatalog ? (
+              <SegmentedControl
+                size="xs"
+                variant="paper"
+                value={sourceMode}
+                onValueChange={(next) => {
+                  if (next) setSourceMode(next as TutorialSourceMode);
+                }}
+              >
+                <SegmentedControlItem value="official-local">{ml.sourceOfficial}</SegmentedControlItem>
+                <SegmentedControlItem value="built-in">{ml.sourceBuiltIn}</SegmentedControlItem>
+              </SegmentedControl>
+            ) : null}
           </div>
           <div className="relative">
             <SearchIcon

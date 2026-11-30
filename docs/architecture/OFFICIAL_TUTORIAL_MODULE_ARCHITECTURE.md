@@ -215,14 +215,15 @@ export function compileTutorialDocument(
 | [`apps/studio/src/domain/learn/types.ts`](../../apps/studio/src/domain/learn/types.ts) & [`guide-client.ts`](../../apps/studio/src/domain/learn/guide-client.ts) | 已完成（纯数据层，零 UI 耦合） | 定义核心契约类型，提供本地目录校验、相对配图 URL 重写与清单/正文异步获取 | 纯 TypeScript 契约与 fetch 封装 |
 | [`apps/studio/src/domain/learn/control-registry.ts`](../../apps/studio/src/domain/learn/control-registry.ts) | 已完成（纯数据层，零 UI 耦合） | 维护 40 个物理控件中英别名表、前置动词意图词典与 `CONTROL_TO_CHAPTER_MAP` 反向查章映射 | 纯数据与查表函数，无 React / DOM 依赖 |
 | [`apps/studio/src/domain/learn/compiler.ts`](../../apps/studio/src/domain/learn/compiler.ts) | 已完成（纯数据层，零 UI 耦合） | 实现 `compileTutorialDocument`（Stage 1 IR 切分 + Stage 2 五原型判定 + Stage 3 键位高亮抽取 + Stage 4 Overlay 合并） | 已通过真实 89 篇全库单测与 1,040 处配图资源校验 |
-| [`apps/studio/src/domain/learn/chapter-overlays.ts`](../../apps/studio/src/domain/learn/chapter-overlays.ts) | 已完成 `7.1` / `7.2`（`8–12` 章待后续扩展） | 存放高频章节稀疏 `ChapterOverlay`（屏幕读数、新手乐理、A/B 听觉示范、`Verify` 规则） | 仅做声明式数据挂载，全部示范均经 `parsePatternNotation` 校验 |
+| [`apps/studio/src/domain/learn/chapter-overlays.ts`](../../apps/studio/src/domain/learn/chapter-overlays.ts) | 已完成 `7.1` / `7.2` 与 `8–12` 章 | 存放高频章节稀疏 `ChapterOverlay`（屏幕读数、新手乐理、A/B 听觉示范、`Verify` 规则） | 仅做声明式数据挂载，全部示范均经 `parsePatternNotation` 校验 |
+| [`apps/studio/src/domain/learn/builtin-curriculum.ts`](../../apps/studio/src/domain/learn/builtin-curriculum.ts) | 已完成（P4 原创双语课程） | 提供公网/Vercel 部署时的 15 节原创中英互动课程（覆盖全部 5 原型、40 个物理控件与 48 键 MIDI 表） | 原创编写，零引用 `docs/.local/` 本地官方文本与图片资源 |
 | [`apps/studio/src/domain/learn/verify-engine.ts`](../../apps/studio/src/domain/learn/verify-engine.ts) | 已完成（纯数据层，零 UI 耦合） | 提供无头校验求值器与 `realtimeBus` / `usePadsStore` / `useDeviceStore` 订阅入口 | 仅在 `learn` 视图激活且存在待校验步骤时订阅事件 |
 | [`apps/studio/src/stores/learn-store.ts`](../../apps/studio/src/stores/learn-store.ts) | 已完成（纯数据层，零 UI 耦合） | 收拢章节选择、视图模式（单步/整页）、`activeHighlights`、`screenPreview`、反向查章开关与步骤完成记录（`localStorage` 持久化） | 与 `editor-store`、`song-store` 解耦，无 React 依赖 |
 | `packages/ui/src/`（`KeycapBadge` / `ComboDiagram` / `CoachRing`） | 已复用（由 `@ep133/ui` 提供） | 由全站 UI 重构统一建设 `@ep133/ui` 教程原语与封闭变体 | 通过 `@ep133/ui` 对外暴露，禁止 `apps/studio` 手写平行样式 |
 | [`packages/hardware/src/ep133-unit.tsx`](../../packages/hardware/src/ep133-unit.tsx) | 已完成（P1） | 增加可选 `tutorialHighlights`（`motion` 零发光高亮框）、`reverseLookupActive` 与 `onTutorialControlClick` | 不传教程属性时，`beat` 视图视觉与交互保持原样 |
 | [`packages/hardware/src/ep133-screen.tsx`](../../packages/hardware/src/ep133-screen.tsx) | 已完成（P1） | 增加可选 `previewOverlay` 覆盖显示（使用授权暖沙色 `--color-te-screen-sand` `#dda574`）与 `PREVIEW` 标记 | 退出预览后立即回退显示原有 `setDisplay` 与实时模式状态 |
 | [`apps/studio/src/components/beat/Ep133Unit.tsx`](../../apps/studio/src/components/beat/Ep133Unit.tsx) | 已完成（P1） | 在 `learn` 视图透传 `useLearnStore` 的高亮、预览与反向查章回调，并拦截切页键跳出 | 通过可选 prop 或视图隔离，不影响 `beat` 性能 |
-| [`apps/studio/src/components/learn/`](../../apps/studio/src/components/learn/TutorialWorkbench.tsx) | 已完成（P0–P3） | 已实现 `LearnHardwareUnit`、`LearnHardwareStatusBar`、`TutorialWorkbench`、`TutorialArchetypeRenderer` 与 `GuideMarkdownView`（全部基于 `@ep133/ui` 与 `flush` 细线） | 保持 `/__local-guide/` 不可用时的降级分支 |
+| [`apps/studio/src/components/learn/`](../../apps/studio/src/components/learn/TutorialWorkbench.tsx) | 已完成（P0–P4） | 已实现 `LearnHardwareUnit`、`LearnHardwareStatusBar`、`TutorialWorkbench`、`TutorialArchetypeRenderer` 与 `GuideMarkdownView`（全部基于 `@ep133/ui` 与 `flush` 细线） | 本地自动挂载 `/__local-guide/` 官方镜像（目录可切 Built-in），公网自动进入原创内置课程 |
 
 ---
 
@@ -238,7 +239,7 @@ export function compileTutorialDocument(
 | **P1：规则编译器 + 5 原型呈现 + 双向高亮（已完成）** | 实现 `control-registry.ts`、`compiler.ts`、`learn-store.ts`；复用 `@ep133/ui` 呈现 5 种页面原型，并在 `Ep133HardwareUnit` 接入无发光引导框与 `Ep133Screen` `PREVIEW` 叠加 | 单测验证全库 89 篇无遗漏归入 5 原型及键位抽取准确；全部 89 篇具备左面板联动与反向查章；`beat` 视图无回归 |
 | **P2：`7.1` / `7.2` 稀疏增强 + 听觉示范（已完成）** | 为 `7.1`（16 步）与 `7.2`（19 步）补充 `ChapterOverlay`（屏幕预期读数、可折叠编曲补课、`BrowserSynth` 四踩/反拍/时值/Swing 对比示范） | 无真机状态下可在左侧虚拟面板走通 `7.1` / `7.2` 全流程，试听示范时对应打击垫同步闪烁 |
 | **P3：USB 真机状态条 + `VerifyEngine`（已完成）** | 接入 `verify-engine.ts` 订阅 `realtimeBus` / `usePadsStore` / `useDeviceStore`；在教程顶部展示当前真机工程、组别与已装音色状态条 | 插上 EP-133 后可一键切入空项目 `P.06`；在真机选组、换采样、敲击打击垫可实时完成步骤打勾 |
-| **P4：高频章节扩展 + 公网版降级策略（待实施）** | 为第 8–12 章（采样、切片、效果器、`KEYS` 音阶、12.1 力度测试）按需补充 `ChapterOverlay`；完善公网无本地镜像时的原创入门课替代方案 | 第 7–12 章高频实操均具备预览与校验覆盖；公网部署环境下仍有可用的基础互动课程 |
+| **P4：高频章节扩展 + 公网版原创新手课程（已完成）** | 为第 8–12 章补充 `ChapterOverlay`（`KEYS`、采样切片、FX/推子、力度动态）与 `14.1` 组合键表格点击高亮；新增 `builtin-curriculum.ts` 原创中英 15 节完整课程 | 第 7–12 章均具备预览、示范与校验；公网无 `/__local-guide/` 时无缝运行完整互动教程 |
 
 ### 6.2 暂不在架构层锁死的细节
 

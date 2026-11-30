@@ -582,6 +582,9 @@ export interface Messages {
   learn: {
     tocToggle: string;
     tocTitle: string;
+    builtInTocTitle: string;
+    sourceOfficial: string;
+    sourceBuiltIn: string;
     searchPlaceholder: string;
     quickStartLabel: string;
     prevChapter: string;
@@ -613,6 +616,7 @@ export interface Messages {
     dismissNotice: string;
     tableFilterPlaceholder: string;
     noTableMatches: string;
+    tableRowHighlightHint: string;
     midiTableHint: string;
     childChapters: string;
     noControlsHint: string;
@@ -1507,6 +1511,9 @@ export const enMessages: Messages = {
   learn: {
     tocToggle: "Contents",
     tocTitle: "Official OS 2.5 Guide",
+    builtInTocTitle: "EP-133 Interactive Course",
+    sourceOfficial: "Official Local",
+    sourceBuiltIn: "Built-in",
     searchPlaceholder: "Filter chapters or topics…",
     quickStartLabel: "Quick Start",
     prevChapter: "Previous",
@@ -1539,6 +1546,7 @@ export const enMessages: Messages = {
     dismissNotice: "Dismiss",
     tableFilterPlaceholder: "Filter table rows…",
     noTableMatches: "No rows match this filter.",
+    tableRowHighlightHint: "Click any row below to highlight its keys on the left EP-133.",
     midiTableHint: "Click any row below to highlight and audition that pad on the left unit.",
     childChapters: "Subsections",
     noControlsHint: "No specific hardware key combo detected for this section.",

@@ -120,15 +120,21 @@ Press \`SOUND\` and select group \`A\`.
 `,
 };
 
-function stubGuideFetch() {
+function stubGuideFetch(localGuideAvailable = true) {
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url === "/__local-guide/catalog.json") {
+        if (!localGuideAvailable) {
+          return { ok: false, status: 404, json: async () => ({ error: "not found" }) };
+        }
         return { ok: true, status: 200, json: async () => SAMPLE_CATALOG };
       }
       if (url.startsWith("/__local-guide/doc")) {
+        if (!localGuideAvailable) {
+          return { ok: false, status: 404, text: async () => "" };
+        }
         const parsed = new URL(url, "http://127.0.0.1");
         const docPath = parsed.searchParams.get("path") ?? "";
         const content = SAMPLE_DOCS[docPath];
@@ -330,21 +336,42 @@ describe("Learn view & Interactive Tutorial UI", () => {
     expect(document.querySelector('[data-slot="screen-preview-badge"]')).not.toBeInTheDocument();
   });
 
-  it("shows fallback card when local guide mirror is unavailable and opens built-in guide drawer", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        ok: false,
-        status: 404,
-        json: async () => ({ error: "not found" }),
-      }),
+  it("loads original bilingual built-in interactive curriculum when local guide mirror returns 404", async () => {
+    stubGuideFetch(false);
+
+    render(<App />);
+
+    const learnTab = await screen.findByRole("tab", { name: "教程" });
+    fireEvent.click(learnTab);
+
+    // Built-in curriculum defaults to 7.1 with LCD PREVIEW and hardware highlight
+    expect(await screen.findByText("1. 选一个空白工程（P.06–P.09）")).toBeInTheDocument();
+    expect(document.querySelector('[data-slot="screen-preview-badge"]')).toBeInTheDocument();
+    expect(document.querySelector('[data-control-id="MAIN"]')).toHaveAttribute(
+      "data-tutorial-intent",
+      "hold",
     );
 
-    render(<TutorialWorkbench />);
+    // Language switch toggles built-in course to English
+    fireEvent.click(screen.getByRole("radio", { name: "EN" }));
+    expect(await screen.findByText("1. Select an Empty Project (P.06–P.09)")).toBeInTheDocument();
 
-    expect(await screen.findByText("本地官方指南镜像未加载")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "打开内置教程抽屉" }));
-    expect(useGuideStore.getState().open).toBe(true);
-    expect(useGuideStore.getState().tab).toBe("lessons");
+    // Reverse lookup resolves hardware click to built-in chapter 4
+    fireEvent.click(screen.getByRole("button", { name: "点左侧按键查章节" }));
+    const shiftControl = document.querySelector('[data-control-id="SHIFT"]');
+    expect(shiftControl).toBeTruthy();
+    if (shiftControl) fireEvent.click(shiftControl);
+    expect(await screen.findAllByText("Panel Zones, Keys & Modifiers")).not.toHaveLength(0);
+
+    // Open TOC -> jump to 14.1 Essential Key Combos -> clicking a row highlights its keys
+    fireEvent.click(screen.getByRole("button", { name: "目录" }));
+    expect(await screen.findByText(/EP-133 互动课程/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /14\.1.*Essential Key Combos/ }));
+    const commitRowCell = await screen.findByText("COMMIT Scene");
+    fireEvent.click(commitRowCell);
+    expect(useLearnStore.getState().baseHighlights).toEqual([
+      { id: "SHIFT", intent: "press" },
+      { id: "MAIN", intent: "press" },
+    ]);
   });
 });

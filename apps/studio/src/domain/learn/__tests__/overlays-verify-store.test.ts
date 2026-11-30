@@ -1,8 +1,10 @@
 import { parsePatternNotation } from "@ep133/core/pattern-parser";
 import { beforeEach, describe, expect, it } from "vitest";
+import { BUILTIN_GUIDE_CATALOG, getBuiltInTutorialMarkdown } from "@/domain/learn/builtin-curriculum";
 import { CHAPTER_OVERLAYS, getChapterOverlay } from "@/domain/learn/chapter-overlays";
 import { compileTutorialDocument } from "@/domain/learn/compiler";
-import type { GuideCatalogEntry } from "@/domain/learn/types";
+import { ALL_HARDWARE_CONTROL_IDS } from "@/domain/learn/control-registry";
+import type { GuideCatalogEntry, PageArchetype } from "@/domain/learn/types";
 import { createVerificationEvaluator, type VerificationSnapshot } from "@/domain/learn/verify-engine";
 import { useLearnStore } from "@/stores/learn-store";
 
@@ -78,6 +80,50 @@ describe("chapter-overlays", () => {
       for (const step of overlay?.steps ?? []) {
         expect(sectionAnchors.has(step.stepAnchor)).toBe(true);
       }
+    }
+  });
+});
+
+describe("builtin-curriculum (production P4 fallback)", () => {
+  it("compiles all built-in chapters in zh-CN and en, covers all 5 archetypes, and matches overlays 7.1–12", () => {
+    const archetypes = new Set<PageArchetype>();
+
+    for (const entry of BUILTIN_GUIDE_CATALOG) {
+      const children = BUILTIN_GUIDE_CATALOG.filter((c) => c.parent === entry.id);
+      const overlay = getChapterOverlay(entry.id);
+
+      for (const docPath of [entry.zhPath, entry.path]) {
+        const md = getBuiltInTutorialMarkdown(docPath);
+        expect(md).not.toBeNull();
+        if (!md) continue;
+
+        const compiled = compileTutorialDocument(md, entry, children, overlay, docPath);
+        archetypes.add(compiled.archetype);
+        expect(compiled.assets).toEqual([]);
+
+        if (overlay?.steps) {
+          const anchors = new Set(compiled.sections.map((s) => s.anchor));
+          for (const step of overlay.steps) {
+            expect(anchors.has(step.stepAnchor)).toBe(true);
+          }
+        }
+      }
+    }
+
+    expect(archetypes).toEqual(new Set(["hub", "step-flow", "table-ref", "topic-cards", "simple-note"]));
+  });
+
+  it("resolves all 40 hardware controls in reverse lookup against BUILTIN_GUIDE_CATALOG", () => {
+    useLearnStore.getState().resetLearnState();
+    const store = useLearnStore.getState();
+    store.setAvailableChapterIds(BUILTIN_GUIDE_CATALOG.map((e) => e.id));
+    store.setReverseLookup(true);
+
+    const catalogIds = new Set(BUILTIN_GUIDE_CATALOG.map((e) => e.id));
+    for (const controlId of ALL_HARDWARE_CONTROL_IDS) {
+      useLearnStore.getState().handleHardwareControlClick(controlId);
+      const resolved = useLearnStore.getState().selectedId;
+      expect(catalogIds.has(resolved)).toBe(true);
     }
   });
 });

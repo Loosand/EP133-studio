@@ -17,6 +17,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GuideMarkdownView } from "@/components/learn/GuideMarkdownView";
 import { highlightsToComboSteps } from "@/components/learn/LearnHardwareUnit";
+import { extractControlsFromMarkdown } from "@/domain/learn/control-registry";
 import type {
   AudioDemoSpec,
   ControlHighlight,
@@ -327,19 +328,26 @@ export function TutorialArchetypeRenderer({
     setBaseHighlights([ctrl]);
   };
 
-  const handleMidiTableRowClick = useMemo(() => {
-    if (doc.id !== "14.2") return undefined;
+  const handleTableRowClick = useMemo(() => {
+    if (doc.id === "14.2") {
+      return (cells: string[]) => {
+        const groupParsed = groupCellToId(cells[2] ?? "");
+        const padParsed = padCellToKeyAndId(cells[3] ?? "");
+        if (!groupParsed || !padParsed) return;
+        setBaseHighlights([
+          { id: groupParsed.ctrlId, intent: "press" },
+          { id: padParsed.ctrlId, intent: "press" },
+        ]);
+        const fullLabel = `${groupParsed.group}${padParsed.padKey}`;
+        if (GROUP_BASE[groupParsed.group] !== undefined) {
+          void useEditorStore.getState().auditionPad(fullLabel);
+        }
+      };
+    }
     return (cells: string[]) => {
-      const groupParsed = groupCellToId(cells[2] ?? "");
-      const padParsed = padCellToKeyAndId(cells[3] ?? "");
-      if (!groupParsed || !padParsed) return;
-      setBaseHighlights([
-        { id: groupParsed.ctrlId, intent: "press" },
-        { id: padParsed.ctrlId, intent: "press" },
-      ]);
-      const fullLabel = `${groupParsed.group}${padParsed.padKey}`;
-      if (GROUP_BASE[groupParsed.group] !== undefined) {
-        void useEditorStore.getState().auditionPad(fullLabel);
+      const rowControls = extractControlsFromMarkdown(cells.join(" "));
+      if (rowControls.length > 0) {
+        setBaseHighlights(rowControls);
       }
     };
   }, [doc.id, setBaseHighlights]);
@@ -581,11 +589,9 @@ export function TutorialArchetypeRenderer({
             className="w-full pl-8"
           />
         </div>
-        {doc.id === "14.2" ? (
-          <p className="m-0 rounded-sm border border-line bg-te-plate px-2.5 py-1.5 text-xs text-te-ink-2">
-            {ml.midiTableHint}
-          </p>
-        ) : null}
+        <p className="m-0 rounded-sm border border-line bg-te-plate px-2.5 py-1.5 text-xs text-te-ink-2">
+          {doc.id === "14.2" ? ml.midiTableHint : ml.tableRowHighlightHint}
+        </p>
         {doc.introMarkdown ? (
           <GuideMarkdownView
             markdown={doc.introMarkdown}
@@ -594,7 +600,7 @@ export function TutorialArchetypeRenderer({
             onHoverControl={handleHoverControl}
             onClickControl={handleClickControl}
             tableFilter={tableFilter}
-            onTableRowClick={handleMidiTableRowClick}
+            onTableRowClick={handleTableRowClick}
             noTableMatchesLabel={ml.noTableMatches}
           />
         ) : null}
@@ -607,7 +613,7 @@ export function TutorialArchetypeRenderer({
               onHoverControl={handleHoverControl}
               onClickControl={handleClickControl}
               tableFilter={tableFilter}
-              onTableRowClick={handleMidiTableRowClick}
+              onTableRowClick={handleTableRowClick}
             />
           </InstrumentSection>
         ))}
