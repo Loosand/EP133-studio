@@ -273,12 +273,12 @@ export function Ep133Screen({
   };
 
   return (
-    <div className="ko-display-bezel">
+    <div className="relative grid h-[27.22cqw] items-center overflow-hidden bg-[#070808] shadow-[inset_0_0.16cqw_#34373a,inset_0_-0.2cqw_#686b6c]">
       <svg
         viewBox="0 0 890 251"
         role="img"
         aria-label="EP-133 Super Segment Display"
-        className="block h-auto w-full select-none"
+        className="block h-full max-h-[27.22cqw] w-full select-none"
       >
         <rect width="890" height="251" fill="#000000" />
         <rect x="331" y="47" width="144" height="73" rx="5" fill="#0b0b0b" stroke="#1b1a19" strokeWidth="1" />
@@ -344,8 +344,19 @@ export function Ep133Screen({
         </g>
       </svg>
 
-      <div className="ko-display-glass" aria-hidden="true" />
-      <div ref={statusRef} className="ko-display-micro" aria-live="off">
+      <div
+        className="pointer-events-none absolute inset-0 shadow-[inset_0_0.2cqw_#faf9f221,inset_0_-0.2cqw_#0009]"
+        style={{
+          background:
+            "linear-gradient(140deg, transparent 53.9%, #9ba3b018 54.1%, #c9d3dc08 87%), linear-gradient(180deg, #fafbff12, transparent 19%, transparent 92%, #b3bac034)",
+        }}
+        aria-hidden="true"
+      />
+      <div
+        ref={statusRef}
+        className="pointer-events-none absolute bottom-[0.8cqw] left-[4.55cqw] max-w-[72%] truncate font-mono text-[1.55cqw] leading-none tracking-[0.03em] text-[#dda574]/80"
+        aria-live="off"
+      >
         {defaultStatus}
       </div>
     </div>
