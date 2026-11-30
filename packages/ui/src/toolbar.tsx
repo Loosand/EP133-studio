@@ -18,7 +18,7 @@ export function Toolbar({ className, ...props }: React.ComponentProps<typeof Too
       data-slot="toolbar"
       className={(state) =>
         cn(
-          "inline-flex flex-wrap items-center gap-1 rounded-[5px] border border-te-ink/15 bg-paper p-0.5",
+          "inline-flex flex-wrap items-center gap-1 rounded-md border border-line bg-paper p-0.5",
           typeof className === "function" ? className(state) : className,
         )
       }
@@ -65,7 +65,7 @@ export function ToolbarSeparator({
     <ToolbarSeparatorPrimitive
       data-slot="toolbar-separator"
       className={(state) =>
-        cn("mx-0.5 h-4 w-px bg-te-ink/15", typeof className === "function" ? className(state) : className)
+        cn("mx-0.5 h-4 w-px bg-line-subtle", typeof className === "function" ? className(state) : className)
       }
       {...props}
     />

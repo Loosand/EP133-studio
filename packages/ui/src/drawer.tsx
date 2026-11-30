@@ -40,7 +40,7 @@ export function DrawerContent({ className, ...props }: React.ComponentProps<type
       data-slot="drawer-content"
       className={(state) =>
         cn(
-          "fixed z-50 flex flex-col border-te-ink/20 bg-paper text-te-ink shadow-[-12px_0_32px_-12px_rgba(24,22,20,0.22)] outline-none",
+          "fixed z-50 flex flex-col border-line bg-paper text-te-ink shadow-[-12px_0_32px_-12px_rgba(24,22,20,0.22)] outline-none",
           "data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:w-[min(420px,92vw)] data-[side=right]:border-l",
           "data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:w-[min(420px,92vw)] data-[side=left]:border-r",
           "data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:max-h-[82dvh] data-[side=bottom]:border-t",

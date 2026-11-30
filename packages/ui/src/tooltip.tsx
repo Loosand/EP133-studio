@@ -27,7 +27,7 @@ export function TooltipContent({
       collisionPadding={collisionPadding}
       className={(state) =>
         cn(
-          "pointer-events-none z-50 max-w-[calc(100dvw-16px)] rounded-[4px] border border-te-ink/20 bg-paper p-2.5 text-left text-xs text-te-ink shadow-[var(--shadow-te)] outline-none",
+          "pointer-events-none z-50 max-w-[calc(100dvw-16px)] rounded-sm border border-line-strong bg-paper p-2.5 text-left text-xs text-te-ink shadow-[var(--shadow-te)] outline-none",
           typeof className === "function" ? className(state) : className,
         )
       }
@@ -45,7 +45,7 @@ export function TooltipShortcut({
       data-slot="tooltip-shortcut"
       className={(state) =>
         cn(
-          "rounded-[2px] border border-te-ink/25 bg-paper-2 px-1 py-0.5 font-mono text-[9px] font-semibold text-te-ink",
+          "rounded-xs border border-line bg-paper-2 px-1 py-0.5 font-mono text-[9px] font-semibold text-te-ink",
           typeof className === "function" ? className(state) : className,
         )
       }

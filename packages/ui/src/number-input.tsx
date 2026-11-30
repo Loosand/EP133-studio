@@ -51,7 +51,7 @@ export function NumberInputGroup({
       data-slot="number-input-group"
       className={(state) =>
         cn(
-          "inline-flex h-7 items-center overflow-hidden rounded-[4px] border border-te-ink/20 bg-white text-te-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] focus-within:border-te-orange focus-within:outline-2 focus-within:outline-te-orange/30",
+          "inline-flex h-7 items-center overflow-hidden rounded-md border border-line bg-white text-te-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] transition-colors hover:border-line-strong focus-within:border-te-orange focus-within:ring-2 focus-within:ring-te-orange/30 has-[[aria-invalid=true]]:border-te-red has-[[aria-invalid=true]]:ring-2 has-[[aria-invalid=true]]:ring-te-red/20 data-[disabled]:opacity-45 data-[disabled]:pointer-events-none",
           typeof className === "function" ? className(state) : className,
         )
       }
@@ -69,7 +69,7 @@ export function NumberInputControl({
       data-slot="number-input-control"
       className={(state) =>
         cn(
-          "h-full w-14 bg-transparent px-1.5 text-center font-num text-xs font-bold tabular-nums text-te-ink outline-none",
+          "h-full w-14 bg-transparent px-1.5 text-center font-num text-xs font-bold tabular-nums text-te-ink outline-none disabled:cursor-not-allowed",
           typeof className === "function" ? className(state) : className,
         )
       }
@@ -88,7 +88,7 @@ export function NumberInputDecrement({
       data-slot="number-input-decrement"
       className={(state) =>
         cn(
-          "inline-flex h-full w-6 shrink-0 items-center justify-center border-r border-te-ink/14 bg-paper-2 text-te-ink transition-colors hover:bg-paper-3 active:bg-te-ink/10 disabled:opacity-40 cursor-pointer",
+          "inline-flex h-full w-6 shrink-0 items-center justify-center border-r border-line-subtle bg-paper-2 text-te-ink transition-colors hover:bg-paper-3 active:bg-te-ink/10 disabled:opacity-45 disabled:pointer-events-none cursor-pointer",
           typeof className === "function" ? className(state) : className,
         )
       }
@@ -109,7 +109,7 @@ export function NumberInputIncrement({
       data-slot="number-input-increment"
       className={(state) =>
         cn(
-          "inline-flex h-full w-6 shrink-0 items-center justify-center border-l border-te-ink/14 bg-paper-2 text-te-ink transition-colors hover:bg-paper-3 active:bg-te-ink/10 disabled:opacity-40 cursor-pointer",
+          "inline-flex h-full w-6 shrink-0 items-center justify-center border-l border-line-subtle bg-paper-2 text-te-ink transition-colors hover:bg-paper-3 active:bg-te-ink/10 disabled:opacity-45 disabled:pointer-events-none cursor-pointer",
           typeof className === "function" ? className(state) : className,
         )
       }

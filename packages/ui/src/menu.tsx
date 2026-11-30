@@ -42,7 +42,7 @@ export function MenuContent({
       sideOffset={sideOffset}
       className={(state) =>
         cn(
-          "z-50 min-w-52 max-w-[min(320px,calc(100dvw-16px))] max-h-[var(--available-height,100dvh)] overflow-y-auto rounded-[8px] border border-te-ink/16 bg-paper p-1.5 text-te-ink shadow-te outline-none",
+          "z-50 min-w-52 max-w-[min(320px,calc(100dvw-16px))] max-h-[var(--available-height,100dvh)] overflow-y-auto rounded-lg border border-line bg-paper p-1.5 text-te-ink shadow-te outline-none",
           typeof className === "function" ? className(state) : className,
         )
       }
@@ -57,7 +57,7 @@ export function MenuItem({ className, ...props }: React.ComponentProps<typeof Me
       data-slot="menu-item"
       className={(state) =>
         cn(
-          "flex w-full items-center justify-between gap-2 rounded-[4px] px-2.5 py-1.5 text-left font-mono text-[11px] font-bold text-te-ink outline-none select-none cursor-pointer data-[highlighted]:bg-te-orange-soft/60 data-[disabled]:opacity-45 data-[disabled]:pointer-events-none",
+          "flex w-full items-center justify-between gap-2 rounded-sm px-2.5 py-1.5 text-left font-mono text-[11px] font-bold text-te-ink outline-none select-none cursor-pointer data-[highlighted]:bg-te-orange-soft/60 data-[disabled]:opacity-45 data-[disabled]:pointer-events-none",
           typeof className === "function" ? className(state) : className,
         )
       }
@@ -86,7 +86,7 @@ export function MenuSeparator({ className, ...props }: React.ComponentProps<type
   return (
     <MenuSeparatorPrimitive
       data-slot="menu-separator"
-      className={cn("my-1 h-px bg-te-ink/10", className)}
+      className={cn("my-1 h-px bg-line-subtle", className)}
       {...props}
     />
   );

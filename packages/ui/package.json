@@ -17,6 +17,7 @@
     "./dialog": "./src/dialog.tsx",
     "./drawer": "./src/drawer.tsx",
     "./fader": "./src/fader.tsx",
+    "./field": "./src/field.tsx",
     "./file-input": "./src/file-input.tsx",
     "./input": "./src/input.tsx",
     "./instrument-section": "./src/instrument-section.tsx",

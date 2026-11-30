@@ -16,7 +16,17 @@ const meta = {
   argTypes: {
     variant: {
       control: "select",
-      options: ["default", "primary", "dark", "outline", "tactile", "subtle", "ghost", "ghost-dark"],
+      options: [
+        "default",
+        "primary",
+        "dark",
+        "destructive",
+        "outline",
+        "tactile",
+        "subtle",
+        "ghost",
+        "ghost-dark",
+      ],
     },
     size: {
       control: "select",
@@ -47,6 +57,7 @@ export const Variants: Story = {
           <Button variant="default">Default</Button>
           <Button variant="primary">Primary</Button>
           <Button variant="dark">Dark</Button>
+          <Button variant="destructive">Destructive</Button>
           <Button variant="outline">Outline</Button>
           <Button variant="tactile">Tactile</Button>
           <Button variant="subtle">Subtle</Button>

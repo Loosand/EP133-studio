@@ -70,7 +70,7 @@ export function Fader({
         >
           <SliderTrack
             className={cn(
-              "relative rounded-[2px] border border-te-ink/20 bg-paper-2 shadow-[inset_0_1px_2px_rgba(35,31,32,0.16)]",
+              "relative rounded-xs border border-line bg-paper-2 shadow-[inset_0_1px_2px_rgba(35,31,32,0.16)]",
               vertical ? "h-full w-2" : "h-2 w-full",
             )}
           >
@@ -80,10 +80,10 @@ export function Fader({
             <SliderThumb
               aria-label={ariaLabel ?? (typeof label === "string" ? label : undefined)}
               className={cn(
-                "border border-te-ink/40 bg-paper shadow-[0_1.5px_2px_rgba(35,31,32,0.28)] outline-none transition-transform focus-visible:ring-2 focus-visible:ring-te-orange",
+                "border border-line-strong bg-paper shadow-[0_1.5px_2px_rgba(35,31,32,0.28)] outline-none transition-transform focus-visible:border-te-orange focus-visible:ring-2 focus-visible:ring-te-orange/35",
                 vertical
-                  ? "h-3.5 w-6 rounded-[2px] after:absolute after:inset-x-1 after:top-1/2 after:h-px after:-translate-y-1/2 after:bg-te-ink/40"
-                  : "h-5 w-3 rounded-[2px]",
+                  ? "h-3.5 w-6 rounded-xs after:absolute after:inset-x-1 after:top-1/2 after:h-px after:-translate-y-1/2 after:bg-te-ink/40"
+                  : "h-5 w-3 rounded-xs",
               )}
             />
           </SliderTrack>

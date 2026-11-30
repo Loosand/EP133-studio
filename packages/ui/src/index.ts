@@ -41,6 +41,16 @@ export {
 } from "./drawer";
 export { Fader, type FaderProps } from "./fader";
 export {
+  Field,
+  FieldDescription,
+  type FieldDescriptionProps,
+  FieldError,
+  type FieldErrorProps,
+  FieldLabel,
+  type FieldLabelProps,
+  type FieldProps,
+} from "./field";
+export {
   createFileInputController,
   FileInput,
   FileInputDropzone,

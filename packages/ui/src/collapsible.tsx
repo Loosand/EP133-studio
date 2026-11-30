@@ -27,7 +27,7 @@ export function CollapsibleTrigger({
       data-slot="collapsible-trigger"
       className={(state) =>
         cn(
-          "inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-te-ink cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-te-orange",
+          "inline-flex items-center gap-1.5 rounded-sm font-mono text-xs font-semibold text-te-ink cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-te-orange/35",
           typeof className === "function" ? className(state) : className,
         )
       }

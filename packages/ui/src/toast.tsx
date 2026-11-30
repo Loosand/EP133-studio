@@ -43,7 +43,7 @@ export function Toast({ className, ...props }: React.ComponentProps<typeof Toast
       data-slot="toast"
       className={(state) =>
         cn(
-          "flex items-start gap-2.5 rounded-[6px] border border-te-ink/20 bg-paper px-3 py-2.5 text-te-ink shadow-[var(--shadow-te)]",
+          "flex items-start gap-2.5 rounded-md border border-line bg-paper px-3 py-2.5 text-te-ink shadow-[var(--shadow-te)]",
           typeof className === "function" ? className(state) : className,
         )
       }
@@ -81,7 +81,7 @@ export function ToastAction({ className, ...props }: React.ComponentProps<typeof
       data-slot="toast-action"
       className={(state) =>
         cn(
-          "rounded-[3px] border border-te-ink/25 bg-paper-2 px-2 py-0.5 font-mono text-[10px] font-bold text-te-ink hover:border-te-ink cursor-pointer",
+          "rounded-sm border border-line-strong bg-paper-2 px-2 py-0.5 font-mono text-[10px] font-bold text-te-ink hover:border-te-ink cursor-pointer",
           typeof className === "function" ? className(state) : className,
         )
       }
@@ -96,7 +96,7 @@ export function ToastClose({ className, ...props }: React.ComponentProps<typeof 
       data-slot="toast-close"
       className={(state) =>
         cn(
-          "rounded-[3px] p-0.5 text-te-muted hover:bg-paper-2 hover:text-te-ink cursor-pointer",
+          "rounded-sm p-0.5 text-te-muted hover:bg-paper-2 hover:text-te-ink cursor-pointer",
           typeof className === "function" ? className(state) : className,
         )
       }

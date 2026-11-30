@@ -58,7 +58,7 @@ export function MeterTrack({ className, ...props }: React.ComponentProps<typeof 
       data-slot="meter-track"
       className={(state) =>
         cn(
-          "relative h-2 w-full overflow-hidden rounded-[2px] border border-te-ink/15 bg-paper-2",
+          "relative h-2 w-full overflow-hidden rounded-xs border border-line-subtle bg-paper-2",
           typeof className === "function" ? className(state) : className,
         )
       }

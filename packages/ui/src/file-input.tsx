@@ -55,7 +55,7 @@ export function FileInputDropzone({
       data-slot="file-input-dropzone"
       className={(state) =>
         cn(
-          "rounded-[6px] border border-dashed border-te-ink/25 bg-paper p-3 text-center transition-colors",
+          "rounded-md border border-dashed border-line-strong bg-paper p-3 text-center transition-colors",
           "data-[dragging]:border-te-orange data-[dragging]:bg-te-orange-soft/35",
           typeof className === "function" ? className(state) : className,
         )
@@ -83,7 +83,7 @@ export function FileInputItem({ className, ...props }: React.ComponentProps<type
       data-slot="file-input-item"
       className={(state) =>
         cn(
-          "flex items-center justify-between gap-2 rounded-[4px] border border-te-ink/15 bg-white px-2.5 py-1 text-xs",
+          "flex items-center justify-between gap-2 rounded-sm border border-line-subtle bg-white px-2.5 py-1 text-xs",
           typeof className === "function" ? className(state) : className,
         )
       }
@@ -101,7 +101,7 @@ export function FileInputItemRemove({
       data-slot="file-input-item-remove"
       className={(state) =>
         cn(
-          "rounded-[3px] px-1.5 py-0.5 font-mono text-[10px] text-te-muted hover:bg-paper-2 hover:text-te-ink cursor-pointer",
+          "rounded-xs px-1.5 py-0.5 font-mono text-[10px] text-te-muted hover:bg-paper-2 hover:text-te-ink cursor-pointer",
           typeof className === "function" ? className(state) : className,
         )
       }

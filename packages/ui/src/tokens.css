@@ -43,6 +43,17 @@
   --font-sans: "Helvetica Neue", Helvetica, "PingFang SC", "Noto Sans SC", Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
+  /* 3 级边框层级 */
+  --color-line-subtle: rgba(35, 31, 32, 0.10);
+  --color-line: rgba(35, 31, 32, 0.16);
+  --color-line-strong: rgba(35, 31, 32, 0.30);
+
+  /* 4 级工业圆角标尺 */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
   /* 精密仪器阴影 */
   --shadow-te: 0 1px 2px rgba(24, 22, 20, 0.05), 0 14px 32px -18px rgba(24, 22, 20, 0.16);
   --shadow-te-sm: 0 1px 2px rgba(24, 22, 20, 0.05), 0 6px 16px -12px rgba(24, 22, 20, 0.12);

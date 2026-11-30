@@ -154,7 +154,7 @@ export function Knob({
         onKeyDown={onKeyDown}
         onDoubleClick={onDoubleClick}
         className={cn(
-          "relative inline-flex items-center justify-center touch-none outline-none rounded-full focus-visible:ring-2 focus-visible:ring-te-orange",
+          "relative inline-flex items-center justify-center touch-none outline-none rounded-full focus-visible:ring-2 focus-visible:ring-te-orange/35",
           disabled ? "opacity-45 cursor-not-allowed" : "cursor-ns-resize",
         )}
         style={{ width: boxSize, height: boxSize }}

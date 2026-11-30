@@ -27,10 +27,10 @@ const preview: Preview = {
       storySort: {
         order: [
           "Overview",
-          ["Introduction", "Design Tokens", "Brand"],
-          "Components",
-          "Instrument",
+          ["Introduction", "Design Tokens", "Control Norms", "Brand"],
           "EP-133",
+          "Instrument",
+          "Components",
           "Studio",
         ],
       },

@@ -7,7 +7,7 @@ import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigg
 export type StatusPillTone = "neutral" | "good" | "warn" | "orange" | "danger";
 
 const TONE_CLASS: Record<StatusPillTone, string> = {
-  neutral: "border-te-ink/18 bg-paper-2 text-te-ink-2",
+  neutral: "border-line bg-paper-2 text-te-ink-2",
   good: "border-good/40 bg-good/10 text-te-ink",
   warn: "border-warn/50 bg-warn/15 text-te-ink",
   orange: "border-te-orange/45 bg-te-orange-soft/45 text-te-ink",
@@ -37,7 +37,7 @@ export function StatusPill({ tone = "neutral", label, count, title, details, cla
       <span className={cn("size-1.5 shrink-0 rounded-full", DOT_CLASS[tone])} aria-hidden="true" />
       <span className="truncate font-mono text-[11px] font-medium">{label}</span>
       {count !== undefined ? (
-        <span className="rounded-[2px] bg-te-ink/10 px-1 font-num text-[10px] font-bold">{count}</span>
+        <span className="rounded-xs bg-te-ink/10 px-1 font-num text-[10px] font-bold">{count}</span>
       ) : null}
     </span>
   );

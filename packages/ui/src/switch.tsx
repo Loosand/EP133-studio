@@ -12,10 +12,11 @@ export function Switch({ className, children, ...props }: SwitchProps) {
       data-slot="switch"
       className={(state) =>
         cn(
-          "group relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-te-ink/25 bg-paper-3 p-0.5 transition-colors outline-none cursor-pointer",
+          "group relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-line-strong bg-paper-3 p-0.5 transition-colors outline-none cursor-pointer",
           "data-[checked]:border-te-orange data-[checked]:bg-te-orange",
-          "focus-visible:outline-2 focus-visible:outline-te-orange focus-visible:outline-offset-2",
-          "disabled:opacity-45 disabled:cursor-not-allowed",
+          "focus-visible:border-te-orange focus-visible:ring-2 focus-visible:ring-te-orange/30",
+          "aria-invalid:border-te-red aria-invalid:ring-2 aria-invalid:ring-te-red/20",
+          "disabled:opacity-45 disabled:pointer-events-none",
           typeof className === "function" ? className(state) : className,
         )
       }

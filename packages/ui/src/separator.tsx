@@ -15,7 +15,7 @@ export function Separator({
       orientation={orientation}
       className={(state) =>
         cn(
-          "shrink-0 bg-te-ink/15",
+          "shrink-0 bg-line-subtle",
           orientation === "vertical" ? "h-4 w-px" : "h-px w-full",
           typeof className === "function" ? className(state) : className,
         )

@@ -27,7 +27,7 @@ export function SelectTrigger({
       data-slot="select-trigger"
       className={(state) =>
         cn(
-          "inline-flex items-center justify-between gap-1.5 rounded-[5px] border border-te-ink/16 bg-white px-2.5 py-1 font-mono text-[11px] font-medium text-te-ink shadow-[0_1px_1px_rgba(0,0,0,0.03)] cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-te-orange focus-visible:outline-offset-2 hover:border-te-ink/28 disabled:opacity-50 disabled:pointer-events-none",
+          "inline-flex h-7 items-center justify-between gap-1.5 rounded-md border border-line bg-white px-2.5 font-mono text-[11px] font-medium text-te-ink shadow-[0_1px_1px_rgba(0,0,0,0.03)] cursor-pointer outline-none transition-colors hover:border-line-strong focus-visible:border-te-orange focus-visible:ring-2 focus-visible:ring-te-orange/30 aria-invalid:border-te-red aria-invalid:ring-2 aria-invalid:ring-te-red/20 disabled:opacity-45 disabled:pointer-events-none",
           typeof className === "function" ? className(state) : className,
         )
       }
@@ -54,7 +54,7 @@ export function SelectContent({
       sideOffset={sideOffset}
       className={(state) =>
         cn(
-          "z-50 max-h-[min(260px,var(--available-height,260px))] min-w-[min(var(--anchor-width),calc(100dvw-16px))] max-w-[calc(100dvw-16px)] overflow-y-auto rounded-[6px] border border-te-ink/16 bg-paper p-1 text-te-ink shadow-[var(--shadow-te)] outline-none",
+          "z-50 max-h-[min(260px,var(--available-height,260px))] min-w-[min(var(--anchor-width),calc(100dvw-16px))] max-w-[calc(100dvw-16px)] overflow-y-auto rounded-lg border border-line bg-paper p-1 text-te-ink shadow-[var(--shadow-te)] outline-none",
           typeof className === "function" ? className(state) : className,
         )
       }
@@ -71,6 +71,7 @@ export interface SelectFieldProps {
   title?: string;
   "aria-label"?: string;
   "aria-labelledby"?: string;
+  "aria-invalid"?: boolean | "true" | "false";
   items: (FieldOption | FieldGroup)[];
   value: string;
   onValueChange: (value: string) => void;
@@ -131,7 +132,7 @@ export function SelectField({
       <SelectTriggerPrimitive
         data-width-label={widthLabel}
         className={cn(
-          "inline-grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5 rounded-[5px] border border-te-ink/16 bg-white px-2 py-1 text-left font-mono text-[11px] text-te-ink cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-te-orange hover:border-te-ink/28 before:invisible before:col-start-1 before:row-start-1 before:truncate before:content-[attr(data-width-label)] disabled:cursor-default disabled:opacity-50",
+          "inline-grid h-7 min-w-0 max-w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5 rounded-md border border-line bg-white px-2.5 text-left font-mono text-[11px] text-te-ink shadow-[0_1px_1px_rgba(0,0,0,0.03)] cursor-pointer outline-none transition-colors hover:border-line-strong focus-visible:border-te-orange focus-visible:ring-2 focus-visible:ring-te-orange/30 aria-invalid:border-te-red aria-invalid:ring-2 aria-invalid:ring-te-red/20 before:invisible before:col-start-1 before:row-start-1 before:truncate before:content-[attr(data-width-label)] disabled:pointer-events-none disabled:opacity-45",
           className,
         )}
         {...props}
@@ -172,7 +173,7 @@ export function SelectItem({
       data-slot="select-item"
       className={(state) =>
         cn(
-          "flex items-center justify-between gap-2 rounded-[4px] px-2 py-1.5 font-mono text-[11px] text-te-ink outline-none select-none cursor-pointer data-[highlighted]:bg-te-orange-soft/55 data-[selected]:font-bold data-[disabled]:opacity-45",
+          "flex items-center justify-between gap-2 rounded-sm px-2 py-1.5 font-mono text-[11px] text-te-ink outline-none select-none cursor-pointer data-[highlighted]:bg-te-orange-soft/55 data-[selected]:font-bold data-[disabled]:opacity-45",
           typeof className === "function" ? className(state) : className,
         )
       }

@@ -14,26 +14,41 @@ function ScreenPreview({ playing = false }: { playing?: boolean }) {
   }, [playing]);
 
   return (
-    <div className="ko ko-studio-panel" style={{ aspectRatio: "auto", width: 440, maxWidth: "100%" }}>
-      <Ep133Screen
-        ref={screen}
-        activeGroup="A"
-        playing={playing}
-        loop={playing}
-        connected={playing}
-        browserSound={!playing}
-        activeMode="main"
-        bpmActive={playing}
-        swingActive={playing}
-        faderActive={false}
-        dialXActive={false}
-        dialYActive={false}
-      />
+    <div style={{ width: 440, maxWidth: "100%" }}>
+      <div className="w-full [container-type:inline-size]">
+        <Ep133Screen
+          ref={screen}
+          activeGroup="A"
+          playing={playing}
+          loop={playing}
+          connected={playing}
+          browserSound={!playing}
+          activeMode="main"
+          bpmActive={playing}
+          swingActive={playing}
+          faderActive={false}
+          dialXActive={false}
+          dialYActive={false}
+        />
+      </div>
     </div>
   );
 }
 
-const meta = { title: "EP-133/Display", component: ScreenPreview } satisfies Meta<typeof ScreenPreview>;
+const meta = {
+  title: "EP-133/Display",
+  component: ScreenPreview,
+  tags: ["autodocs"],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          "1:1 vector segment LCD (`Ep133Screen`) driven via `cqw` units inside a container-query wrapper.",
+      },
+    },
+  },
+} satisfies Meta<typeof ScreenPreview>;
+
 export default meta;
 type Story = StoryObj<typeof meta>;
 

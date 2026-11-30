@@ -13,7 +13,7 @@ export function Checkbox({ className, ...props }: CheckboxProps) {
       data-slot="checkbox"
       className={(state) =>
         cn(
-          "inline-flex size-4 shrink-0 items-center justify-center rounded-[3px] border border-te-ink/35 bg-white text-te-ink transition-colors cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-te-orange focus-visible:outline-offset-2 disabled:opacity-45 disabled:pointer-events-none data-[checked]:border-te-orange data-[checked]:bg-te-orange",
+          "inline-flex size-4 shrink-0 items-center justify-center rounded-sm border border-line-strong bg-white text-te-ink transition-colors cursor-pointer outline-none hover:border-te-ink focus-visible:border-te-orange focus-visible:ring-2 focus-visible:ring-te-orange/30 aria-invalid:border-te-red aria-invalid:ring-2 aria-invalid:ring-te-red/20 disabled:opacity-45 disabled:pointer-events-none data-[checked]:border-te-orange data-[checked]:bg-te-orange",
           typeof className === "function" ? className(state) : className,
         )
       }

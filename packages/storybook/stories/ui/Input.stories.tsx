@@ -1,4 +1,4 @@
-import { Input, Textarea } from "@ep133/ui";
+import { Field, FieldDescription, FieldError, FieldLabel, Input, Textarea } from "@ep133/ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useId, useState } from "react";
 import { DarkSurface, DemoSection } from "./_doc-helpers";
@@ -80,27 +80,26 @@ export const FormExample: Story = {
   render: () => {
     const titleId = useId();
     const slotId = useId();
+    const invalidId = useId();
     const [name, setName] = useState("P04 — Warm Dub Chord");
     return (
-      <div className="flex w-[320px] max-w-full flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <label
-            htmlFor={titleId}
-            className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-te-ink-2"
-          >
+      <div className="flex w-[320px] max-w-full flex-col gap-4">
+        <Field>
+          <FieldLabel htmlFor={titleId} required>
             Pattern Title
-          </label>
+          </FieldLabel>
           <Input id={titleId} value={name} onChange={(e) => setName(e.target.value)} />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label
-            htmlFor={slotId}
-            className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-te-muted"
-          >
-            Hardware Slot (Locked)
-          </label>
+          <FieldDescription>Displayed in the Studio pattern switcher and JSON backup.</FieldDescription>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor={invalidId}>Target Sample Slot</FieldLabel>
+          <Input id={invalidId} aria-invalid defaultValue="Slot 1024" />
+          <FieldError>Sample slot must stay between 001 and 999.</FieldError>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor={slotId}>Hardware Slot (Locked)</FieldLabel>
           <Input id={slotId} defaultValue="Bank B · Pad 05" disabled />
-        </div>
+        </Field>
       </div>
     );
   },

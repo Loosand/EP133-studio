@@ -36,7 +36,7 @@ export function InstrumentSection({
     <>
       <div className="flex min-w-0 items-center gap-2">
         {index ? (
-          <span className="inline-flex h-4 min-w-5 items-center justify-center rounded-[2px] border border-te-ink/18 bg-paper-2 px-1 font-num text-[10px] font-bold text-te-ink-2">
+          <span className="inline-flex h-4 min-w-5 items-center justify-center rounded-xs border border-line bg-paper-2 px-1 font-num text-[10px] font-bold text-te-ink-2">
             {index}
           </span>
         ) : null}
@@ -59,11 +59,11 @@ export function InstrumentSection({
         open={open}
         onOpenChange={onOpenChange}
         className={cn(
-          "overflow-hidden rounded-[6px] border border-te-ink/15 bg-paper shadow-[inset_0_1px_0_rgba(255,255,255,0.8),var(--shadow-te-sm)]",
+          "overflow-hidden rounded-md border border-line bg-paper shadow-[inset_0_1px_0_rgba(255,255,255,0.8),var(--shadow-te-sm)]",
           className,
         )}
       >
-        <div className="flex items-center justify-between gap-2 border-b border-te-ink/10 bg-paper-2/60 px-3 py-2">
+        <div className="flex items-center justify-between gap-2 border-b border-line-subtle bg-paper-2/60 px-3 py-2">
           <CollapsibleTrigger className="group min-w-0 flex-1 justify-start">
             <ChevronDownIcon
               className="size-3.5 shrink-0 text-te-muted transition-transform duration-150 group-data-[open]:rotate-0 -rotate-90"
@@ -81,11 +81,11 @@ export function InstrumentSection({
     <section
       data-slot="instrument-section"
       className={cn(
-        "overflow-hidden rounded-[6px] border border-te-ink/15 bg-paper shadow-[inset_0_1px_0_rgba(255,255,255,0.8),var(--shadow-te-sm)]",
+        "overflow-hidden rounded-md border border-line bg-paper shadow-[inset_0_1px_0_rgba(255,255,255,0.8),var(--shadow-te-sm)]",
         className,
       )}
     >
-      <header className="flex items-center justify-between gap-2 border-b border-te-ink/10 bg-paper-2/60 px-3 py-2">
+      <header className="flex items-center justify-between gap-2 border-b border-line-subtle bg-paper-2/60 px-3 py-2">
         {headerContent}
       </header>
       <div className={cn("p-3", bodyClassName)}>{children}</div>

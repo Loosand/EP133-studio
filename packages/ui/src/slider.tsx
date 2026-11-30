@@ -78,10 +78,10 @@ export function Slider({
             aria-label={ariaLabel}
             aria-labelledby={ariaLabelledBy}
             className={cn(
-              "border bg-white shadow-[0_1px_2px_rgba(0,0,0,0.24)] outline-none transition-transform focus-visible:ring-2 focus-visible:ring-te-orange",
+              "border bg-white shadow-[0_1px_2px_rgba(0,0,0,0.24)] outline-none transition-transform focus-visible:border-te-orange focus-visible:ring-2 focus-visible:ring-te-orange/35",
               vertical
-                ? "h-3 w-5 rounded-[3px] border-te-ink/40 hover:scale-105"
-                : "size-3.5 rounded-full border-te-ink/35 hover:scale-110",
+                ? "h-3 w-5 rounded-xs border-line-strong hover:scale-105"
+                : "size-3.5 rounded-full border-line-strong hover:scale-110",
             )}
           />
         </SliderTrack>

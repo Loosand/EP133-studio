@@ -43,7 +43,7 @@ export function PopoverContent({
       sideOffset={sideOffset}
       className={(state) =>
         cn(
-          "z-50 w-72 max-w-[calc(100dvw-16px)] max-h-[var(--available-height,100dvh)] overflow-y-auto rounded-[8px] border border-te-ink/16 bg-paper p-3 text-xs text-te-ink shadow-[var(--shadow-te)] outline-none",
+          "z-50 w-72 max-w-[calc(100dvw-16px)] max-h-[var(--available-height,100dvh)] overflow-y-auto rounded-lg border border-line bg-paper p-3 text-xs text-te-ink shadow-[var(--shadow-te)] outline-none",
           typeof className === "function" ? className(state) : className,
         )
       }

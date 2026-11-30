@@ -55,7 +55,7 @@ export function DialogContent({ className, ...props }: React.ComponentProps<type
       data-slot="dialog-content"
       className={(state) =>
         cn(
-          "fixed top-1/2 left-1/2 z-50 w-[min(460px,92vw)] -translate-x-1/2 -translate-y-1/2 rounded-[8px] border border-te-ink/20 bg-paper p-4 text-te-ink shadow-[var(--shadow-te)] outline-none",
+          "fixed top-1/2 left-1/2 z-50 w-[min(460px,92vw)] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-line bg-paper p-4 text-te-ink shadow-[var(--shadow-te)] outline-none",
           typeof className === "function" ? className(state) : className,
         )
       }
@@ -132,7 +132,7 @@ export function AlertDialogContent({
       data-slot="alert-dialog-content"
       className={(state) =>
         cn(
-          "fixed top-1/2 left-1/2 z-50 w-[min(420px,92vw)] -translate-x-1/2 -translate-y-1/2 rounded-[8px] border border-te-ink/25 bg-paper p-4 text-te-ink shadow-[var(--shadow-te)] outline-none",
+          "fixed top-1/2 left-1/2 z-50 w-[min(420px,92vw)] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-line-strong bg-paper p-4 text-te-ink shadow-[var(--shadow-te)] outline-none",
           typeof className === "function" ? className(state) : className,
         )
       }
