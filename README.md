@@ -15,62 +15,68 @@
 
 # EP-133 Studio
 
-An open-source MCP server, 1:1 hardware workbench, and 46.875 kHz sound designer connecting any AI Agent directly to your Teenage Engineering EP-133 K.O. II.
+An open-source, browser-first 1:1 workbench, 46.875 kHz sound designer, and Remote MCP companion for your Teenage Engineering EP-133 K.O. II.
 
-Connect **Claude Code**, **Cursor**, **Antigravity**, **Windsurf**, **Codex**, or **Claude Desktop** over USB-C MIDI and Audio. Your Agent writes beats and arrangements in compact [step notation](docs/en/NOTATION.md), designs or auto-chops [layered instruments](docs/en/SOUND_DESIGN.md), and hot-swaps edits cleanly on bar boundaries without stopping the groove.
+Run directly in Chrome at **[ep133-studio.vercel.app/studio](https://ep133-studio.vercel.app/studio)** (zero install, 222 built-in CC0/MIT samples, Web MIDI + OPFS backup), or connect **Codex**, **Claude Code**, **Cursor**, **Antigravity**, or **Windsurf** via Cloudflare Remote MCP (`apps/mcp-relay`) so AI Agents compose beats in [step notation](docs/en/NOTATION.md), edit [layered instruments](docs/en/SOUND_DESIGN.md), and drive your live Studio & USB hardware in real time.
 
-Prefer hardware setup details or a quick browser tryout first? Read [DEVICE.md](docs/en/DEVICE.md), switch on the built-in browser simulator when traveling light, or explore the experimental preview at [ep133-studio.vercel.app](https://ep133-studio.vercel.app).
+See [DEVICE.md](docs/en/DEVICE.md) for USB-C MIDI / SysEx setup details and [WEB_FIRST_ARCHITECTURE.md](docs/architecture/WEB_FIRST_ARCHITECTURE.md) for the pure-browser + Remote MCP architecture.
 
 <p align="center">
   <img src="./screenshots/en/overview.png" alt="EP-133 Studio Beat Workbench: 1:1 EP-133 unit and multi-track Step Grid" width="920">
 </p>
 
-## Getting started
+## Getting started (Zero Install)
 
-To build from source, use stable Rust, Node.js 22.12 or later, and pnpm. On Debian or Ubuntu, install `libasound2-dev` and `pkg-config` before building. Connect your EP-133 K.O. II over USB-C for hardware access.
+1. **Open the Studio in Chrome**: visit [ep133-studio.vercel.app/studio](https://ep133-studio.vercel.app/studio). Play right away with the 222 built-in CC0/MIT samples, or plug in your EP-133 K.O. II via USB-C and grant Web MIDI SysEx access.
+2. **Enable Remote MCP**: click **MCP** in the topbar, click **Connect Relay**, and copy your unique Remote MCP endpoint URL (`https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<TOKEN>`). Keep the Studio tab open while your Agent works.
+3. **Register in your AI client**:
 
-Give this prompt to your AI Agent (**Claude Code**, **Cursor**, **Antigravity**, **Windsurf**, **Codex**, etc.):
-
-```text
-Clone https://github.com/Loosand/EP133-studio, follow the README to build the React workbench and Rust release, register the koii-studio-server executable as the "ep133-studio" MCP server, connect to my EP-133 over USB MIDI, and open the workbench.
-```
+   - **Codex CLI**:
+     ```bash
+     codex mcp add ep133-studio --url "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<YOUR_SESSION_TOKEN>"
+     ```
+   - **Claude Code**:
+     ```bash
+     claude mcp add --transport http ep133-studio "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<YOUR_SESSION_TOKEN>"
+     ```
+   - **Cursor / Antigravity / Windsurf (`mcpServers` JSON)**:
+     ```json
+     {
+       "mcpServers": {
+         "ep133-studio": {
+           "type": "http",
+           "url": "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<YOUR_SESSION_TOKEN>"
+         }
+       }
+     }
+     ```
 
 <details>
-<summary>Manual setup & standalone mode</summary>
+<summary>Optional transitional local mode (build local stdio MCP binary from source)</summary>
+
+> Note: `apps/server` is retained temporarily during the transition to Cloudflare Remote MCP and is slated for retirement once production Remote MCP verification completes.
+
+Building from source requires stable Rust, Node.js 22.12 or later, and pnpm (plus `libasound2-dev` and `pkg-config` on Debian/Ubuntu):
 
 ```bash
 git clone https://github.com/Loosand/EP133-studio.git
 cd EP133-studio
 pnpm install --frozen-lockfile
-pnpm build:studio
+pnpm --filter @ep133/studio build:browser
 cargo build --release --locked -p koii-studio-server
 ```
 
-Register with **Claude Code**:
+Register the local `stdio` binary with **Claude Code**:
 
 ```bash
 claude mcp add ep133-studio -- /ABSOLUTE/PATH/TO/EP133-studio/target/release/koii-studio-server
 ```
 
-Or add to **Antigravity / Cursor / Windsurf / Claude Desktop**:
-
-```json
-{
-  "mcpServers": {
-    "ep133-studio": {
-      "command": "/ABSOLUTE/PATH/TO/EP133-studio/target/release/koii-studio-server"
-    }
-  }
-}
-```
-
-Or launch the local hardware workbench standalone without an AI client:
+Or launch the local hardware workbench standalone:
 
 ```bash
 ./target/release/koii-studio-server --web
 ```
-
-On Windows, use `koii-studio-server.exe`. For an existing MCP registration, replace the executable path and clear the old arguments.
 
 </details>
 
@@ -107,22 +113,23 @@ hat:   x.x.x.x.|x.x.x.x.|x.x.x.x.|x.x.x.xX
 
 | Component | Purpose |
 |-----------|---------|
-| **[apps/studio](apps/studio)** | Local & Web-First React 19 + TypeScript + Tailwind v4 hardware workbench (`Beat`, `Song`, `Sounds`, `Device`) |
-| **[apps/server](apps/server)** | Rust MCP (`stdio`) and HTTP/SSE server (`koii-studio-server`) |
-| **[apps/site](apps/site)** | Next.js project homepage and experimental browser preview ([ep133-studio.vercel.app](https://ep133-studio.vercel.app)) |
+| **[apps/studio](apps/studio)** | Pure-browser React 19 + TypeScript + Tailwind v4 hardware workbench (`koii-wasm`, 222 CC0/MIT samples, Web MIDI, Remote MCP bridge) |
+| **[apps/mcp-relay](apps/mcp-relay)** | Cloudflare Workers + Durable Objects Streamable HTTP Remote MCP relay forwarding Agent tool calls over WebSocket to Studio |
+| **[apps/site](apps/site)** | Next.js project homepage hosting the unified `/studio` production build ([ep133-studio.vercel.app](https://ep133-studio.vercel.app)) |
+| **[apps/server](apps/server)** | Transitional Rust local `stdio` MCP & HTTP/SSE binary (`koii-studio-server`, retained until Remote MCP rollout completes) |
 | **[packages](packages)** | Shared frontend workspace packages (`core`, `hardware`, `ui`) |
-| **[crates](crates)** | Rust core crates: notation and sequencer, 46.875 kHz DSP and sample editing, USB SysEx protocol/backup, and WASM bindings |
+| **[crates](crates)** | Rust core crates: notation and sequencer, 46.875 kHz DSP and sample editing, Sans-IO USB SysEx protocol/WAV, and WASM bindings |
 
 ## Development
 
 ```bash
 pnpm install --frozen-lockfile
 pnpm typecheck
+pnpm lint:studio
+pnpm test:mcp-relay
 pnpm test:studio
-pnpm build:studio
+pnpm --filter @ep133/site build
 cargo test --workspace --locked
-cargo build --locked -p koii-studio-server
-node --test tests/backend-contract.test.mjs
 ```
 
 ## License

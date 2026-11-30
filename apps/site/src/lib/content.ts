@@ -219,58 +219,57 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
           body: "通过逆向 EP-133 私有 USB SysEx 协议，强制全机备份后才允许上传自定义采样，只改自己上传过的槽位并核对校验和。",
         },
         {
-          tag: "OPEN · 多语言 & MCP",
-          title: "强类型中英双语（易于扩展更多语种）+ 全套 MCP 工具",
-          body: "内置超过 35 个 MCP 工具，任何兼容 MCP 的 AI Agent 都可直接连接操作；源码完全开源（MIT 协议）。",
+          tag: "OPEN · 多语言 & Remote MCP",
+          title: "强类型中英双语 + 35 个 Remote MCP 工具",
+          body: "通过 Cloudflare Remote MCP（Streamable HTTP + WebSocket）直连浏览器工作台与 USB EP-133，零本地安装即可被任意 AI Agent 实时控制；源码完全开源（MIT 协议）。",
         },
       ],
     },
     setup: {
-      eyebrow: "SETUP",
+      eyebrow: "SETUP · 零安装接入",
       title: "接入你的 AI Agent",
-      desc: "把下面这段话直接发给你的 Agent，或切换标签查看手动配置。从源码构建需要稳定版 Rust、Node.js 22.12 或更高版本，以及 pnpm。",
+      desc: "无需克隆仓库或编译 Rust：在 Chrome 打开 /studio，点击顶栏 MCP 开启 Cloudflare 中继并复制你的会话地址，粘贴到下方任意客户端即可实时联动网页与真机。",
       copied: "已复制",
       copy: "复制",
       clients: [
         {
-          id: "agent-prompt",
-          label: "发给 Agent",
-          note: "发给 Claude Code、Cursor、Antigravity、Windsurf 或 Codex，自动完成克隆、装依赖与 MCP 注册。",
-          code: `帮我克隆 https://github.com/Loosand/EP133-studio，按 README 编译 React 工作台和 Rust release，把 koii-studio-server 可执行文件注册为名为 "ep133-studio" 的 MCP 服务，然后连接我的 EP-133 并打开本地工作台。`,
+          id: "codex",
+          label: "Codex CLI",
+          note: "1. 在 /studio 点开顶栏 MCP 抽屉并「开启中继」；2. 粘贴以下一条命令注册：",
+          code: `codex mcp add ep133-studio --url "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<你的会话Token>"`,
         },
         {
-          id: "install",
-          label: "手动安装",
-          note: "克隆仓库并构建。Debian 或 Ubuntu 需要先安装 libasound2-dev 和 pkg-config。",
-          code: `git clone https://github.com/Loosand/EP133-studio.git
-cd EP133-studio
-pnpm --dir web install --frozen-lockfile
-pnpm --dir web build
-cargo build --release --locked -p koii-studio-server`,
+          id: "claude-code",
+          label: "Claude CLI",
+          note: "在终端通过一行命令直接接入浏览器工作台：",
+          code: `claude mcp add --transport http ep133-studio "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<你的会话Token>"`,
         },
         {
           id: "mcp-json",
-          label: "MCP JSON",
-          note: "添加到 Cursor / Antigravity / Windsurf / Claude Desktop 的 MCP 配置文件：",
+          label: "Cursor / JSON",
+          note: "添加到 Cursor / Antigravity / Windsurf 的 Remote MCP 配置文件：",
           code: `{
   "mcpServers": {
     "ep133-studio": {
-      "command": "/ABSOLUTE/PATH/TO/EP133-studio/target/release/koii-studio-server"
+      "type": "http",
+      "url": "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<你的会话Token>"
     }
   }
 }`,
         },
         {
-          id: "claude-code",
-          label: "Claude CLI",
-          note: "在终端通过一行命令直接注册：",
-          code: `claude mcp add ep133-studio -- /ABSOLUTE/PATH/TO/EP133-studio/target/release/koii-studio-server`,
+          id: "web-only",
+          label: "纯网页直开",
+          note: "无需安装任何环境，内置 222 个 CC0 / MIT 授权音色与 Chrome Web MIDI 真机驱动：",
+          code: `https://ep133-studio.vercel.app/studio`,
         },
         {
-          id: "standalone",
-          label: "仅本地网页",
-          note: "不接 Agent，直接启动本地工作台：",
-          code: `./target/release/koii-studio-server --web`,
+          id: "local-stdio",
+          label: "本地源码 (可选)",
+          note: "离线调试或需要本地 stdio MCP（apps/server 过渡版本）时可用源码编译：",
+          code: `git clone https://github.com/Loosand/EP133-studio.git
+cd EP133-studio
+cargo build --release --locked -p koii-studio-server`,
         },
       ],
     },
@@ -429,58 +428,57 @@ cargo build --release --locked -p koii-studio-server`,
           body: "Uses the reverse-engineered USB SysEx protocol responsibly: requires full device backup before uploads and checksum-verifies every slot write.",
         },
         {
-          tag: "OPEN · 35+ MCP TOOLS",
-          title: "Bilingual (EN / zh-CN) + Model-Agnostic MCP Tools",
-          body: "Works cleanly with any MCP-speaking coding or creative AI agent over local stdio, licensed freely under MIT.",
+          tag: "OPEN · 35 REMOTE MCP TOOLS",
+          title: "Bilingual (EN / zh-CN) + Zero-Install Remote MCP",
+          body: "Bridges external AI Agents cleanly via Cloudflare Remote MCP (Streamable HTTP + WebSocket) straight to the live browser Studio and USB EP-133, under MIT.",
         },
       ],
     },
     setup: {
-      eyebrow: "SETUP",
+      eyebrow: "SETUP · ZERO INSTALL",
       title: "Connect Your AI Agent",
-      desc: "Send the prompt below to your agent, or switch tabs for manual setup. Building from source requires stable Rust, Node.js 22.12 or later, and pnpm.",
+      desc: "No Rust compilation required: open /studio in Chrome, click MCP in the topbar to connect the Cloudflare relay, and paste your session URL into any client below.",
       copied: "Copied",
       copy: "Copy",
       clients: [
         {
-          id: "agent-prompt",
-          label: "Agent Prompt",
-          note: "Paste into Claude Code, Cursor, Antigravity, Windsurf, or Codex to clone, install dependencies, and register MCP automatically.",
-          code: `Clone https://github.com/Loosand/EP133-studio, follow the README to build the React workbench and Rust release, register the koii-studio-server executable as the "ep133-studio" MCP server, connect to my EP-133 over USB MIDI, and open the visualiser.`,
+          id: "codex",
+          label: "Codex CLI",
+          note: "1. Open /studio -> click MCP -> Connect Relay. 2. Run this one-line registration:",
+          code: `codex mcp add ep133-studio --url "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<YOUR_SESSION_TOKEN>"`,
         },
         {
-          id: "install",
-          label: "Manual",
-          note: "Clone and build the project. On Debian or Ubuntu, install libasound2-dev and pkg-config first.",
-          code: `git clone https://github.com/Loosand/EP133-studio.git
-cd EP133-studio
-pnpm --dir web install --frozen-lockfile
-pnpm --dir web build
-cargo build --release --locked -p koii-studio-server`,
+          id: "claude-code",
+          label: "Claude CLI",
+          note: "Register the Remote MCP endpoint in one terminal command:",
+          code: `claude mcp add --transport http ep133-studio "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<YOUR_SESSION_TOKEN>"`,
         },
         {
           id: "mcp-json",
-          label: "MCP JSON",
-          note: "Add to Cursor, Antigravity, Windsurf, or Claude Desktop MCP config:",
+          label: "Cursor / JSON",
+          note: "Add to Cursor, Antigravity, or Windsurf Remote MCP config:",
           code: `{
   "mcpServers": {
     "ep133-studio": {
-      "command": "/ABSOLUTE/PATH/TO/EP133-studio/target/release/koii-studio-server"
+      "type": "http",
+      "url": "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<YOUR_SESSION_TOKEN>"
     }
   }
 }`,
         },
         {
-          id: "claude-code",
-          label: "Claude CLI",
-          note: "Register in one terminal command:",
-          code: `claude mcp add ep133-studio -- /ABSOLUTE/PATH/TO/EP133-studio/target/release/koii-studio-server`,
+          id: "web-only",
+          label: "Open Studio",
+          note: "Run immediately in Chrome with 222 built-in CC0/MIT samples and Web MIDI:",
+          code: `https://ep133-studio.vercel.app/studio`,
         },
         {
-          id: "standalone",
-          label: "Web Only",
-          note: "Launch the local workbench directly without an AI client:",
-          code: `./target/release/koii-studio-server --web`,
+          id: "local-stdio",
+          label: "Local Source",
+          note: "Optional transitional stdio MCP binary built from source (apps/server):",
+          code: `git clone https://github.com/Loosand/EP133-studio.git
+cd EP133-studio
+cargo build --release --locked -p koii-studio-server`,
         },
       ],
     },

@@ -15,62 +15,68 @@
 
 # EP-133 Studio
 
-开源、模型无关的 Teenage Engineering EP-133 K.O. II MCP 服务器、1:1 真机硬件工作台与 46.875 kHz 音色设计引擎，让任意 AI Agent 直接协同你的实体设备创作。
+开源、纯网页主力（Web-First）的 Teenage Engineering EP-133 K.O. II 1:1 交互工作台、46.875 kHz 音色设计引擎与 Remote MCP 协同伴侣。
 
-支持通过 USB-C MIDI 与音频接口接入 **Claude Code**、**Cursor**、**Antigravity**、**Windsurf**、**Codex** 或 **Claude Desktop**。你的 Agent 用简洁的[文本音符记号](docs/zh-CN/NOTATION.md)写鼓点与编曲、捏制或自动切片[多层音色](docs/zh-CN/SOUND_DESIGN.md)，并在**小节边界丝滑热切换**，律动从不中断。
+打开 Chrome 访问 **[ep133-studio.vercel.app/studio](https://ep133-studio.vercel.app/studio)** 即可**零安装开箱使用**（内置 222 个 CC0/MIT 授权采样、Web MIDI 直连真机与 OPFS 备份）；也可通过 Cloudflare Remote MCP 中继（`apps/mcp-relay`）接入 **Codex**、**Claude Code**、**Cursor**、**Antigravity** 或 **Windsurf**，让 AI Agent 用紧凑[文本音符记号](docs/zh-CN/NOTATION.md)写鼓点、调[多层音色](docs/zh-CN/SOUND_DESIGN.md)，并实时联动网页界面与实体真机。
 
-外出行走不方便带琴时，可切换为内置「浏览器模拟器」离线试听；也可打开实验性在线预览页 [ep133-studio.vercel.app](https://ep133-studio.vercel.app) 先看界面，完整硬件读写详见 [DEVICE.md](docs/zh-CN/DEVICE.md)。
+完整硬件连接细节见 [DEVICE.md](docs/zh-CN/DEVICE.md)，架构演进设计见 [WEB_FIRST_ARCHITECTURE.md](docs/architecture/WEB_FIRST_ARCHITECTURE.md)。
 
 <p align="center">
-  <img src="./screenshots/zh-CN/overview.png" alt="EP-133 Studio 本地真机工作台：1:1 物理面板与多轨步进音序器" width="920">
+  <img src="./screenshots/zh-CN/overview.png" alt="EP-133 Studio 网页真机工作台：1:1 物理面板与多轨步进音序器" width="920">
 </p>
 
-## 快速开始
+## 快速开始（零安装）
 
-从源码构建需要稳定版 Rust、Node.js 22.12 或更高版本，以及 pnpm。Debian 或 Ubuntu 需要先安装 `libasound2-dev` 和 `pkg-config`。使用真机功能时，通过 USB-C 连接 EP-133 K.O. II。
+1. **打开纯网页工作台**：在 Chrome / Edge / Arc 打开 [ep133-studio.vercel.app/studio](https://ep133-studio.vercel.app/studio)。无需真机即可用内置 222 个 CC0/MIT 音色编鼓试听；插上 USB-C 即可直连 EP-133 读写槽位。
+2. **开启 Remote MCP 中继**：点击顶栏右上角 **MCP** 按钮 → 点击 **「开启中继」**，复制生成的高熵接入地址（`https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<Token>`）。Agent 执行期间保持标签页打开即可。
+3. **接入你的 AI Agent**：
 
-**直接把下面这段提示词交给你的 AI Agent**（**Claude Code** / **Cursor** / **Antigravity** / **Windsurf** / **Codex** 等）：
-
-```text
-帮我克隆 https://github.com/Loosand/EP133-studio，按 README 编译 React 工作台和 Rust release，把 koii-studio-server 可执行文件注册为名为 "ep133-studio" 的 MCP 服务，然后连接我的 EP-133 并打开本地工作台。
-```
+   - **Codex CLI**：
+     ```bash
+     codex mcp add ep133-studio --url "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<你的会话Token>"
+     ```
+   - **Claude Code**：
+     ```bash
+     claude mcp add --transport http ep133-studio "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<你的会话Token>"
+     ```
+   - **Cursor / Antigravity / Windsurf (`mcpServers` JSON)**：
+     ```json
+     {
+       "mcpServers": {
+         "ep133-studio": {
+           "type": "http",
+           "url": "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<你的会话Token>"
+         }
+       }
+     }
+     ```
 
 <details>
-<summary>手动配置 / 独立启动命令</summary>
+<summary>可选过渡模式：从源码编译本地 stdio MCP（apps/server）</summary>
+
+> 说明：`apps/server` 仅作为向 Cloudflare Remote MCP 过渡期间的本地源码备选，待 Remote MCP 生产验证完成后将正式退役。
+
+从源码构建需要稳定版 Rust、Node.js 22.12 或更高版本以及 pnpm（Debian / Ubuntu 需先安装 `libasound2-dev` 和 `pkg-config`）：
 
 ```bash
 git clone https://github.com/Loosand/EP133-studio.git
 cd EP133-studio
 pnpm install --frozen-lockfile
-pnpm build:studio
+pnpm --filter @ep133/studio build:browser
 cargo build --release --locked -p koii-studio-server
 ```
 
-接入 **Claude Code**：
+接入本地 **Claude Code (`stdio`)**：
 
 ```bash
 claude mcp add ep133-studio -- /你的绝对路径/EP133-studio/target/release/koii-studio-server
 ```
 
-或接入 **Antigravity / Cursor / Windsurf / Claude Desktop**：
-
-```json
-{
-  "mcpServers": {
-    "ep133-studio": {
-      "command": "/你的绝对路径/EP133-studio/target/release/koii-studio-server"
-    }
-  }
-}
-```
-
-也可以不连 AI Agent，独立启动本地硬件工作台：
+或独立启动本地服务端：
 
 ```bash
 ./target/release/koii-studio-server --web
 ```
-
-Windows 使用 `koii-studio-server.exe`。已有 MCP 配置可直接换成新的可执行文件路径，并清空旧参数。
 
 </details>
 
@@ -107,22 +113,23 @@ hat:   x.x.x.x.|x.x.x.x.|x.x.x.x.|x.x.x.xX
 
 | 模块 | 说明 |
 |------|------|
-| **[apps/studio](apps/studio)** | 本地桌面级 & 纯浏览器双模 React 19 + TypeScript + Tailwind v4 真机工作台前端（`Beat` / `Song` / `Sounds` / `Device`） |
-| **[apps/server](apps/server)** | Rust MCP（`stdio`）与本地 HTTP/SSE 服务（`koii-studio-server`） |
-| **[apps/site](apps/site)** | 项目官网与轻量实验性浏览器预览页（[ep133-studio.vercel.app](https://ep133-studio.vercel.app)） |
+| **[apps/studio](apps/studio)** | 纯浏览器 React 19 + TypeScript + Tailwind v4 真机工作台（`koii-wasm`、222 CC0/MIT 采样库、Web MIDI、Remote MCP 桥接） |
+| **[apps/mcp-relay](apps/mcp-relay)** | Cloudflare Workers + Durable Objects 极薄 Remote MCP 中继，经 WebSocket 将外部 Agent 工具调用实时转发给网页端 |
+| **[apps/site](apps/site)** | Next.js 项目官网与 `/studio` 统一生产构建承接入口（[ep133-studio.vercel.app](https://ep133-studio.vercel.app)） |
+| **[apps/server](apps/server)** | 过渡期 Rust 本地 `stdio` MCP 与 HTTP/SSE 服务（`koii-studio-server`，Remote MCP 线上验证完成后退役） |
 | **[packages](packages)** | 共享前端工作区包（`core`、`hardware`、`ui`） |
-| **[crates](crates)** | Rust 核心库：记谱引擎和音序器、46.875 kHz 合成与采样编辑、USB SysEx 协议/备份及 WASM 绑定 |
+| **[crates](crates)** | Rust 核心库：记谱引擎和音序器、46.875 kHz 合成与采样编辑、Sans-IO USB SysEx 协议/WAV 及 WASM 绑定 |
 
 ## 本地开发与测试
 
 ```bash
 pnpm install --frozen-lockfile
 pnpm typecheck
+pnpm lint:studio
+pnpm test:mcp-relay
 pnpm test:studio
-pnpm build:studio
+pnpm --filter @ep133/site build
 cargo test --workspace --locked
-cargo build --locked -p koii-studio-server
-node --test tests/backend-contract.test.mjs
 ```
 
 ## 开源协议与致谢

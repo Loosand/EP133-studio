@@ -10,6 +10,7 @@ import { PadBankSnapshotPanel } from "@/components/device/PadBankSnapshotPanel";
 import { SamplesBackupAliasesPanel } from "@/components/device/SamplesBackupAliasesPanel";
 import { GuideDrawer } from "@/components/shell/GuideDrawer";
 import { LogDrawer } from "@/components/shell/LogDrawer";
+import { RemoteMcpDrawer } from "@/components/shell/RemoteMcpDrawer";
 import { SampleBankDrawer } from "@/components/shell/SampleBankDrawer";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { Topbar } from "@/components/shell/Topbar";
@@ -140,6 +141,7 @@ export function App() {
 
       <LogDrawer />
       <GuideDrawer />
+      <RemoteMcpDrawer />
       <StudioToastRegion />
     </Tabs>
   );

@@ -1,9 +1,17 @@
 import { Button, PlainButton } from "@ep133/ui/button";
-import { LibraryIcon, MenuIcon, PanelRightCloseIcon, PanelRightOpenIcon, RotateCcwIcon } from "lucide-react";
+import {
+  BotIcon,
+  LibraryIcon,
+  MenuIcon,
+  PanelRightCloseIcon,
+  PanelRightOpenIcon,
+  RotateCcwIcon,
+} from "lucide-react";
 import { LiveStripBar } from "@/components/shell/LiveStripBar";
 import { TransportControls } from "@/components/shell/TransportControls";
 import { useI18n } from "@/stores/i18n-store";
 import { useLayoutStore } from "@/stores/layout-store";
+import { useRemoteMcpStore } from "@/stores/remote-mcp-store";
 import { useSampleBankStore } from "@/stores/sample-bank-store";
 import { useStudioStore } from "@/stores/studio-store";
 
@@ -18,6 +26,9 @@ export function Topbar({ onOpenMobileNav }: TopbarProps) {
   const sampleBankOpen = useSampleBankStore((s) => s.open);
   const toggleSampleBank = useSampleBankStore((s) => s.toggleOpen);
   const catalog = useSampleBankStore((s) => s.catalog);
+  const mcpOpen = useRemoteMcpStore((s) => s.open);
+  const toggleMcp = useRemoteMcpStore((s) => s.toggleOpen);
+  const mcpStatus = useRemoteMcpStore((s) => s.status);
 
   const editing = useLayoutStore((s) => s.editing);
   const toggleEditing = useLayoutStore((s) => s.toggleEditing);
@@ -49,6 +60,27 @@ export function Topbar({ onOpenMobileNav }: TopbarProps) {
         <TransportControls />
 
         <div className="flex min-w-[110px] items-center justify-end gap-1.5">
+          <Button
+            size="sm"
+            variant={mcpOpen ? "primary" : "default"}
+            onClick={() => toggleMcp()}
+            aria-label={messages.topbar.remoteMcpAria}
+          >
+            <span
+              className={`inline-block size-1.5 shrink-0 rounded-full ${
+                mcpStatus === "connected"
+                  ? "bg-good"
+                  : mcpStatus === "connecting"
+                    ? "bg-warn animate-pulse"
+                    : mcpStatus === "error"
+                      ? "bg-te-red"
+                      : "bg-te-muted"
+              }`}
+              aria-hidden="true"
+            />
+            <BotIcon className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>{messages.topbar.remoteMcp}</span>
+          </Button>
           {view === "beat" ? (
             <Button
               size="sm"

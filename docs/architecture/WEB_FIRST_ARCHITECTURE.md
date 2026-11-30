@@ -2,7 +2,7 @@
 
 - 文档日期：2026-11-30
 - 适用仓库：[Loosand / EP133-studio](https://github.com/Loosand/EP133-studio)
-- 演进说明：本文在前期的双壳设计基础上，将**纯网页版（`/studio`）确定为唯一的官方交付目标**；`apps/site` 内原有的独立工作台已下线并由统一构建产物承接，`apps/server` 仅保留作为开发者本地调试及外部 stdio MCP 的源码可选工具，不作为打包桌面客户端发版。
+- 演进说明：本文在前期的双壳设计基础上，将**纯网页版（`/studio`）确定为唯一的官方交付目标**；外部 Agent（Codex / Claude Code / Cursor）接入改由轻量级 **Cloudflare Workers + Durable Objects Remote MCP 中继（`apps/mcp-relay`）** 经 WebSocket 直连浏览器工作台承接，`apps/server` 在 Remote MCP 生产验证完成前暂作兜底保留，验证通过后将随前端双模式胶水一并退役。
 
 ---
 
@@ -30,10 +30,11 @@ EP-133 Studio 面向 Teenage Engineering EP-133 K.O. II（及同协议 EP-1320 /
 | `crates/koii-studio` | `synth/`（7 引擎合成 + FFT 分析 + 重采样）、`kit`、`variation`、`design` 与 `library`；已完成 `fs` feature 门控 | 纯计算与内存曲库已全量编入 WASM |
 | `crates/koii-device` | EP-133 私有 SysEx 协议、WAV 编解码、增量备份；已完成 `native` feature 门控与 Sans-IO `protocol.rs` / `wav.rs` 拆分 | `protocol.rs` 与 `wav.rs` 已编入 WASM 并供纯浏览器端驱动 |
 | `crates/koii-wasm` | 负责导出记谱、合成、协议状态机与 WAV 编码至 Web Worker；已通过 CI 自动化编译（产出 `koii_wasm_bg.wasm`，约 3.14 MB / gzip 1.00 MB） | 随 `apps/studio` 浏览器构建同步更新，重点控制包体与 Worker 初始化开销 |
-| `apps/studio` | React 19 + TS + Tailwind v4 + Zustand v5 四视图全视口工作台；已抽象 `StudioTransport`，内置 `BrowserSynth` 与 `public/samples/cc0/`（222 采样 / 5 套件）及 `SampleBankDrawer` | **唯一前端工作台与官方交付主体**；后续在 M4 补齐工作区导出/导入与路由按需拆包 |
+| `apps/studio` | React 19 + TS + Tailwind v4 + Zustand v5 四视图全视口工作台；已抽象 `StudioTransport`，内置 `BrowserSynth`、`public/samples/cc0/`（222 采样 / 5 套件）与 `RemoteMcpDrawer` WebSocket 桥接 | **唯一前端工作台与官方交付主体**；统一承接网页人工操作、内置 AI 教练与 Remote MCP 外部 Agent 指令 |
+| `apps/mcp-relay` | Cloudflare Workers + Durable Objects（SQLite + WebSocket Hibernation）极薄 Remote MCP 中继，对外暴露 Streamable HTTP `/mcp/:token`，通过 `/ws/:token` 转发 35 个工作台与硬件工具调用 | **外部 Agent 官方接入中继**；零本地安装，实时联动网页 UI 与 USB EP-133 |
 | `packages/*` | `@ep133/core`、`@ep133/hardware`、`@ep133/ui` 与 `storybook` 组件工作区 | 统一官网、工作台与教程的共享 UI / 硬件面板基础 |
 | `apps/site` | Next.js 16 官网；已清除旧的独立 `/studio` 副本，`/studio` 在构建同步后通过 `next.config.ts` 重写至 `apps/site/public/studio/index.html` | 保持官网、文档与教程入口定位，与工作台静态构建产物聚合发布 |
-| `apps/server` | 本地单二进制后端（Axum HTTP/SSE、`midir` 调度、46 个 stdio MCP 工具） | **源码级可选工具**（仅服务外部 stdio MCP 如 Claude Code / Cursor），不作为官方预编译客户端发版 |
+| `apps/server` | 本地单二进制后端（Axum HTTP/SSE、`midir` 调度、stdio MCP 工具） | **过渡保留，待退役**：在 `apps/mcp-relay` 完成线上生产验证后整体退役（含前端 `http-transport` 双模式胶水） |
 
 ### 2.2 为什么用 Rust Core → WASM 而不是全量纯 TS 重写？
 
@@ -56,7 +57,7 @@ EP-133 Studio 面向 Teenage Engineering EP-133 K.O. II（及同协议 EP-1320 /
 | **本地音频 & 电脑声音采样成 WAV** | 本地拖拽音频解码 + 麦克风/USB 音频接口录制 + `getDisplayMedia({ audio: true })` 内录浏览器标签页音频 → `AudioWorklet` / `koii-device::wav` 重采样为 46,875 Hz 16-bit PCM | macOS 下浏览器无法静默捕获任意桌面非浏览器 App 的系统混音，界面说明引导「使用标签页音频内录（YouTube / B 站 / BeepBox）或音频线/USB Audio 回采」 |
 | **低抖动 MIDI 编曲播放** | Worker 生成音符批次，页面持有 MIDI 端口并在主时钟上调用 `MIDIOutput.send(bytes, timestamp)`，配合 80 ms 预调度队列与急停清理 | 需分别实测前台、后台切换及急停后是否有残留音符，页面冻结时按暂停与恢复处理 |
 | **网页内置 AI 教练 / 编排** | 前端 BYOK 直连模型 + Tool Calling，工具语义与现有 MCP 工具集同构 | 无需自建云端中继，零服务器状态维护成本 |
-| **外部本地 Agent（Claude Code / Cursor）** | 浏览器无法直接暴露本地 `stdio` 进程 | 保持与纯网页交付解耦，仅由开发者在本地自行编译运行 `koii-studio-server` 承担 |
+| **外部 Agent 接管（Codex / Claude Code / Cursor）** | 通过 Cloudflare Workers + Durable Objects（`apps/mcp-relay`）暴露 Streamable HTTP Remote MCP（`/mcp/:token`），经 WebSocket（`/ws/:token`）转发工具调用至已打开的浏览器 `BrowserStudioTransport`，实时驱动 UI 与 USB 真机 | 零本地二进制安装；节拍时钟与合成留在浏览器本地，无云端抖动。要求保持 Chrome 标签页开启；支持一键重置高熵 Token 及「允许写入真机硬件」安全开关 |
 
 ---
 
@@ -64,9 +65,19 @@ EP-133 Studio 面向 Teenage Engineering EP-133 K.O. II（及同协议 EP-1320 /
 
 ```mermaid
 flowchart TD
+  subgraph AGENT["外部 Agent 客户端"]
+    CODEX["Codex / Claude Code / Cursor"]
+  end
+
+  subgraph RELAY["Cloudflare 极薄中继 apps/mcp-relay"]
+    CFW["Worker 路由 (/mcp/:token · /ws/:token)"]
+    DO["Durable Object (McpRelayRoom · WebSocket Hibernation)"]
+    CFW --> DO
+  end
+
   subgraph UI["唯一前端工作台 apps/studio (React 19 + TS)"]
-    VIEWS["Beat / Song / Sounds / Device / 交互教程 / 网页AI教练"]
-    STORE["Zustand Stores (studio / editor / sample-bank)"]
+    VIEWS["Beat / Song / Sounds / Device / RemoteMcpDrawer"]
+    STORE["Zustand Stores (studio / editor / sample-bank / remote-mcp)"]
     PORT["StudioTransport 契约接口"]
     VIEWS --> STORE --> PORT
   end
@@ -84,7 +95,7 @@ flowchart TD
     WORKER --> CAPTURE
   end
 
-  subgraph LOCAL["本地运行 shell HttpTransport (可选 · 源码自运行 stdio MCP)"]
+  subgraph LOCAL["本地运行壳 HttpTransport (过渡期保留 · 后续退役)"]
     HTTP["/api/* HTTP + EventSource SSE"]
     SRV["apps/server (axum + rmcp + midir + std::fs)"]
     PORT -- "mode = http" --> HTTP --> SRV
@@ -96,6 +107,8 @@ flowchart TD
     D["koii-device::protocol & wav (--no-default-features: Sans-IO + WAV)"]
   end
 
+  CODEX -- "Streamable HTTP (POST /mcp/:token)" --> CFW
+  DO <-- "WSS (mcp_call / mcp_result)" --> STORE
   WORKER --> N & S & D
   SRV --> N & S & D
 ```
@@ -172,7 +185,7 @@ export interface StudioTransport {
 | **M1：核心解耦与边界固化** | 已完成 | 1. 验证 Chrome Web MIDI SysEx 权限、握手与目录分页<br>2. 拆出 Sans-IO 协议层与无 `fs` 依赖的 Rust Core<br>3. 通过 `StudioTransport` 统一前端命令、事件和二进制读取 | `cargo test --workspace --locked` 与三 crate 的 `wasm32` 检查通过；`pnpm typecheck`、`pnpm test:studio` 通过 |
 | **M2：WASM 封装与 Web MIDI SysEx 验证** | 已完成 | 1. 建立 `crates/koii-wasm` 并通过 `wasm-bindgen` 导出能力<br>2. 在独立 Web MIDI 页跑通目录读取、空槽上传、CRC-32 回读与 Lookahead 播放 | 桌面端 Chrome + EP-133 实机通过连续 10/10 次空槽上传回读校验 |
 | **M3：纯网页四视图工作台与 CI/CD 验证** | 已完成 | 1. 四视图全面接入 `BrowserStudioTransport`，淘汰 `apps/site` 旧 `/studio` 副本<br>2. 接入 222 个 CC0/MIT 采样库、`BrowserSynth`、三区侧栏与全视口 DAW 布局<br>3. 建立 GitHub Actions → Vercel Prebuilt 自动构建发布链路，并在 Preview 环境验证 `/studio` 与 `catalog.json` | Preview `/studio` 返回完整 WASM 工作台与 222 采样目录；`pnpm lint:studio` 与核心视图单测全数通过 |
-| **M4：生产上线与纯网页体验收尾** | 进行中 | 1. 将 `feat/web-first-studio` 合并入 `main`，在正式域名 `ep133-studio.vercel.app/studio` 完成生产上线与实机链路复测<br>2. 补充**工作区配置（Pattern + Pad 映射）一键导出/导入**，降低清浏览器缓存导致的创作丢失风险<br>3. 拆分 `apps/studio` 路由/重型视图代码（消除 `> 500 kB` chunk 告警），补齐实测首屏与音频触发延迟记录<br>4. 统一官网（`apps/site`）与 README 文案口径 | 主域名 `/studio` 开箱可用、支持匿名公开访问；工作区备份导入导出可完整还原曲谱与音色映射；生产构建无超标主包体 |
+| **M4：生产上线、Remote MCP 与退役收尾** | 进行中 | 1. 将 `feat/web-first-studio` 合并入 `main`，在正式域名 `ep133-studio.vercel.app/studio` 完成生产上线与实机链路复测<br>2. 部署 `apps/mcp-relay` 至 Cloudflare Workers 并使用 Codex / Claude Code 完成 Remote MCP 端到端实机与模拟器验证；验证通过后彻底退役 `apps/server/` 及前端 `http-transport` 双模式胶水<br>3. 补充**工作区配置（Pattern + Pad 映射）一键导出/导入**，降低清浏览器缓存导致的创作丢失风险<br>4. 拆分 `apps/studio` 路由/重型视图代码（消除 `> 500 kB` chunk 告警），统一官网（`apps/site`）与 README 文案口径 | 主域名 `/studio` 开箱可用、支持匿名公开访问；外部 Agent 经 Remote MCP 可实时编鼓与联动 UI；工作区备份导入导出可完整还原曲谱与音色映射；生产构建无超标主包体 |
 
 > [!NOTE]
 > **上层新功能独立演进**（与第一层核心工作台保持解耦）：

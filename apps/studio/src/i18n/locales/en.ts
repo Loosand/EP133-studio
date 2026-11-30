@@ -75,6 +75,8 @@ export interface Messages {
     browserSoundAria: string;
     sampleBank: string;
     sampleBankAria: string;
+    remoteMcp: string;
+    remoteMcpAria: string;
     log: string;
     logAria: string;
     layout: string;
@@ -550,6 +552,32 @@ export interface Messages {
     bank: string;
     packs: string;
   };
+  remoteMcp: {
+    title: string;
+    subtitle: string;
+    closeAria: string;
+    statusConnected: string;
+    statusConnecting: string;
+    statusDisconnected: string;
+    statusError: string;
+    connectBtn: string;
+    disconnectBtn: string;
+    keepTabHint: string;
+    relayUrlLabel: string;
+    endpointLabel: string;
+    copyBtn: string;
+    copiedBtn: string;
+    rotateBtn: string;
+    rotateHint: string;
+    clientSetupLabel: string;
+    allowWritesLabel: string;
+    allowWritesDesc: string;
+    writesOn: string;
+    writesOff: string;
+    recentCallsLabel: string;
+    clearCallsBtn: string;
+    noCallsYet: string;
+  };
 }
 
 export const enMessages: Messages = {
@@ -579,6 +607,8 @@ export const enMessages: Messages = {
     browserSoundAria: "Toggle browser WebAudio synth",
     sampleBank: "Kits",
     sampleBankAria: "Open built-in CC0 & synth sample bank",
+    remoteMcp: "MCP",
+    remoteMcpAria: "Open Remote MCP bridge for external agents",
     log: "Log",
     logAria: "Toggle activity log",
     layout: "Layout",
@@ -1377,5 +1407,33 @@ export const enMessages: Messages = {
     studio: "Pad Map & Designer",
     bank: "Built-in 222 Library",
     packs: "Device Samples & Packs",
+  },
+  remoteMcp: {
+    title: "Remote MCP Bridge",
+    subtitle: "Let Codex, Claude Code, or Cursor control this Studio tab and USB EP-133",
+    closeAria: "Close Remote MCP drawer",
+    statusConnected: "Connected",
+    statusConnecting: "Connecting",
+    statusDisconnected: "Offline",
+    statusError: "Error",
+    connectBtn: "Connect Relay",
+    disconnectBtn: "Disconnect",
+    keepTabHint:
+      "Keep this browser tab open while an external Agent runs tools. Audio timing stays 100% local in the browser.",
+    relayUrlLabel: "Cloudflare Relay Server URL",
+    endpointLabel: "Remote MCP Endpoint (HTTP)",
+    copyBtn: "Copy",
+    copiedBtn: "Copied",
+    rotateBtn: "Rotate Token",
+    rotateHint: "Generate a fresh session token and invalidate the old URL",
+    clientSetupLabel: "Agent Quick Setup",
+    allowWritesLabel: "Allow Hardware Writes",
+    allowWritesDesc:
+      "Permit external agents to assign pads or upload samples to connected USB EP-133 hardware.",
+    writesOn: "Allowed",
+    writesOff: "Blocked",
+    recentCallsLabel: "Recent Tool Calls",
+    clearCallsBtn: "Clear",
+    noCallsYet: "No Remote MCP calls recorded in this session yet.",
   },
 };
