@@ -204,7 +204,7 @@ export function SoundDesigner() {
             onValueChange={(value) => {
               if (value) void startFrom(value);
             }}
-            className="h-7 rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-2 text-xs text-te-ink"
+            className="h-7 rounded-[4px] border border-te-ink/20 bg-paper px-2 text-xs text-te-ink"
             items={[
               { value: "", label: messages.sounds.startFrom },
               {
@@ -238,7 +238,7 @@ export function SoundDesigner() {
             placeholder={messages.sounds.designNamePlaceholder}
             value={design?.name ?? ""}
             onChange={(e) => setDesignName(e.target.value)}
-            className="h-7 w-40 rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-2 text-xs font-medium text-te-ink"
+            className="h-7 w-40 rounded-[4px] border border-te-ink/20 bg-paper px-2 text-xs font-medium text-te-ink"
           />
 
           <Button
@@ -306,11 +306,11 @@ export function SoundDesigner() {
             {/* Scopes, transport, analysis, explore & upload column */}
             <div className="min-w-0 min-[1080px]:col-span-6 space-y-2.5">
               {/* Multi-scope glass panel */}
-              <div className="rounded-[4px] border-[1.5px] border-te-ink bg-[#0b0b0c] p-2 space-y-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
-                <canvas ref={waveRef} className="block h-[94px] w-full rounded-[2px]" />
+              <div className="space-y-1.5 rounded-[6px] border border-te-ink/30 bg-[#070708] p-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+                <canvas ref={waveRef} className="block h-[94px] w-full rounded-[3px]" />
                 <div className="grid grid-cols-2 gap-1.5">
-                  <canvas ref={specRef} className="block h-[76px] w-full rounded-[2px]" />
-                  <canvas ref={gramRef} className="block h-[76px] w-full rounded-[2px]" />
+                  <canvas ref={specRef} className="block h-[76px] w-full rounded-[3px]" />
+                  <canvas ref={gramRef} className="block h-[76px] w-full rounded-[3px]" />
                 </div>
               </div>
 
@@ -351,7 +351,7 @@ export function SoundDesigner() {
                       ? "Route previews through your computer or EP-133 USB output"
                       : "Output device switching is available in Chromium browsers"
                   }
-                  className="h-7 max-w-[200px] rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-1.5 text-xs text-te-ink disabled:opacity-55"
+                  className="h-7 max-w-[200px] rounded-[4px] border border-te-ink/20 bg-paper px-1.5 text-xs text-te-ink disabled:opacity-55"
                   items={[
                     { value: "", label: messages.sounds.outputComputer },
                     ...outputs
@@ -366,7 +366,7 @@ export function SoundDesigner() {
 
               {/* Audio & Device Facts */}
               {facts.length > 0 && (
-                <div className="rounded-[3px] border-[1.5px] border-te-ink/25 bg-paper-2/70 p-2 space-y-1.5">
+                <div className="space-y-1.5 rounded-[6px] border border-te-ink/15 bg-paper-2/60 p-2.5">
                   <div className="flex items-center justify-end">
                     <TermTip id="lufs" />
                   </div>
@@ -393,7 +393,7 @@ export function SoundDesigner() {
               )}
 
               {/* Explore: Vary & Morph */}
-              <div className="rounded-[3px] border-[1.5px] border-te-ink/30 bg-paper p-2.5 space-y-2">
+              <div className="space-y-2 rounded-[6px] border border-te-ink/15 bg-paper p-2.5 shadow-[var(--shadow-te-sm)]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Button
@@ -482,7 +482,7 @@ export function SoundDesigner() {
                     aria-label="Morph target"
                     value={morphTarget}
                     onValueChange={setMorphTarget}
-                    className="h-6 min-w-0 flex-1 rounded-[2px] border-[1.5px] border-te-ink/35 bg-paper px-1.5 text-[11px]"
+                    className="h-6 min-w-0 flex-1 rounded-[4px] border border-te-ink/20 bg-paper px-1.5 text-[11px]"
                     items={[
                       ...presetGroups.map(([label, names]) => ({
                         type: "group" as const,
@@ -525,7 +525,7 @@ export function SoundDesigner() {
               </div>
 
               {/* Upload to device */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[3px] border-[1.5px] border-te-ink/35 bg-paper-2 p-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-te-ink/15 bg-paper-2/70 p-2.5">
                 <div className="flex items-center gap-1.5">
                   <span className="font-mono text-[10px] uppercase text-te-muted">
                     {messages.sounds.targetSlot}
@@ -539,7 +539,7 @@ export function SoundDesigner() {
                     placeholder={messages.sounds.targetSlotAuto}
                     value={uploadSlot}
                     onChange={(e) => setUploadSlot(e.target.value)}
-                    className="w-16 rounded-[2px] border-[1.5px] border-te-ink/40 px-1.5 text-center"
+                    className="w-16 rounded-[4px] border border-te-ink/20 px-1.5 text-center"
                   />
                 </div>
 

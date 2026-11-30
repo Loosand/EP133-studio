@@ -58,7 +58,7 @@ export function PatternList() {
           onChange={(ev) => setFilter(ev.currentTarget.value)}
           placeholder={messages.beat.filterPlaceholder}
           aria-label={messages.beat.filterAria}
-          className="min-w-0 flex-1 rounded-[3px] border-[1.5px] border-te-ink bg-white px-2.5 py-1 font-mono text-xs text-te-ink focus:outline-2 focus:outline-te-orange"
+          className="min-w-0 flex-1 rounded-[4px] border border-te-ink/20 bg-white px-2.5 py-1 font-mono text-xs text-te-ink focus:outline-2 focus:outline-te-orange"
         />
         <span className="shrink-0 font-mono text-[11px] text-te-muted">
           {visible.length}/{patterns.length} {messages.beat.patternsCount}
@@ -87,7 +87,7 @@ export function PatternList() {
               <div
                 key={p.name}
                 className={`flex items-center gap-2 px-2 py-1.5 text-xs transition-colors ${
-                  isCurrent ? "bg-te-orange-soft" : "hover:bg-paper-2"
+                  isCurrent ? "bg-te-orange-soft/55" : "hover:bg-paper-2"
                 }`}
               >
                 <PlainButton

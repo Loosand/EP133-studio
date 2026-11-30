@@ -1,3 +1,4 @@
+import { MotionConfig } from "@ep133/ui/motion";
 import { Tabs, TabsPanel } from "@ep133/ui/tabs";
 import { useEffect, useState } from "react";
 import { Ep133Unit } from "@/components/beat/Ep133Unit";
@@ -112,37 +113,39 @@ export function App() {
   }, [devicePort]);
 
   return (
-    <Tabs
-      value={view}
-      onValueChange={(next) => {
-        if (next) setView(next as ViewId);
-      }}
-      data-studio-shell=""
-      data-focus={focus ? "true" : undefined}
-      className="min-h-dvh flex-row"
-    >
-      <Sidebar mobileOpen={mobileNavOpen} onMobileClose={() => setMobileNavOpen(false)} />
+    <MotionConfig reducedMotion="user">
+      <Tabs
+        value={view}
+        onValueChange={(next) => {
+          if (next) setView(next as ViewId);
+        }}
+        data-studio-shell=""
+        data-focus={focus ? "true" : undefined}
+        className="min-h-dvh flex-row"
+      >
+        <Sidebar mobileOpen={mobileNavOpen} onMobileClose={() => setMobileNavOpen(false)} />
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <Topbar onOpenMobileNav={() => setMobileNavOpen(true)} />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <Topbar onOpenMobileNav={() => setMobileNavOpen(true)} />
 
-        <div className="flex min-h-0 flex-1 overflow-hidden">
-          <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-            {VIEWS.map((viewId) => (
-              <TabsPanel key={viewId} value={viewId} className="min-h-0 flex-1">
-                <ViewLayout view={viewId} renderModule={(id) => <ModuleBody id={id} />} />
-              </TabsPanel>
-            ))}
-          </main>
+          <div className="flex min-h-0 flex-1 overflow-hidden">
+            <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+              {VIEWS.map((viewId) => (
+                <TabsPanel key={viewId} value={viewId} className="min-h-0 flex-1">
+                  <ViewLayout view={viewId} renderModule={(id) => <ModuleBody id={id} />} />
+                </TabsPanel>
+              ))}
+            </main>
 
-          <SampleBankDrawer />
+            <SampleBankDrawer />
+          </div>
         </div>
-      </div>
 
-      <LogDrawer />
-      <GuideDrawer />
-      <RemoteMcpDrawer />
-      <StudioToastRegion />
-    </Tabs>
+        <LogDrawer />
+        <GuideDrawer />
+        <RemoteMcpDrawer />
+        <StudioToastRegion />
+      </Tabs>
+    </MotionConfig>
   );
 }

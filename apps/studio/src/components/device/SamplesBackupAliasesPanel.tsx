@@ -2,6 +2,7 @@ import { GROUP_BASE, GROUPS, PAD_KEYS } from "@ep133/core/device";
 import { Button, PlainButton } from "@ep133/ui/button";
 import { Checkbox } from "@ep133/ui/checkbox";
 import { Input } from "@ep133/ui/input";
+import { Meter, MeterIndicator, MeterTrack } from "@ep133/ui/meter";
 import { SelectField } from "@ep133/ui/select";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchSampleWav } from "@/api/client";
@@ -151,7 +152,7 @@ export function SamplesBackupAliasesPanel() {
               placeholder={messages.device.searchPlaceholder}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="h-7 w-44 rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-2 text-xs text-te-ink"
+              className="h-7 w-44 rounded-[4px] border border-te-ink/20 bg-paper px-2 text-xs text-te-ink"
             />
 
             <label
@@ -188,26 +189,25 @@ export function SamplesBackupAliasesPanel() {
 
         {/* Memory meter */}
         {listing && (
-          <div className="rounded-[3px] border-[1.5px] border-te-ink/25 bg-paper-2/70 p-2 space-y-1">
+          <div className="space-y-1.5 rounded-[5px] border border-te-ink/15 bg-paper-2/65 p-2.5">
             <div className="flex items-center justify-between font-mono text-[10px]">
-              <span className="text-te-ink font-semibold">
+              <span className="font-semibold text-te-ink">
                 {listing.occupied} {messages.device.soundsWord} · {listing.empty}{" "}
                 {messages.device.emptySlotsWord} · {formatMegabytes(listing.bytes)}
               </span>
               <span className="font-num text-te-muted">{formatMegabytes(listing.bytes)} / ~128 MB</span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-[2px] bg-paper-3">
-              <div
-                className="h-full bg-te-ink transition-all duration-150"
-                style={{ width: `${memoryPct}%` }}
-              />
-            </div>
+            <Meter min={0} max={100} value={memoryPct} aria-label="Device sample memory">
+              <MeterTrack>
+                <MeterIndicator accent="ink" />
+              </MeterTrack>
+            </Meter>
           </div>
         )}
 
         {/* Backup live progress */}
         {showBackupProgress && backup && (
-          <div className="space-y-1 rounded-[3px] border-[1.5px] border-te-ink/35 bg-paper-2 p-2">
+          <div className="space-y-1 rounded-[5px] border border-te-ink/18 bg-paper-2 p-2">
             <div className="h-2 w-full overflow-hidden rounded-[2px] bg-paper-3">
               <div
                 className={`h-full transition-all duration-150 ${
@@ -232,7 +232,7 @@ export function SamplesBackupAliasesPanel() {
 
         {/* Sample list + inspector */}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
-          <div className="md:col-span-6 max-h-[290px] overflow-y-auto thin-scroll rounded-[3px] border-[1.5px] border-te-ink/30 bg-paper p-1.5 space-y-1">
+          <div className="md:col-span-6 max-h-[290px] space-y-1 overflow-y-auto thin-scroll rounded-[6px] border border-te-ink/15 bg-paper p-1.5">
             {!listing ? (
               <p className="py-10 text-center font-mono text-[11px] text-te-muted">
                 {messages.device.scanHint}
@@ -268,7 +268,7 @@ export function SamplesBackupAliasesPanel() {
             )}
           </div>
 
-          <div className="md:col-span-6 rounded-[3px] border-[1.5px] border-te-ink/30 bg-paper-2/60 p-2.5 space-y-2">
+          <div className="md:col-span-6 space-y-2 rounded-[6px] border border-te-ink/15 bg-paper-2/60 p-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[11px] font-bold text-te-ink truncate">
                 {selectedSound
@@ -288,7 +288,7 @@ export function SamplesBackupAliasesPanel() {
                   <PlainButton
                     type="button"
                     onClick={() => void downloadAsset(fetchSampleWav(selectedSound.slot))}
-                    className="inline-flex h-6 items-center rounded-[3px] border-[1.5px] border-te-ink bg-paper px-2 font-mono text-[10px] font-semibold text-te-ink hover:bg-white"
+                    className="inline-flex h-6 items-center rounded-[4px] border border-te-ink/20 bg-paper px-2 font-mono text-[10px] font-semibold text-te-ink hover:border-te-ink/40 hover:bg-white"
                   >
                     {messages.device.wav}
                   </PlainButton>
@@ -296,7 +296,7 @@ export function SamplesBackupAliasesPanel() {
               )}
             </div>
 
-            <div className="relative overflow-hidden rounded-[3px] border-[1.5px] border-te-ink bg-[#0b0b0c]">
+            <div className="relative overflow-hidden rounded-[6px] border border-te-ink/30 bg-[#070708]">
               <canvas ref={waveCanvasRef} className="block h-[88px] w-full" />
               {!waveBuffer && (
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center font-mono text-[11px] text-[#ebe8de]/55">
@@ -409,13 +409,13 @@ export function SamplesBackupAliasesPanel() {
             placeholder={messages.device.aliasPlaceholder}
             value={aliasName}
             onChange={(e) => setAliasName(e.target.value)}
-            className="h-7 min-w-0 flex-1 rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-2 text-xs text-te-ink"
+            className="h-7 min-w-0 flex-1 rounded-[4px] border border-te-ink/20 bg-paper px-2 text-xs text-te-ink"
           />
           <SelectField
             aria-label="Alias target"
             value={aliasTarget}
             onValueChange={setAliasTarget}
-            className="h-7 rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-1.5 font-mono text-xs text-te-ink"
+            className="h-7 rounded-[4px] border border-te-ink/20 bg-paper px-1.5 font-mono text-xs text-te-ink"
             items={[
               ...GROUPS.map((group) => ({
                 type: "group" as const,

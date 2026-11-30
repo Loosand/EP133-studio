@@ -60,7 +60,7 @@ export function PackListPanel() {
       </div>
 
       {showProgress && status && (
-        <div className="space-y-1 rounded-[3px] border-[1.5px] border-te-ink/35 bg-paper-2 p-2">
+        <div className="space-y-1 rounded-[5px] border border-te-ink/18 bg-paper-2 p-2">
           <div className="h-2 w-full overflow-hidden rounded-[2px] bg-paper-3">
             <div
               className={`h-full transition-all duration-150 ${
@@ -97,8 +97,8 @@ export function PackListPanel() {
             return (
               <article
                 key={pack.name}
-                className={`flex flex-col justify-between rounded-[3px] border-[1.5px] p-3 space-y-2.5 ${
-                  pack.installed ? "border-te-orange bg-paper" : "border-te-ink/40 bg-paper"
+                className={`flex flex-col justify-between space-y-2.5 rounded-[6px] border p-3 ${
+                  pack.installed ? "border-te-orange bg-paper" : "border-te-ink/18 bg-paper"
                 }`}
               >
                 <div className="space-y-1.5">
@@ -156,7 +156,7 @@ export function PackListPanel() {
                     aria-label={`Project to install ${pack.title} into`}
                     value={String(targetProject)}
                     onValueChange={(value) => setPackProject(pack.name, Number(value))}
-                    className="h-7 min-w-0 flex-1 rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-1.5 text-[11px] text-te-ink"
+                    className="h-7 min-w-0 flex-1 rounded-[4px] border border-te-ink/20 bg-paper px-1.5 text-[11px] text-te-ink"
                     items={Array.from({ length: PROJECT_COUNT }, (_, index) => {
                       const project = index + 1;
                       const suffix =

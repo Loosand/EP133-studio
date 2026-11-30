@@ -30,11 +30,47 @@ const CLEF_GLYPHS: Record<string, { glyph: string; size: number; dy: number }> =
 };
 const OCTAVE_MARKS = ["", "8vb", "15mb", "22mb"];
 
+const SCORE_STYLE_MAP: Record<string, string> = {
+  score: "width:100%;min-width:620px;display:block;",
+  "staff-line": "stroke:var(--color-te-ink);stroke-width:1;",
+  ledger: "stroke:var(--color-te-ink);stroke-width:1;",
+  "bar-line": "stroke:var(--color-te-ink);stroke-width:1.2;",
+  "bar-line final": "stroke:var(--color-te-ink);stroke-width:3.5;",
+  clef: "fill:var(--color-te-ink);",
+  "clef-glyph": 'fill:var(--color-te-ink);font-family:"Apple Symbols","Noto Music","Segoe UI Symbol",serif;',
+  "time-sig": "font:700 19px var(--font-num);fill:var(--color-te-ink);",
+  "bar-number": "font:10px var(--font-num);fill:var(--color-te-muted);",
+  "octave-mark": "font:10px var(--font-num);fill:var(--color-te-muted);",
+  head: "fill:var(--color-te-ink);",
+  "head hollow": "fill:#ffffff;stroke:var(--color-te-ink);stroke-width:1.5;",
+  "head-x": "stroke:var(--color-te-ink);stroke-width:1.8;fill:none;",
+  stem: "stroke:var(--color-te-ink);stroke-width:1.3;",
+  beam: "fill:var(--color-te-ink);",
+  flag: "stroke:var(--color-te-ink);stroke-width:1.8;fill:none;",
+  dot: "fill:var(--color-te-ink);",
+  accent: "font:700 14px var(--font-sans);fill:var(--color-te-orange);",
+  "ghost-mark": "font:13px var(--font-sans);fill:var(--color-te-ink-2);",
+  accidental: 'font:15px "Apple Symbols","Noto Music",serif;fill:var(--color-te-ink);',
+  "open-mark": "fill:none;stroke:var(--color-te-ink);stroke-width:1.3;",
+  tuplet: "font:11px var(--font-num);fill:var(--color-te-ink-2);",
+  "score-playhead": "stroke:var(--color-te-orange);stroke-width:2.5;",
+  "rest-block": "fill:var(--color-te-ink);",
+  tie: "fill:none;stroke:var(--color-te-ink);stroke-width:1.3;",
+  "staff-name":
+    "font:10px var(--font-num);letter-spacing:0.06em;fill:var(--color-te-muted);text-transform:uppercase;",
+  "rest-stroke":
+    "fill:none;stroke:var(--color-te-ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;",
+  "rest-dot": "fill:var(--color-te-ink);",
+};
+
 function svgEl(tag: string, attrs: Record<string, string | number> = {}, text?: string): SVGElement {
   const node = document.createElementNS(SVG_NS, tag);
   for (const [k, v] of Object.entries(attrs)) {
     node.setAttribute(k, String(v));
   }
+  const cls = typeof attrs.class === "string" ? attrs.class : "";
+  const mapped = SCORE_STYLE_MAP[cls];
+  if (mapped) node.setAttribute("style", mapped);
   if (text !== undefined) node.textContent = text;
   return node;
 }
@@ -574,7 +610,7 @@ export function ScoreView() {
     <div className="space-y-2.5">
       <div
         ref={svgContainerRef}
-        className="overflow-x-auto rounded-[3px] border-[1.5px] border-te-ink bg-white p-2"
+        className="overflow-x-auto rounded-[5px] border border-te-ink/18 bg-white p-2.5"
       />
       <div ref={legendRef} className="flex flex-wrap items-center gap-1.5" />
     </div>

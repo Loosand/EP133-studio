@@ -66,7 +66,7 @@ export function MidiMonitorPanel() {
         </div>
       </div>
 
-      <div className="max-h-[248px] overflow-y-auto thin-scroll rounded-[3px] border-[1.5px] border-te-ink bg-[#0b0b0c] p-2 font-mono text-[11px] text-[#ebe8de]">
+      <div className="max-h-[248px] overflow-y-auto thin-scroll rounded-[6px] border border-te-ink/30 bg-[#070708] p-2.5 font-mono text-[11px] text-[#ebe8de] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
         {midiLog.length === 0 ? (
           <p className="py-8 text-center text-[11px] text-[#ebe8de]/50">{messages.device.midiWaiting}</p>
         ) : (

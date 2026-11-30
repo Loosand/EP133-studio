@@ -39,7 +39,7 @@ export function Topbar({ onOpenMobileNav }: TopbarProps) {
   const sampleCount = catalog?.samples.length ?? 222;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-te-ink/20 bg-te-chassis/95 shadow-[0_1px_3px_rgba(35,31,32,0.06)]">
+    <header className="sticky top-0 z-30 border-b border-te-ink/14 bg-paper/90 backdrop-blur-[6px] shadow-[0_1px_3px_rgba(35,31,32,0.05)]">
       <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5">
         <div className="flex min-w-0 items-center gap-2">
           {onOpenMobileNav ? (

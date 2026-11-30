@@ -8,6 +8,7 @@ import {
   DrawerDescription,
   DrawerTitle,
 } from "@ep133/ui/drawer";
+import { Input } from "@ep133/ui/input";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ep133/ui/menu";
 import {
   CheckIcon,
@@ -324,12 +325,12 @@ export function SampleBankBody({
                 className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-te-muted"
                 aria-hidden="true"
               />
-              <input
+              <Input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={messages.sampleBank.searchPlaceholder}
-                className="w-full rounded-[4px] border border-te-ink/25 bg-white py-1.5 pr-3 pl-8 font-mono text-[11px] text-te-ink placeholder:text-te-muted focus:border-te-ink focus:outline-none focus:ring-1 focus:ring-te-orange"
+                className="w-full py-1.5 pr-3 pl-8 text-[11px]"
               />
             </div>
 

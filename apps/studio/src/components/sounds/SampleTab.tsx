@@ -1,4 +1,5 @@
-import { Button, PlainButton } from "@ep133/ui/button";
+import { Button, buttonVariants, PlainButton } from "@ep133/ui/button";
+import { FileInput, FileInputTrigger } from "@ep133/ui/file-input";
 import { Input } from "@ep133/ui/input";
 import { SelectField } from "@ep133/ui/select";
 import { Slider } from "@ep133/ui/slider";
@@ -94,7 +95,6 @@ export function SampleTab() {
   const [selection, setSelection] = useState<FrameSelection | null>(null);
   const anchorRef = useRef<number | null>(null);
   const waveCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const { isConfirming, confirmOrRun, reset } = useConfirmAction();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset transient selection and confirms when active source switches
@@ -165,7 +165,7 @@ export function SampleTab() {
   return (
     <div className="space-y-3 text-xs">
       {/* Capture toolbar */}
-      <div className="flex flex-wrap items-center gap-2 rounded-[3px] border-[1.5px] border-te-ink/30 bg-paper-2/70 p-2">
+      <div className="flex flex-wrap items-center gap-2 rounded-[6px] border border-te-ink/15 bg-paper-2/70 p-2">
         <Button
           type="button"
           size="sm"
@@ -199,20 +199,18 @@ export function SampleTab() {
           </>
         )}
 
-        <Button type="button" size="sm" variant="outline" onClick={() => fileInputRef.current?.click()}>
-          {messages.sounds.loadFile}
-        </Button>
-        <input
-          ref={fileInputRef}
-          type="file"
+        <FileInput
+          value={[]}
           accept="audio/*"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
+          onValueChange={(files) => {
+            const file = files[0];
             if (file) void loadAudioFile(file);
           }}
-        />
+        >
+          <FileInputTrigger className={buttonVariants({ variant: "outline", size: "sm" })}>
+            {messages.sounds.loadFile}
+          </FileInputTrigger>
+        </FileInput>
 
         <div className="flex items-center gap-1 ml-auto">
           <TermTip id="bounce" />
@@ -220,7 +218,7 @@ export function SampleTab() {
             aria-label="Bounce target"
             value={bounceChoice}
             onValueChange={setBounceChoice}
-            className="h-7 rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-1.5 text-xs text-te-ink"
+            className="h-7 rounded-[4px] border border-te-ink/20 bg-paper px-1.5 text-xs text-te-ink"
             items={[
               { value: "current", label: messages.sounds.currentPattern },
               ...patterns.map(({ name }) => ({ value: name, label: `pattern · ${name}` })),
@@ -243,7 +241,7 @@ export function SampleTab() {
 
       {/* Sources + Editor */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-        <div className="lg:col-span-4 space-y-1 max-h-[260px] overflow-y-auto thin-scroll rounded-[3px] border-[1.5px] border-te-ink/30 bg-paper p-2">
+        <div className="lg:col-span-4 max-h-[260px] space-y-1 overflow-y-auto thin-scroll rounded-[6px] border border-te-ink/15 bg-paper p-2">
           <div className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-te-muted">
             {messages.sounds.sourcesHeader} ({library.sources.length})
           </div>
@@ -286,7 +284,7 @@ export function SampleTab() {
             <span className="text-te-muted truncate">{samplerStatus}</span>
           </div>
 
-          <div className="overflow-hidden rounded-[3px] border-[1.5px] border-te-ink bg-[#0b0b0c]">
+          <div className="overflow-hidden rounded-[6px] border border-te-ink/30 bg-[#070708]">
             <canvas
               ref={waveCanvasRef}
               onPointerDown={(e) => {
@@ -401,7 +399,7 @@ export function SampleTab() {
                 step={1}
                 value={semitones}
                 onChange={(e) => setSemitones(e.target.value)}
-                className="h-6 w-11 rounded-[2px] border-[1.5px] border-te-ink/35 px-1 text-center text-[11px]"
+                className="h-6 w-11 rounded-[4px] border border-te-ink/20 px-1 text-center text-[11px]"
               />
               <Button
                 type="button"
@@ -430,7 +428,7 @@ export function SampleTab() {
                 step={0.05}
                 value={stretchFactor}
                 onChange={(e) => setStretchFactor(e.target.value)}
-                className="h-6 w-12 rounded-[2px] border-[1.5px] border-te-ink/35 px-1 text-center text-[11px]"
+                className="h-6 w-12 rounded-[4px] border border-te-ink/20 px-1 text-center text-[11px]"
               />
               <Button
                 type="button"
@@ -519,7 +517,7 @@ export function SampleTab() {
                 aria-label="Chop mode"
                 value={chopMode}
                 onValueChange={(value) => setChopMode(value as "onset" | "even")}
-                className="h-7 rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-1.5 text-xs text-te-ink"
+                className="h-7 rounded-[4px] border border-te-ink/20 bg-paper px-1.5 text-xs text-te-ink"
                 items={[
                   { value: "onset", label: messages.sounds.chopOnsets },
                   { value: "even", label: messages.sounds.chopEven },
@@ -534,7 +532,7 @@ export function SampleTab() {
                   max={24}
                   value={String(chopCount)}
                   onChange={(e) => setChopCount(Math.max(2, Number(e.target.value) || 8))}
-                  className="w-14 rounded-[2px] border-[1.5px] border-te-ink/40 px-1.5 text-center"
+                  className="w-14 rounded-[4px] border border-te-ink/20 px-1.5 text-center"
                 />
               ) : (
                 <div className="flex items-center gap-1.5 font-mono text-[10px] text-te-muted">

@@ -1,4 +1,5 @@
-import { Button, PlainButton } from "@ep133/ui/button";
+import { buttonVariants, PlainButton } from "@ep133/ui/button";
+import { FileInput, FileInputTrigger } from "@ep133/ui/file-input";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ArchiveReview, ArchiveSummary } from "@/api/ep133/archive-review";
 import type { DeviceSound } from "@/api/types";
@@ -11,7 +12,6 @@ interface OfficialArchiveReviewCardProps {
 export default function OfficialArchiveReviewCard({ deviceSounds }: OfficialArchiveReviewCardProps) {
   const { messages } = useI18n();
   const t = messages.device.archiveReview;
-  const inputRef = useRef<HTMLInputElement | null>(null);
   const workerRef = useRef<Worker | null>(null);
 
   const [fileName, setFileName] = useState<string | null>(null);
@@ -87,7 +87,7 @@ export default function OfficialArchiveReviewCard({ deviceSounds }: OfficialArch
   }
 
   return (
-    <div className="space-y-2 rounded-[3px] border-[1.5px] border-te-ink/30 bg-paper-2/60 p-2.5">
+    <div className="space-y-2 rounded-[6px] border border-te-ink/15 bg-paper-2/60 p-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-te-muted">
           {t.title}
@@ -102,26 +102,19 @@ export default function OfficialArchiveReviewCard({ deviceSounds }: OfficialArch
               {t.clear}
             </PlainButton>
           )}
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={inspecting}
-            onClick={() => inputRef.current?.click()}
-          >
-            {inspecting ? t.inspecting : t.chooseFile}
-          </Button>
-          <input
-            ref={inputRef}
-            type="file"
+          <FileInput
+            value={[]}
             accept=".pak,.ppak"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
+            disabled={inspecting}
+            onValueChange={(files) => {
+              const file = files[0];
               if (file) handleSelectFile(file);
             }}
-          />
+          >
+            <FileInputTrigger className={buttonVariants({ variant: "outline", size: "sm" })}>
+              {inspecting ? t.inspecting : t.chooseFile}
+            </FileInputTrigger>
+          </FileInput>
         </div>
       </div>
 

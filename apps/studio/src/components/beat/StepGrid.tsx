@@ -12,8 +12,8 @@ import {
 } from "@ep133/core/model";
 import { Button, PlainButton } from "@ep133/ui/button";
 import { Input } from "@ep133/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@ep133/ui/popover";
 import { SelectField } from "@ep133/ui/select";
-import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import { ArrowDownIcon, ArrowUpIcon, HelpCircleIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PatternTarget } from "@/api/types";
@@ -60,19 +60,59 @@ function targetText(target: PatternTarget | null | undefined): string | null {
   return target.kind === "note" && target.label === String(target.note) ? String(target.note) : target.label;
 }
 
-function cellClasses(symbol: string, repeat: boolean, step: number, beat: number, bar: number): string {
-  const parts = ["step-cell"];
-  if (Math.floor(step / beat) % 2 === 1) parts.push("beat-alt");
-  if (step % bar === 0) parts.push("bar-start");
-  else if (step % beat === 0) parts.push("beat-start");
-  if (repeat) parts.push("repeat");
-  if (symbol === "-") parts.push("hold");
-  else if (isHit(symbol)) {
-    parts.push("hit");
-    if (symbol === "X") parts.push("accent");
-    if (symbol === "o") parts.push("ghost");
+const STEP_GRID_ROW_CLS = "grid grid-cols-[176px_minmax(0,1fr)] items-center gap-2";
+const STEP_TRACK_STICKY_CLS = "sticky left-0 z-[2] bg-paper pr-1.5";
+const STEP_CELLS_CLS = "grid [grid-template-columns:var(--step-columns)] gap-[3px]";
+
+function cellClasses(
+  symbol: string,
+  repeat: boolean,
+  step: number,
+  beat: number,
+  bar: number,
+  isHeader = false,
+): string {
+  if (isHeader) {
+    return "flex h-[18px] cursor-default select-none items-center justify-start font-num text-[10px] text-te-muted [&.playhead]:font-bold [&.playhead]:text-te-orange";
   }
-  return parts.join(" ");
+
+  const isBeatAlt = Math.floor(step / beat) % 2 === 1;
+  const isBarStart = step % bar === 0;
+  const isBeatStart = !isBarStart && step % beat === 0;
+  const isHold = symbol === "-";
+  const hit = !isHold && isHit(symbol);
+  const isAccent = hit && symbol === "X";
+  const isGhost = hit && symbol === "o";
+
+  const baseBg = isHold
+    ? "bg-transparent shadow-none relative before:absolute before:inset-y-[9px] before:-left-[4px] before:right-[2px] before:rounded-r-[2px] before:bg-te-ink-2 before:content-['']"
+    : isAccent
+      ? "bg-te-orange font-bold text-te-ink shadow-none"
+      : isGhost
+        ? "bg-te-ink/16 text-te-ink shadow-[inset_0_0_0_1px_rgba(35,31,32,0.24)]"
+        : hit
+          ? "bg-[color-mix(in_srgb,var(--color-te-ink)_calc(35%+var(--v,0.8)*65%),var(--color-paper-2))] text-paper shadow-none"
+          : isBeatAlt
+            ? "bg-[color-mix(in_srgb,var(--color-paper-3)_48%,var(--color-paper-2))] shadow-[inset_0_0_0_1px_var(--color-paper-3)]"
+            : "bg-paper-2 shadow-[inset_0_0_0_1px_var(--color-paper-3)]";
+
+  const boundary =
+    !hit && !isHold
+      ? isBarStart
+        ? "shadow-[inset_2px_0_0_var(--color-te-orange),inset_0_0_0_1px_var(--color-paper-3)]"
+        : isBeatStart
+          ? "shadow-[inset_2px_0_0_rgba(35,31,32,0.2),inset_0_0_0_1px_var(--color-paper-3)]"
+          : ""
+      : "";
+
+  return [
+    "relative flex h-[30px] cursor-pointer select-none items-center justify-center rounded-[3px] font-num text-[11px] transition-colors [&.playhead]:z-[1] [&.playhead]:outline-2 [&.playhead]:outline-te-orange [&.playhead]:outline-offset-1",
+    baseBg,
+    boundary,
+    repeat ? "opacity-35" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 interface PaintSession {
@@ -384,7 +424,7 @@ export function StepGrid() {
       </div>
 
       {showKey ? (
-        <div className="rounded-[3px] border border-te-ink bg-paper-2 p-2.5 text-xs">
+        <div className="rounded-[5px] border border-te-ink/18 bg-paper-2 p-2.5 text-xs">
           <div className="flex flex-wrap gap-3">
             {KEY_ITEMS.map((item) => {
               const vel = velocityOf(item.sym);
@@ -420,21 +460,33 @@ export function StepGrid() {
         </div>
       ) : null}
 
-      <div ref={scrollerRef} className="step-grid-wrap thin-scroll min-h-0 flex-1">
+      <div ref={scrollerRef} className="thin-scroll min-h-0 flex-1 overflow-x-auto px-0.5 pt-0.5 pb-2">
         {length === 0 ? (
           <p className="py-4 font-mono text-xs text-te-muted">{messages.beat.noTracks}</p>
         ) : (
-          <div className="step-grid" style={{ "--step-columns": columns } as React.CSSProperties}>
-            <div className="step-grid-row step-grid-header">
-              <div className="font-mono text-[10px] uppercase tracking-[0.06em] text-te-muted">
+          <div
+            className="flex w-full min-w-max flex-col gap-1.5"
+            style={
+              {
+                "--step-size": "24px",
+                "--step-beat-gap": "4px",
+                "--step-bar-gap": "10px",
+                "--step-columns": columns,
+              } as React.CSSProperties
+            }
+          >
+            <div className={STEP_GRID_ROW_CLS}>
+              <div
+                className={`${STEP_TRACK_STICKY_CLS} font-mono text-[10px] uppercase tracking-[0.06em] text-te-muted`}
+              >
                 {messages.beat.trackHeader}
               </div>
-              <div className="step-cells">
+              <div className={STEP_CELLS_CLS}>
                 {stepSlots.map(({ id, step }) => (
                   <div
                     key={id}
                     ref={(el) => registerColCell(step, el)}
-                    className={cellClasses(".", false, step, beat, bar)}
+                    className={cellClasses(".", false, step, beat, bar, true)}
                   >
                     {step % beat === 0
                       ? `${Math.floor(step / bar) + 1}.${Math.floor((step % bar) / beat) + 1}`
@@ -478,8 +530,8 @@ export function StepGrid() {
                     if (trackPadLabel && highlightedPad === trackPadLabel) setHighlightedPad(null);
                   }}
                 >
-                  <div className="step-grid-row group">
-                    <div className="flex min-w-0 items-center gap-1">
+                  <div className={`${STEP_GRID_ROW_CLS} group`}>
+                    <div className={`${STEP_TRACK_STICKY_CLS} flex min-w-0 items-center gap-1`}>
                       <PlainButton
                         type="button"
                         title={
@@ -577,7 +629,7 @@ export function StepGrid() {
                       </div>
                     </div>
 
-                    <div className={`step-cells${isDimmed ? " opacity-45" : ""}`}>
+                    <div className={`${STEP_CELLS_CLS}${isDimmed ? " opacity-45" : ""}`}>
                       {stepSlots.map(({ id, step }) => {
                         const sym = displaySymbols[step % own] ?? ".";
                         const isRepeat = step >= own;
@@ -627,8 +679,10 @@ export function StepGrid() {
                   </div>
 
                   {pitched ? (
-                    <div className="step-grid-row">
-                      <span className="pr-1.5 text-right font-num text-[10px] uppercase tracking-[0.06em] text-te-muted">
+                    <div className={STEP_GRID_ROW_CLS}>
+                      <span
+                        className={`${STEP_TRACK_STICKY_CLS} text-right font-num text-[10px] uppercase tracking-[0.06em] text-te-muted`}
+                      >
                         {messages.beat.notesLabel}
                       </span>
                       <Input
@@ -650,7 +704,7 @@ export function StepGrid() {
                         onKeyDown={(ev) => {
                           if (ev.key === "Enter") ev.currentTarget.blur();
                         }}
-                        className="w-full rounded-[3px] border border-dashed border-te-ink-2 bg-white px-2 py-1 font-mono text-xs text-te-ink focus:outline-2 focus:outline-te-orange"
+                        className="w-full rounded-[4px] border border-dashed border-te-ink/30 bg-white px-2 py-1 font-mono text-xs text-te-ink focus:outline-2 focus:outline-te-orange"
                       />
                     </div>
                   ) : null}
@@ -674,7 +728,7 @@ export function StepGrid() {
           aria-labelledby="add-track-label"
           value={trackChoice}
           onValueChange={setTrackChoice}
-          className="max-w-[220px] rounded-[3px] border-[1.5px] border-te-ink bg-white px-2 py-1 font-mono text-xs text-te-ink"
+          className="max-w-[220px] rounded-[4px] border border-te-ink/20 bg-white px-2 py-1 font-mono text-xs text-te-ink"
           items={[
             { label: messages.beat.groupKitNames, values: trackOptions.aliasNames },
             { label: messages.beat.groupPads, values: trackOptions.padNames },

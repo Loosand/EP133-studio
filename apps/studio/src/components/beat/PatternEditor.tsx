@@ -4,6 +4,7 @@ import { Input } from "@ep133/ui/input";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ep133/ui/menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ep133/ui/select";
 import { Slider } from "@ep133/ui/slider";
+import { StatusPill } from "@ep133/ui/status-pill";
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ep133/ui/tabs";
 import {
   ChevronDownIcon,
@@ -29,7 +30,7 @@ import { useStudioStore } from "@/stores/studio-store";
 const GRID_OPTIONS = Object.keys(GRID_STEPS_PER_BEAT);
 
 export function PatternEditor() {
-  const { messages } = useI18n();
+  const { messages, locale } = useI18n();
   const name = useEditorStore((s) => s.name);
   const setName = useEditorStore((s) => s.setName);
   const text = useEditorStore((s) => s.text);
@@ -89,7 +90,7 @@ export function PatternEditor() {
           onChange={(ev) => setName(ev.currentTarget.value)}
           placeholder={messages.beat.patternNamePlaceholder}
           aria-label={messages.beat.patternNameAria}
-          className="min-w-[140px] flex-1 max-w-[210px] rounded-[3px] border-[1.5px] border-te-ink bg-white px-2.5 py-1 font-mono text-xs text-te-ink focus:outline-2 focus:outline-te-orange"
+          className="min-w-[140px] flex-1 max-w-[210px] rounded-[4px] border border-te-ink/20 bg-white px-2.5 py-1 font-mono text-xs text-te-ink focus:outline-2 focus:outline-te-orange"
         />
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -159,7 +160,7 @@ export function PatternEditor() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 rounded-[3px] border border-paper-3 bg-paper-2 px-2.5 py-1 text-xs">
+      <div className="flex flex-wrap items-center gap-3 rounded-[5px] border border-te-ink/12 bg-paper-2/75 px-2.5 py-1.5 text-xs">
         <div className="inline-flex items-center gap-1.5">
           <div className="inline-flex items-center gap-1.5">
             <span className="font-num text-[10px] uppercase tracking-[0.08em] text-te-muted">
@@ -179,7 +180,7 @@ export function PatternEditor() {
                   draft.bpm = Math.max(40, Math.min(240, Math.round(val)));
                 });
               }}
-              className="w-[62px] h-auto rounded-[3px] border-te-ink bg-white px-1.5 py-0.5"
+              className="w-[62px] h-auto rounded-[4px] border-te-ink/20 bg-white px-1.5 py-0.5"
             />
           </div>
           <TermTip id="bpm" />
@@ -280,7 +281,7 @@ export function PatternEditor() {
       </TabsPanel>
 
       {issues.length > 0 || warnings.length > 0 ? (
-        <div className="space-y-1">
+        <div className="flex flex-col gap-1.5">
           {issues.map((issue) => {
             const key = `${issue.line}-${issue.column ?? 0}-${issue.message}`;
             const prefix = issue.line
@@ -293,21 +294,30 @@ export function PatternEditor() {
                 onClick={() => {
                   if (issue.line) focusIssueLine(issue.line, issue.column);
                 }}
-                className="block w-full rounded-[2px] border-l-4 border-te-red bg-paper-2 px-2.5 py-1.5 text-left font-mono text-xs text-te-ink hover:bg-white"
+                className="block w-full rounded-[4px] border border-te-red/25 border-l-4 border-l-te-red bg-paper-2 px-2.5 py-1.5 text-left font-mono text-xs text-te-ink hover:bg-white"
               >
                 {prefix}
                 {issue.message}
               </PlainButton>
             );
           })}
-          {warnings.map((w) => (
-            <div
-              key={w}
-              className="rounded-[2px] border-l-4 border-warn bg-paper-2 px-2.5 py-1.5 font-mono text-xs text-te-ink-2"
-            >
-              ⚠ {w}
+          {warnings.length > 0 ? (
+            <div className="flex items-center gap-2 pt-0.5">
+              <StatusPill
+                tone="warn"
+                count={warnings.length}
+                label={locale === "zh-CN" ? "音轨通道提示 · 点击查看详情" : "Track MIDI notes · inspect"}
+                title={locale === "zh-CN" ? "MIDI 通道与打击垫重叠提示" : "Track MIDI note details"}
+                details={
+                  <ul className="m-0 list-disc space-y-1.5 pl-4 font-mono text-[11px] leading-snug text-te-ink-2">
+                    {warnings.map((w) => (
+                      <li key={w}>{w}</li>
+                    ))}
+                  </ul>
+                }
+              />
             </div>
-          ))}
+          ) : null}
         </div>
       ) : null}
     </Tabs>

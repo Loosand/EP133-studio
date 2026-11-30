@@ -19,6 +19,11 @@ import { useStudioStore } from "@/stores/studio-store";
 
 const EMPTY_SONGS: SongSummary[] = [];
 
+const ARR_TOOL_CLS =
+  "rounded-[3px] border border-transparent bg-transparent px-1 py-0.5 font-num text-[11px] leading-none text-te-ink-2 hover:border-te-ink/30 hover:bg-white hover:text-te-ink cursor-pointer";
+const ARR_LANE_BASE_CLS =
+  "flex min-h-[38px] min-w-0 items-center gap-1.5 border-r border-b border-r-te-ink/20 border-b-paper-3 bg-paper px-1.5 py-1 [&.arr-drop]:shadow-[inset_0_0_0_2px_var(--color-te-orange)]";
+
 export function SongArranger() {
   const { messages } = useI18n();
   const name = useSongStore((s) => s.name);
@@ -229,7 +234,7 @@ export function SongArranger() {
             const chosen = songs.find((s) => s.name === value);
             if (chosen) openSong(chosen);
           }}
-          className="min-w-[160px] max-w-[220px] rounded-[3px] border-[1.5px] border-te-ink bg-white px-2 py-1 font-mono text-xs text-te-ink disabled:opacity-50"
+          className="min-w-[160px] max-w-[220px] rounded-[4px] border border-te-ink/20 bg-white px-2 py-1 font-mono text-xs text-te-ink disabled:opacity-50"
           items={[
             {
               value: "",
@@ -248,7 +253,7 @@ export function SongArranger() {
           placeholder={messages.song.songNamePlaceholder}
           spellCheck={false}
           aria-label="Song name"
-          className="min-w-[130px] flex-1 max-w-[200px] rounded-[3px] border-[1.5px] border-te-ink bg-white px-2.5 py-1 font-mono text-xs text-te-ink focus:outline-2 focus:outline-te-orange"
+          className="min-w-[130px] flex-1 max-w-[200px] rounded-[4px] border border-te-ink/20 bg-white px-2.5 py-1 font-mono text-xs text-te-ink focus:outline-2 focus:outline-te-orange"
         />
 
         <Button size="sm" variant="primary" onClick={() => void saveSong()}>
@@ -292,12 +297,20 @@ export function SongArranger() {
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className={`arranger thin-scroll${draggingOver ? " arr-dragging" : ""}`}
+        className={`thin-scroll overflow-x-auto rounded-[6px] border border-te-ink/20 bg-white shadow-[var(--shadow-te-sm)] ${
+          draggingOver ? "outline-2 outline-dashed outline-te-orange outline-offset-2" : ""
+        }`}
       >
-        <div className="arr-grid" style={{ gridTemplateColumns }}>
-          <div className="arr-corner">
-            <span className="arr-corner-label">{messages.song.cornerLabel}</span>
-            {totalSeconds > 0 ? <span className="arr-total">{formatSeconds(totalSeconds)}</span> : null}
+        <div className="grid min-w-max" style={{ gridTemplateColumns }}>
+          <div className="flex min-w-0 flex-col justify-between border-r border-b border-r-te-ink/20 border-b-te-ink/20 bg-paper px-2 py-1.5">
+            <span className="font-num text-[9px] uppercase tracking-[0.08em] text-te-muted">
+              {messages.song.cornerLabel}
+            </span>
+            {totalSeconds > 0 ? (
+              <span className="font-num text-[15px] font-bold text-te-ink">
+                {formatSeconds(totalSeconds)}
+              </span>
+            ) : null}
           </div>
 
           {sections.map((section, col) => {
@@ -316,9 +329,11 @@ export function SongArranger() {
                 data-column={col}
                 data-drop="section"
                 title={timing.problem}
-                className={`arr-head${timing.problem ? " arr-problem" : ""}`}
+                className={`group relative min-w-0 cursor-grab select-none border-r border-b border-r-paper-3 border-b-te-ink/20 px-1.5 pt-1.5 pb-[7px] [&.arr-drop]:shadow-[inset_0_0_0_2px_var(--color-te-orange)] [&.arr-playing]:bg-te-orange-soft/65 [&.arr-playing_.arr-progress]:w-[calc(var(--arr-progress,0)*100%)] ${
+                  timing.problem ? "bg-[#ffe9c2]" : "bg-paper"
+                }`}
               >
-                <div className="arr-head-top">
+                <div className="flex items-center justify-between gap-1">
                   <PlainButton
                     type="button"
                     draggable
@@ -328,14 +343,14 @@ export function SongArranger() {
                       ev.dataTransfer.setData(DRAG_SECTION_TYPE, String(col));
                       ev.dataTransfer.effectAllowed = "move";
                     }}
-                    className="arr-number cursor-grab bg-transparent border-0 p-0 text-left"
+                    className="cursor-grab border-0 bg-transparent p-0 text-left font-num text-[14px] font-bold text-te-ink"
                   >
                     {col + 1}
                   </PlainButton>
-                  <span className="arr-repeat">
+                  <span className="inline-flex items-center gap-[1px] font-num text-xs">
                     <PlainButton
                       type="button"
-                      className="arr-tool"
+                      className={ARR_TOOL_CLS}
                       aria-label={`Play section ${col + 1} fewer times`}
                       title="Play it fewer times"
                       onClick={() => stepRepeat(col, -1)}
@@ -345,7 +360,7 @@ export function SongArranger() {
                     <span>×{section.repeat}</span>
                     <PlainButton
                       type="button"
-                      className="arr-tool"
+                      className={ARR_TOOL_CLS}
                       aria-label={`Play section ${col + 1} more times`}
                       title="Play it more times"
                       onClick={() => stepRepeat(col, 1)}
@@ -354,11 +369,17 @@ export function SongArranger() {
                     </PlainButton>
                   </span>
                 </div>
-                <div className="arr-detail">{detail}</div>
-                <div className="arr-head-tools">
+                <div
+                  className={`mt-0.5 truncate font-num text-[10px] ${
+                    timing.problem ? "text-[#9a5b00]" : "text-te-muted"
+                  }`}
+                >
+                  {detail}
+                </div>
+                <div className="mt-[3px] flex gap-[1px] opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                   <PlainButton
                     type="button"
-                    className="arr-tool"
+                    className={ARR_TOOL_CLS}
                     aria-label={`Move section ${col + 1} earlier`}
                     title="Move earlier"
                     onClick={() => moveSection(col, col - 1)}
@@ -367,7 +388,7 @@ export function SongArranger() {
                   </PlainButton>
                   <PlainButton
                     type="button"
-                    className="arr-tool"
+                    className={ARR_TOOL_CLS}
                     aria-label={`Move section ${col + 1} later`}
                     title="Move later"
                     onClick={() => moveSection(col, col + 1)}
@@ -376,7 +397,7 @@ export function SongArranger() {
                   </PlainButton>
                   <PlainButton
                     type="button"
-                    className="arr-tool"
+                    className={ARR_TOOL_CLS}
                     aria-label={`Duplicate section ${col + 1}`}
                     title="Duplicate"
                     onClick={() => duplicateSection(col)}
@@ -385,7 +406,7 @@ export function SongArranger() {
                   </PlainButton>
                   <PlainButton
                     type="button"
-                    className="arr-tool"
+                    className={ARR_TOOL_CLS}
                     aria-label={`Remove section ${col + 1}`}
                     title="Remove this section"
                     onClick={() => removeSection(col)}
@@ -393,7 +414,7 @@ export function SongArranger() {
                     ✕
                   </PlainButton>
                 </div>
-                <div className="arr-progress" />
+                <div className="arr-progress absolute -bottom-[1px] left-0 h-[3px] w-0 bg-te-orange" />
               </div>
             );
           })}
@@ -408,7 +429,7 @@ export function SongArranger() {
               const last = sections.at(-1);
               addSection(last ? last.layers : []);
             }}
-            className="arr-add-column"
+            className="min-w-0 cursor-pointer border-b border-b-te-ink/20 bg-paper-2 text-[20px] font-light text-te-ink-2 hover:bg-te-orange-soft/65 hover:text-te-ink [&.arr-drop]:shadow-[inset_0_0_0_2px_var(--color-te-orange)]"
           >
             +
           </PlainButton>
@@ -422,21 +443,26 @@ export function SongArranger() {
                   data-lane={lane}
                   data-drop="lane"
                   title={missing ? `no pattern or song named '${lane}'` : undefined}
-                  className={`arr-lane${missing ? " arr-problem" : ""}`}
+                  className={`group ${ARR_LANE_BASE_CLS}`}
                 >
-                  <span className="arr-swatch" style={{ background: color }} />
+                  <span
+                    className="size-2.5 flex-none rounded-[2px] border border-te-ink/35"
+                    style={{ background: color }}
+                  />
                   <PlainButton
                     type="button"
                     title="Click to hear it once"
                     onClick={() => void auditionOnce(lane)}
-                    className="arr-lane-name"
+                    className={`min-w-0 flex-1 cursor-pointer truncate border-0 bg-transparent p-0 text-left font-mono text-xs font-semibold hover:text-te-orange ${
+                      missing ? "text-[#c23b0b] line-through" : "text-te-ink"
+                    }`}
                   >
                     {lane}
                   </PlainButton>
-                  <span className="arr-lane-tools">
+                  <span className="inline-flex opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                     <PlainButton
                       type="button"
-                      className="arr-tool"
+                      className={ARR_TOOL_CLS}
                       aria-label={`Move lane ${lane} up`}
                       title="Move lane up (top lit lane sets section BPM)"
                       onClick={() => moveLane(lane, -1)}
@@ -445,7 +471,7 @@ export function SongArranger() {
                     </PlainButton>
                     <PlainButton
                       type="button"
-                      className="arr-tool"
+                      className={ARR_TOOL_CLS}
                       aria-label={`Move lane ${lane} down`}
                       title="Move lane down"
                       onClick={() => moveLane(lane, 1)}
@@ -454,7 +480,7 @@ export function SongArranger() {
                     </PlainButton>
                     <PlainButton
                       type="button"
-                      className="arr-tool"
+                      className={ARR_TOOL_CLS}
                       aria-label={`Remove lane ${lane}`}
                       title="Remove lane from song"
                       onClick={() => removeLane(lane)}
@@ -477,17 +503,23 @@ export function SongArranger() {
                       aria-label={`${on ? "Disable" : "Enable"} ${lane} in section ${col + 1}`}
                       title={`${on ? "Stop playing" : "Play"} ${lane} in section ${col + 1}`}
                       onClick={() => toggleCell(lane, col)}
-                      className={`arr-cell${on ? " on" : ""}`}
+                      className={`relative min-h-[38px] min-w-0 cursor-pointer border-r border-b border-r-paper-3 border-b-paper-3 bg-transparent p-0 outline-none focus-visible:outline-2 focus-visible:outline-te-orange focus-visible:-outline-offset-3 [&.arr-drop]:shadow-[inset_0_0_0_2px_var(--color-te-orange)] [&.arr-playing]:bg-te-orange-soft/55 before:absolute before:inset-x-[5px] before:inset-y-[7px] before:rounded-[4px] before:content-[''] ${
+                        on
+                          ? "before:border before:border-te-ink/35 before:[background:var(--lane,var(--color-te-orange))] before:shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1px_2px_rgba(35,31,32,0.18)]"
+                          : "before:border before:border-dashed before:border-paper-3 hover:before:border-te-ink-2"
+                      }`}
                       style={on ? ({ "--lane": color } as React.CSSProperties) : undefined}
                     >
                       {on && section.repeat > 1 ? (
-                        <span className="arr-cell-repeat">×{section.repeat}</span>
+                        <span className="relative z-[1] float-right mr-[9px] font-num text-[10px] font-bold text-te-ink">
+                          ×{section.repeat}
+                        </span>
                       ) : null}
                     </PlainButton>
                   );
                 })}
 
-                <div className="arr-filler" />
+                <div className="min-w-0 border-r border-b border-r-paper-3 border-b-paper-3 bg-paper-2" />
               </div>
             );
           })}
@@ -495,7 +527,9 @@ export function SongArranger() {
           <div
             data-drop="new-lane"
             title="Drag a pattern from the list onto this row to add a lane"
-            className="arr-lane arr-lane-empty"
+            className={`${ARR_LANE_BASE_CLS} border-b-0 text-[11px] italic ${
+              draggingOver ? "text-te-ink" : "text-te-muted"
+            }`}
           >
             {messages.song.dropPatternHere}
           </div>
@@ -504,10 +538,12 @@ export function SongArranger() {
               key={`empty-${section.id}`}
               data-column={col}
               data-drop="new-lane"
-              className="arr-cell arr-cell-empty"
+              className={`relative min-h-[38px] min-w-0 border-r border-r-paper-3 bg-transparent before:absolute before:inset-x-[5px] before:inset-y-[7px] before:rounded-[4px] before:border before:border-dashed before:content-[''] [&.arr-drop]:shadow-[inset_0_0_0_2px_var(--color-te-orange)] ${
+                draggingOver ? "before:border-paper-3" : "before:border-transparent"
+              }`}
             />
           ))}
-          <div className="arr-filler" />
+          <div className="min-w-0 border-r border-r-paper-3 bg-paper-2" />
         </div>
 
         {sections.length === 0 && lanes.length === 0 ? (
@@ -551,7 +587,7 @@ export function SongArranger() {
           placeholder={messages.song.asTextPlaceholder}
           spellCheck={false}
           aria-label="Arrangement as text"
-          className="w-full min-h-[46px] resize-y rounded-[3px] border-[1.5px] border-te-ink bg-white px-2.5 py-1.5 font-mono text-xs text-te-ink focus:outline-2 focus:outline-te-orange"
+          className="w-full min-h-[46px] resize-y rounded-[5px] border border-te-ink/20 bg-white px-2.5 py-1.5 font-mono text-xs text-te-ink focus:outline-2 focus:outline-te-orange"
         />
       </div>
     </div>

@@ -1,7 +1,9 @@
 import { noteName } from "@ep133/core/device";
 import { PlainButton } from "@ep133/ui/button";
 import { Checkbox } from "@ep133/ui/checkbox";
+import { Fader } from "@ep133/ui/fader";
 import { Input } from "@ep133/ui/input";
+import { Knob } from "@ep133/ui/knob";
 import { SelectField } from "@ep133/ui/select";
 import { Slider } from "@ep133/ui/slider";
 import { useEffect, useRef, useState } from "react";
@@ -11,18 +13,18 @@ import type { TermId } from "@/i18n";
 import { type DesignMutateOptions, defaultsOf } from "@/stores/designer-store";
 import { useI18n } from "@/stores/i18n-store";
 
-const CARD_CLS = "overflow-hidden rounded-[3px] border-[1.5px] border-te-ink bg-white";
+const CARD_CLS =
+  "overflow-hidden rounded-[6px] border border-te-ink/15 bg-paper shadow-[var(--shadow-te-sm)]";
 const CARD_HEAD_CLS =
-  "flex items-center justify-between gap-2 border-b border-te-ink/15 bg-paper-2 px-2.5 py-1.5";
+  "flex items-center justify-between gap-2 border-b border-te-ink/10 bg-paper-2/60 px-2.5 py-1.5";
 const CARD_TOGGLE_CLS =
   "inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-te-ink hover:text-te-orange cursor-pointer";
 const MINI_BTN_CLS =
-  "inline-flex items-center justify-center rounded-[2px] border border-te-ink/25 bg-paper px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-te-ink hover:border-te-ink hover:bg-white disabled:opacity-35 cursor-pointer";
-const ADDER_SELECT_CLS = "h-6 rounded-[2px] border-[1.5px] border-te-ink/35 bg-paper px-1.5 text-[10px]";
-const PARAM_ROW_CLS = "grid grid-cols-[88px_1fr_72px] items-center gap-2 py-0.5";
-const PARAM_NAME_CLS = "truncate font-mono text-[10px] uppercase tracking-[0.04em] text-te-ink-2";
-const PARAM_SELECT_CLS =
-  "h-6 min-w-0 rounded-[2px] border-[1.5px] border-te-ink/35 bg-paper px-1.5 text-[11px]";
+  "inline-flex items-center justify-center rounded-[3px] border border-te-ink/20 bg-paper px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-te-ink hover:border-te-ink/45 hover:bg-white disabled:opacity-35 cursor-pointer";
+const ADDER_SELECT_CLS = "h-6 rounded-[4px] border border-te-ink/20 bg-paper px-1.5 text-[10px]";
+const PARAM_ROW_CLS = "grid grid-cols-[minmax(104px,auto)_1fr_76px] items-center gap-2 py-0.5";
+const PARAM_NAME_CLS = "font-mono text-[10px] tracking-[0.02em] text-te-ink-2";
+const PARAM_SELECT_CLS = "h-6 min-w-0 rounded-[4px] border border-te-ink/20 bg-paper px-1.5 text-[11px]";
 const PARAM_VALUE_CLS =
   "truncate font-num font-mono text-[10px] tabular-nums text-te-muted hover:text-te-ink cursor-pointer";
 
@@ -189,9 +191,13 @@ function ParamGroup({
   const [folded, setFolded] = useState(defaultFolded);
   const visibleSpecs = specs.filter((spec) => !skip.includes(spec.name));
   const displayTitle = messages.sounds.controlGroups[title] ?? title;
+  const choiceSpecs = visibleSpecs.filter((spec) => spec.scale === "choice");
+  const numericSpecs = visibleSpecs.filter((spec) => spec.scale !== "choice");
+  const isFaderBank = title === "amp envelope" && numericSpecs.length >= 3;
+  const useKnobBank = !isFaderBank && numericSpecs.length >= 2;
 
   return (
-    <fieldset className="rounded-[2px] border border-te-ink/15 bg-paper/45 px-2 py-1.5">
+    <fieldset className="rounded-[4px] border border-te-ink/12 bg-paper-2/45 px-2.5 py-1.5">
       <legend className="flex w-full items-center gap-1.5 px-1 font-mono text-[9px] font-bold uppercase tracking-[0.06em] text-te-muted">
         <PlainButton
           type="button"
@@ -206,8 +212,8 @@ function ParamGroup({
         {headerExtra}
       </legend>
       {!folded && (
-        <div className="space-y-1 pt-1">
-          {visibleSpecs.map((spec) => (
+        <div className="space-y-2 pt-1">
+          {choiceSpecs.map((spec) => (
             <ParamRow
               key={spec.name}
               spec={spec}
@@ -215,6 +221,65 @@ function ParamGroup({
               onChange={(next) => onFieldChange(spec.name, next)}
             />
           ))}
+
+          {isFaderBank ? (
+            <div className="grid grid-cols-3 gap-2 pt-1 sm:grid-cols-6">
+              {numericSpecs.map((spec) => {
+                const raw = target[spec.name];
+                const numValue = typeof raw === "number" ? raw : Number(spec.default) || 0;
+                const pos = Math.round(Math.min(1, Math.max(0, toPosition(spec, numValue))) * 1000);
+                const displayLabel = messages.sounds.controlLabels[spec.name] ?? spec.label;
+                return (
+                  <Fader
+                    key={spec.name}
+                    min={0}
+                    max={1000}
+                    step={5}
+                    value={pos}
+                    label={displayLabel}
+                    displayValue={formatSpecValue(spec, numValue)}
+                    aria-label={displayLabel}
+                    onValueChange={(nextPos) => onFieldChange(spec.name, fromPosition(spec, nextPos / 1000))}
+                  />
+                );
+              })}
+            </div>
+          ) : useKnobBank ? (
+            <div className="grid grid-cols-2 gap-x-2 gap-y-2.5 pt-1 sm:grid-cols-3">
+              {numericSpecs.map((spec) => {
+                const raw = target[spec.name];
+                const numValue = typeof raw === "number" ? raw : Number(spec.default) || 0;
+                const pos = Math.round(Math.min(1, Math.max(0, toPosition(spec, numValue))) * 1000);
+                const defaultNum = Number(spec.default) || 0;
+                const defaultPos = Math.round(Math.min(1, Math.max(0, toPosition(spec, defaultNum))) * 1000);
+                const displayLabel = messages.sounds.controlLabels[spec.name] ?? spec.label;
+                return (
+                  <Knob
+                    key={spec.name}
+                    size="sm"
+                    min={0}
+                    max={1000}
+                    step={5}
+                    value={pos}
+                    defaultValue={defaultPos}
+                    label={displayLabel}
+                    displayValue={formatSpecValue(spec, numValue)}
+                    aria-label={displayLabel}
+                    onValueChange={(nextPos) => onFieldChange(spec.name, fromPosition(spec, nextPos / 1000))}
+                  />
+                );
+              })}
+            </div>
+          ) : (
+            numericSpecs.map((spec) => (
+              <ParamRow
+                key={spec.name}
+                spec={spec}
+                value={target[spec.name] as number | string | undefined}
+                onChange={(next) => onFieldChange(spec.name, next)}
+              />
+            ))
+          )}
         </div>
       )}
     </fieldset>
@@ -520,7 +585,7 @@ export function DesignControls({
                               );
                             }
                           }}
-                          className="h-6 w-14 rounded-[2px] border-[1.5px] border-te-ink/35 px-1 text-center text-[11px]"
+                          className="h-6 w-14 rounded-[4px] border border-te-ink/20 px-1 text-center text-[11px]"
                         />
                       </div>
                     )}

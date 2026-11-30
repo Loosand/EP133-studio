@@ -126,10 +126,10 @@ export function PadMapPanel() {
                     void openProject(projNum);
                   }}
                   title={projNum >= 6 ? `Project ${projNum} (starts empty)` : `Project ${projNum}`}
-                  className={`font-num h-6 min-w-5 rounded-[2px] border-[1.5px] px-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                  className={`font-num h-6 min-w-5 rounded-[3px] border px-1 text-[11px] font-bold transition-colors cursor-pointer ${
                     active
-                      ? "border-te-ink bg-te-orange text-te-ink"
-                      : "border-te-ink/35 bg-paper text-te-ink hover:border-te-ink hover:bg-white"
+                      ? "border-te-orange bg-te-orange text-white"
+                      : "border-te-ink/20 bg-paper text-te-ink hover:border-te-ink/45 hover:bg-white"
                   }`}
                 >
                   {projNum}
@@ -153,7 +153,7 @@ export function PadMapPanel() {
 
       {/* Group switcher A-D */}
       <div className="flex items-center justify-between gap-2">
-        <div className="inline-flex rounded-[3px] border-[1.5px] border-te-ink bg-paper-2 p-0.5">
+        <div className="inline-flex rounded-[5px] border border-te-ink/18 bg-paper-2 p-0.5">
           {GROUPS.map((g) => {
             const active = group === g;
             return (
@@ -196,12 +196,12 @@ export function PadMapPanel() {
                     ? `${label}: ${displayName} (slot ${soundNum})${chTag ? `, ${chTag}` : ""}, ${pad?.mode ?? "oneshot"}`
                     : `${label}: ${displayName}`
                 }
-                className={`pad-map-cell flex min-h-[52px] min-w-0 flex-col justify-between rounded-[3px] border-[1.5px] p-1.5 text-left transition-all cursor-pointer ${
+                className={`pad-map-cell flex min-h-[52px] min-w-0 flex-col justify-between rounded-[4px] border p-1.5 text-left transition-all cursor-pointer ${
                   selected
                     ? "border-te-orange bg-te-ink text-paper shadow-[0_0_0_1px_var(--color-te-orange)]"
                     : soundNum
-                      ? "border-te-ink bg-paper text-te-ink hover:bg-white"
-                      : "border-te-ink/30 bg-paper-2/70 text-te-muted hover:border-te-ink/60"
+                      ? "border-te-ink/25 bg-paper text-te-ink hover:border-te-ink/50 hover:bg-white"
+                      : "border-te-ink/15 bg-paper-2/70 text-te-muted hover:border-te-ink/35"
                 }`}
               >
                 <div className="flex w-full min-w-0 items-center justify-between gap-1">
@@ -225,7 +225,7 @@ export function PadMapPanel() {
       </section>
 
       {/* Selected pad inspector */}
-      <div className="rounded-[3px] border-[1.5px] border-te-ink/30 bg-paper-2/70 p-2.5 space-y-2">
+      <div className="space-y-2 rounded-[6px] border border-te-ink/15 bg-paper-2/60 p-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="rounded-[2px] bg-te-ink px-1.5 py-0.5 font-num text-[11px] font-bold text-paper">
@@ -274,7 +274,7 @@ export function PadMapPanel() {
               placeholder={messages.sounds.empty}
               value={draft.sound}
               onChange={(e) => setDraft((d) => ({ ...d, sound: e.target.value }))}
-              className="rounded-[2px] border-[1.5px] border-te-ink/40"
+              className="rounded-[4px] border border-te-ink/20"
             />
           </div>
 
@@ -286,7 +286,7 @@ export function PadMapPanel() {
               aria-label={messages.sounds.midiChannel}
               value={draft.channel}
               onValueChange={(channel) => setDraft((d) => ({ ...d, channel }))}
-              className="h-7 rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-1.5 text-xs text-te-ink"
+              className="h-7 rounded-[4px] border border-te-ink/20 bg-paper px-1.5 text-xs text-te-ink"
               items={[
                 { value: "none", label: messages.sounds.channelNone },
                 ...Array.from({ length: 16 }, (_, i) => ({ value: String(i + 1), label: `ch ${i + 1}` })),
@@ -303,7 +303,7 @@ export function PadMapPanel() {
               aria-label={messages.sounds.playMode}
               value={draft.mode}
               onValueChange={(value) => setDraft((d) => ({ ...d, mode: value as PlayMode }))}
-              className="h-7 rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-1.5 text-xs text-te-ink"
+              className="h-7 rounded-[4px] border border-te-ink/20 bg-paper px-1.5 text-xs text-te-ink"
               items={["oneshot", "key", "legato"].map((mode) => ({ value: mode, label: mode }))}
             />
           </div>
@@ -351,7 +351,7 @@ export function PadMapPanel() {
                 aria-label={messages.sounds.atk}
                 value={draft.attack}
                 onChange={(e) => setDraft((d) => ({ ...d, attack: e.target.value }))}
-                className="rounded-[2px] border-[1.5px] border-te-ink/40 px-1.5"
+                className="rounded-[4px] border border-te-ink/20 px-1.5"
               />
             </div>
             <div className="flex flex-col gap-0.5">
@@ -364,7 +364,7 @@ export function PadMapPanel() {
                 aria-label={messages.sounds.rel}
                 value={draft.release}
                 onChange={(e) => setDraft((d) => ({ ...d, release: e.target.value }))}
-                className="rounded-[2px] border-[1.5px] border-te-ink/40 px-1.5"
+                className="rounded-[4px] border border-te-ink/20 px-1.5"
               />
             </div>
           </div>

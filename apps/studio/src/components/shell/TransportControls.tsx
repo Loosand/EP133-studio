@@ -1,4 +1,5 @@
 import { Button } from "@ep133/ui/button";
+import { Separator } from "@ep133/ui/separator";
 import { Toggle } from "@ep133/ui/toggle";
 import { PlayIcon, RepeatIcon, SquareIcon, TargetIcon } from "lucide-react";
 import { NowPlayingBar } from "@/components/shell/NowPlayingBar";
@@ -70,6 +71,8 @@ export function TransportControls() {
           </Toggle>
         </HoverTip>
       </fieldset>
+
+      <Separator orientation="vertical" className="hidden sm:block" />
 
       <NowPlayingBar />
     </div>

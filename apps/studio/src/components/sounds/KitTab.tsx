@@ -47,10 +47,10 @@ export function KitTab() {
                 onClick={() => {
                   void chooseKitStyle(style);
                 }}
-                className={`rounded-[2px] border-[1.5px] px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase cursor-pointer transition-colors ${
+                className={`rounded-[4px] border px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase cursor-pointer transition-colors ${
                   active
-                    ? "border-te-ink bg-te-orange text-te-ink"
-                    : "border-te-ink/35 bg-paper text-te-ink hover:border-te-ink"
+                    ? "border-te-orange bg-te-orange text-white"
+                    : "border-te-ink/20 bg-paper text-te-ink hover:border-te-ink/45"
                 }`}
               >
                 {style}
@@ -73,7 +73,7 @@ export function KitTab() {
       </div>
 
       {kitProgress.visible && (
-        <div className="space-y-1 rounded-[3px] border-[1.5px] border-te-ink/30 bg-paper-2/80 p-2">
+        <div className="space-y-1 rounded-[5px] border border-te-ink/18 bg-paper-2/80 p-2">
           <div className="h-2 w-full overflow-hidden rounded-[2px] bg-paper-3">
             <div
               className="h-full bg-te-orange transition-all duration-150"
@@ -97,8 +97,10 @@ export function KitTab() {
             return (
               <div
                 key={item.pad}
-                className={`flex flex-col justify-between rounded-[3px] border-[1.5px] p-2 transition-colors ${
-                  flashed ? "border-te-orange bg-te-orange-soft" : "border-te-ink bg-paper hover:bg-white"
+                className={`flex flex-col justify-between rounded-[5px] border p-2 transition-colors ${
+                  flashed
+                    ? "border-te-orange bg-te-orange-soft/65"
+                    : "border-te-ink/18 bg-paper hover:border-te-ink/35 hover:bg-white"
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">

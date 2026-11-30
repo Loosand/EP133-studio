@@ -41,7 +41,7 @@ export function PadBankSnapshotPanel() {
   return (
     <div className="space-y-2.5 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex rounded-[3px] border-[1.5px] border-te-ink bg-paper-2 p-0.5">
+        <div className="inline-flex rounded-[5px] border border-te-ink/18 bg-paper-2 p-0.5">
           {GROUPS.map((g) => (
             <PlainButton
               key={g}

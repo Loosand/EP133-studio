@@ -1,6 +1,8 @@
 import { type GroupId, PAD_KEYS } from "@ep133/core/device";
-import { Button, PlainButton } from "@ep133/ui/button";
+import { Button, buttonVariants, PlainButton } from "@ep133/ui/button";
+import { FileInput, FileInputTrigger } from "@ep133/ui/file-input";
 import { Input } from "@ep133/ui/input";
+import { Meter, MeterIndicator, MeterTrack } from "@ep133/ui/meter";
 import { Download, Pencil, Play, RefreshCw, Trash2, Upload } from "lucide-react";
 import {
   type DragEvent,
@@ -91,7 +93,6 @@ export function SampleLibrary() {
   const waveRequest = useRef<AbortController | null>(null);
   const pendingAudition = useRef<number | null>(null);
   const auditioning = useRef(false);
-  const fileInput = useRef<HTMLInputElement>(null);
   const rangeStart = useRef<number | null>(null);
   const focusRow = useRef(false);
   const scrollRow = useRef(false);
@@ -515,12 +516,17 @@ export function SampleLibrary() {
               : messages.device.scanHint}
           </span>
           {listing && (
-            <progress
+            <Meter
+              min={0}
               max={999}
               value={listing.occupied}
               aria-label={t("采样槽位使用量", "Sample slots used")}
-              className="h-2 w-28 accent-te-orange"
-            />
+              className="w-28"
+            >
+              <MeterTrack>
+                <MeterIndicator />
+              </MeterTrack>
+            </Meter>
           )}
         </div>
         <fieldset
@@ -630,26 +636,20 @@ export function SampleLibrary() {
           </section>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <Button
-            type="button"
-            variant="primary"
-            disabled={!port || !listing || loading}
-            onClick={() => fileInput.current?.click()}
-          >
-            <Upload size={13} />
-            {t("上传", "Upload")}
-          </Button>
-          <input
-            ref={fileInput}
-            type="file"
+          <FileInput
+            value={[]}
             accept="audio/*,.wav,.aif,.aiff,.flac"
             multiple
-            hidden
-            onChange={(event) => {
-              enqueue(Array.from(event.currentTarget.files ?? []), {});
-              event.currentTarget.value = "";
+            disabled={!port || !listing || loading}
+            onValueChange={(files) => {
+              if (files.length > 0) enqueue(files, {});
             }}
-          />
+          >
+            <FileInputTrigger className={buttonVariants({ variant: "primary" })}>
+              <Upload size={13} />
+              {t("上传", "Upload")}
+            </FileInputTrigger>
+          </FileInput>
           <Button
             type="button"
             variant="outline"

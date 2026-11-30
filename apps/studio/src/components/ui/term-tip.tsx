@@ -1,5 +1,5 @@
 import { cn } from "@ep133/ui/cn";
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@ui-sdk/react/popover";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@ep133/ui/popover";
 import { useState } from "react";
 import type { TermId } from "@/i18n";
 import { useI18n } from "@/stores/i18n-store";

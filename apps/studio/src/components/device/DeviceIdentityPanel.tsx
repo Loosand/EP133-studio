@@ -44,7 +44,7 @@ export function DeviceIdentityPanel() {
 
   return (
     <div className="space-y-3 text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[3px] border-[1.5px] border-te-ink/30 bg-paper-2/80 p-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-te-ink/15 bg-paper-2/65 p-2.5">
         <div className="min-w-0 flex-1 space-y-0.5">
           <div className="flex items-center gap-2">
             <span
@@ -82,7 +82,7 @@ export function DeviceIdentityPanel() {
             aria-label="MIDI Port"
             value={selectedPort}
             onValueChange={setSelectedPort}
-            className="h-7 w-full rounded-[2px] border-[1.5px] border-te-ink/40 bg-paper px-2 text-xs text-te-ink"
+            className="h-7 w-full rounded-[4px] border border-te-ink/20 bg-paper px-2 text-xs text-te-ink"
             items={[
               ...ports.map((port) => ({ value: port, label: port })),
               { value: "simulator", label: messages.device.simulatorOption },

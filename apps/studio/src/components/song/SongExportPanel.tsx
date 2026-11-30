@@ -45,7 +45,7 @@ export function SongExportPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="space-y-2 rounded-[3px] border border-paper-3 bg-paper-2 p-2.5 text-xs">
+      <div className="space-y-2 rounded-[5px] border border-te-ink/15 bg-paper-2/75 p-2.5 text-xs">
         <div className="flex items-center justify-between font-mono text-[11px]">
           <span className="inline-flex items-center gap-1.5 text-te-muted">
             {messages.song.activeTimeline}
@@ -130,8 +130,10 @@ export function SongExportPanel() {
                     type="button"
                     aria-label={isPlaying ? `Stop ${song.name}` : `Play ${song.name}`}
                     onClick={() => void toggleNamedPattern(song.name)}
-                    className={`inline-flex size-6 items-center justify-center rounded-[2px] border border-te-ink cursor-pointer ${
-                      isPlaying ? "bg-te-orange text-te-ink" : "bg-paper text-te-ink hover:bg-white"
+                    className={`inline-flex size-6 items-center justify-center rounded-[3px] border cursor-pointer ${
+                      isPlaying
+                        ? "border-te-orange bg-te-orange text-white"
+                        : "border-te-ink/20 bg-paper text-te-ink hover:border-te-ink/40 hover:bg-white"
                     }`}
                   >
                     {isPlaying ? (

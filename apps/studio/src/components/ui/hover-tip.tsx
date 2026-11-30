@@ -1,4 +1,4 @@
-import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ep133/ui/tooltip";
 import type * as React from "react";
 import type { HoverTipId } from "@/i18n";
 import { useI18n } from "@/stores/i18n-store";

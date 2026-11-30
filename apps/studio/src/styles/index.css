@@ -2,21 +2,9 @@
 @import "tailwindcss";
 @import "@ep133/ui/tokens.css";
 @import "@ep133/hardware/ep133.css";
-@import "./ep133-panel.css";
-@import "./beat.css";
-@import "./song.css";
 @source "..";
 @source "../../../../packages/ui/src";
 @source "../../../../packages/hardware/src";
-
-@theme {
-  --font-num: "DIN Alternate", Bahnschrift, "D-DIN", "Barlow Semi Condensed", "Arial Narrow", sans-serif;
-  --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-
-  --shadow-te: 5px 5px 0 var(--color-te-ink);
-  --shadow-te-key: 0 2px 0 var(--color-te-ink);
-}
 
 @layer base {
   html,
@@ -40,22 +28,6 @@
 .font-num {
   font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
-}
-
-@keyframes np-stripe {
-  from {
-    background-position: 0 0;
-  }
-  to {
-    background-position: 16px 0;
-  }
-}
-
-.np-fill-active {
-  background-color: var(--color-te-orange);
-  background-image: repeating-linear-gradient(-45deg, var(--color-te-orange) 0 4px, #ff7d4d 4px 8px);
-  background-size: 16px 16px;
-  animation: np-stripe 0.8s linear infinite;
 }
 
 .thin-scroll {

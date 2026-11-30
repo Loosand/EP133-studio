@@ -7,6 +7,7 @@ import {
   DrawerDescription,
   DrawerTitle,
 } from "@ep133/ui/drawer";
+import { Input } from "@ep133/ui/input";
 import { Toggle } from "@ep133/ui/toggle";
 import {
   BotIcon,
@@ -175,13 +176,13 @@ export function RemoteMcpDrawer() {
             >
               {mcp.relayUrlLabel}
             </label>
-            <input
+            <Input
               id="remote-mcp-relay-url"
               type="url"
               value={relayUrl}
               onChange={(e) => setRelayUrl(e.target.value)}
               placeholder="https://ep133-mcp-relay.loosandzzz.workers.dev"
-              className="w-full rounded-[3px] border border-te-ink/30 bg-white px-2.5 py-1.5 font-mono text-[11px] text-te-ink focus:border-te-orange focus:outline-none"
+              className="w-full py-1.5 text-[11px]"
             />
           </section>
 

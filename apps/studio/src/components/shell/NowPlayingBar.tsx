@@ -1,3 +1,4 @@
+import { motion } from "@ep133/ui/motion";
 import { useEffect, useRef } from "react";
 import { useI18n } from "@/stores/i18n-store";
 import { computePlaybackPosition } from "@/stores/realtime-bus";
@@ -61,9 +62,22 @@ export function NowPlayingBar() {
         </span>
       </div>
       <div className="h-[5px] w-full overflow-hidden rounded-[1px] bg-[#1f1d1d]">
-        <div
+        <motion.div
           ref={fillRef}
-          className={pass ? "np-fill-active h-full transition-none" : "h-full w-0 bg-te-orange"}
+          className={pass ? "h-full bg-te-orange" : "h-full w-0 bg-te-orange"}
+          style={
+            pass
+              ? {
+                  backgroundImage:
+                    "repeating-linear-gradient(-45deg, var(--color-te-orange) 0 4px, #ff7d4d 4px 8px)",
+                  backgroundSize: "16px 16px",
+                }
+              : undefined
+          }
+          animate={pass ? { backgroundPositionX: ["0px", "16px"] } : { backgroundPositionX: "0px" }}
+          transition={
+            pass ? { repeat: Number.POSITIVE_INFINITY, duration: 0.8, ease: "linear" } : { duration: 0 }
+          }
         />
       </div>
     </div>

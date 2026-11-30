@@ -5,7 +5,7 @@ import {
   Toast as ToastPrimitive,
   ToastRegion,
   ToastTitle,
-} from "@ui-sdk/react/toast";
+} from "@ep133/ui/toast";
 import { AlertTriangleIcon, CheckCircle2Icon, InfoIcon, XCircleIcon, XIcon } from "lucide-react";
 import { MESSAGES_BY_LOCALE, type Messages } from "@/i18n";
 import type { NotificationKey } from "@/i18n/locales/notifications";
