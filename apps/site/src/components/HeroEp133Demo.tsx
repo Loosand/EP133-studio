@@ -16,13 +16,11 @@ import {
   type Ep133PadDescriptor,
   FADER_PARAMS,
 } from "@ep133/hardware/unit";
-import { Button } from "@ep133/ui/button";
-import { Toggle } from "@ep133/ui/toggle";
-import { KeyboardIcon } from "lucide-react";
+import { KeyboardIcon, PlayIcon, SquareIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getDemoSynth } from "@/lib/browser-synth";
 import type { Locale } from "@/lib/content";
-import { DEMO_PRESETS, demoBus } from "@/lib/demo-studio";
+import { DEMO_PRESETS, demoBus, HERO_PRESET_IDS } from "@/lib/demo-studio";
 import { webMidiManager } from "@/lib/web-midi";
 
 const MIN_LIT_MS = 95;
@@ -672,65 +670,76 @@ export function HeroEp133Demo({
         onPlayClick={onTogglePlay}
       />
 
-      {/* Compact Industrial Bar beneath Hero Unit */}
-      <div className="mx-auto max-w-[440px] space-y-2">
-        <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] text-te-ink-2">
-          <span className="inline-flex items-center gap-1">
-            <span className="inline-block size-2.5 rounded-[3px] border border-te-ink/25 bg-te-orange" />
-            {locale === "zh-CN" ? "Agent / 网页触发" : "Agent / Web"}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="inline-block size-2.5 rounded-[3px] border border-te-ink/25 bg-te-blue" />
-            {locale === "zh-CN" ? "真机打击垫" : "HW Pad"}
-          </span>
-          <span className="rounded-[4px] border border-te-ink/15 bg-paper px-1.5 py-0.5 text-[9px] font-bold text-te-ink">
-            {midiConnectedName ? "USB MIDI" : playing ? "LIVE SIM" : "WEBAUDIO"} · {activeFaderTarget.legend}{" "}
-            {fader}%
-          </span>
-
-          <Toggle
-            pressed={keyboardPads}
-            onPressedChange={setKeyboardPads}
-            variant="accent"
-            size="2xs"
-            className="ml-auto bg-paper text-[10px] font-bold text-te-ink-2 hover:text-te-ink"
+      {/* Minimal Transport, Preset & Readout Bar beneath Hero Unit */}
+      <div className="mx-auto max-w-[440px] space-y-2.5 pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={onTogglePlay}
+            className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 font-mono text-[11px] font-semibold transition-colors ${
+              playing
+                ? "bg-[#f05a24] text-white hover:bg-[#dc4e1a]"
+                : "bg-[#111111] text-white hover:bg-neutral-800"
+            }`}
           >
-            <KeyboardIcon className="size-3" />
-            {keyboardPads ? "123 / QWE / ASD / ZXC" : locale === "zh-CN" ? "键盘打鼓" : "QWERTY Pads"}
-          </Toggle>
+            {playing ? <SquareIcon className="size-3 fill-current" /> : <PlayIcon className="size-3 fill-current" />}
+            <span>{Math.round(bpm)} BPM</span>
+          </button>
+
+          {!hidePresetPills ? (
+            <div className="flex flex-wrap items-center gap-1 rounded-full border border-black/[0.08] bg-white/80 p-0.5">
+              {DEMO_PRESETS.filter((p) => (HERO_PRESET_IDS as readonly string[]).includes(p.id)).map((p) => {
+                const active = presetId === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      onSelectPreset(p.id);
+                      flashScreen(String(p.bpm), `${p.label} loaded`);
+                    }}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                      active ? "bg-[#111111] text-white" : "text-neutral-600 hover:bg-black/[0.05] hover:text-[#111111]"
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+
+          <button
+            type="button"
+            aria-pressed={keyboardPads}
+            onClick={() => setKeyboardPads((v) => !v)}
+            title={keyboardPads ? "123 / QWE / ASD / ZXC" : undefined}
+            className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition-colors ${
+              keyboardPads
+                ? "border-[#111111] bg-[#111111] text-white"
+                : "border-black/[0.1] bg-white/80 text-neutral-600 hover:border-black/20 hover:text-[#111111]"
+            }`}
+          >
+            <KeyboardIcon className="size-3.5" />
+            <span>{locale === "zh-CN" ? "键盘" : "QWERTY"}</span>
+          </button>
         </div>
 
-        {!hidePresetPills ? (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {DEMO_PRESETS.filter((p) => ["tetris", "turkish", "canon", "boombap"].includes(p.id)).map((p) => (
-              <Button
-                key={p.id}
-                type="button"
-                variant={presetId === p.id ? "dark" : "default"}
-                size="xs"
-                onClick={() => {
-                  onSelectPreset(p.id);
-                  flashScreen(String(p.bpm), `${p.label} loaded`);
-                }}
-                className="text-[10px] shadow-none"
-              >
-                {p.label}
-              </Button>
-            ))}
-          </div>
-        ) : null}
-
-        {inspectedDoc ? (
-          <div className="rounded-[6px] border border-te-ink/15 bg-paper px-3 py-2 text-[11px] leading-snug shadow-te-sm">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[9px] font-bold uppercase tracking-[0.08em] text-te-orange">
-                {locale === "zh-CN" ? "真机按键百科" : "HARDWARE GUIDE"}
-              </span>
-              <span className="font-mono text-[11px] font-bold text-te-ink">{inspectedDoc.title}</span>
-            </div>
-            <p className="mt-1 text-te-ink-2">{inspectedDoc.body}</p>
-          </div>
-        ) : null}
+        <p className="min-h-[24px] truncate text-center font-mono text-[11px] leading-6 text-neutral-500">
+          {inspectedDoc ? (
+            <>
+              <span className="font-semibold text-[#111111]">{inspectedDoc.title}</span>
+              <span className="mx-1.5 text-neutral-300">—</span>
+              <span>{inspectedDoc.body}</span>
+            </>
+          ) : midiConnectedName ? (
+            `USB MIDI · ${midiConnectedName}`
+          ) : locale === "zh-CN" ? (
+            "点击打击垫试听 · 拖动旋钮调 BPM / Swing"
+          ) : (
+            "Tap pads to play · Drag knobs for BPM & Swing"
+          )}
+        </p>
       </div>
     </div>
   );

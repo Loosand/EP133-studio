@@ -1,80 +1,101 @@
 "use client";
 
-import {
-  ArrowLeftRightIcon,
-  ArrowRightIcon,
-  CheckIcon,
-  CopyIcon,
-  ExternalLinkIcon,
-  GlobeIcon,
-  InfoIcon,
-  SparklesIcon,
-  TerminalIcon,
-} from "lucide-react";
-import Image from "next/image";
+import { ArrowLeftRightIcon, ArrowRightIcon, CheckIcon, CopyIcon, ExternalLinkIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { HeroEp133Demo } from "@/components/HeroEp133Demo";
-import { InteractiveWorkbench, type WorkbenchTabId } from "@/components/InteractiveWorkbench";
 import { BrandWordmark } from "@ep133/ui/brand-logo";
-import { Button, buttonVariants } from "@ep133/ui/button";
-import { Panel } from "@ep133/ui/surface";
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@ep133/ui/tabs";
-import { type Locale, OFFICIAL_EP133_URL, SITE_COPY } from "@/lib/content";
+import { type Locale, OFFICIAL_EP133_URL, SITE_COPY, type StudioViewId } from "@/lib/content";
 import { useDemoSequencer } from "@/lib/use-demo-sequencer";
 
-type AgentId = "claude" | "cursor" | "antigravity" | "windsurf" | "codex" | "mcp";
+const EXPORT_STEPS = [true, false, false, false, true, false, true, false, true, false, false, false, true, false, false, true] as const;
 
-const AGENT_CHIPS: ReadonlyArray<{ id: AgentId; name: string }> = [
-  { id: "claude", name: "Claude Code" },
-  { id: "cursor", name: "Cursor" },
-  { id: "antigravity", name: "Antigravity" },
-  { id: "windsurf", name: "Windsurf" },
-  { id: "codex", name: "Codex" },
-  { id: "mcp", name: "Any MCP" },
-];
-
-function AgentMark({ id }: { id: AgentId }) {
-  if (id === "mcp") {
+function CapabilityVisual({ id }: { id: "hardware" | "export" | "agent" }) {
+  if (id === "hardware") {
     return (
-      <svg
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="size-4 shrink-0 text-te-ink"
-      >
-        <path d="M3.5 12.2 11.4 4.3a3.15 3.15 0 0 1 4.45 4.45l-5.6 5.6" />
-        <path d="M6.7 15.4 14.6 7.5a3.15 3.15 0 0 1 4.45 4.45l-6.35 6.35a1.5 1.5 0 0 0 0 2.12l1.05 1.05" />
-        <path d="M12.2 12.4 7.7 16.9" />
-      </svg>
+      <div className="flex h-44 items-center justify-center border-b border-black/[0.06] bg-[#f5f5f4] px-6">
+        <div className="flex w-full max-w-[270px] items-center justify-between gap-2">
+          <div className="flex items-center gap-2 rounded-lg border border-black/[0.08] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <span className="size-2 rounded-full bg-[#f05a24]" />
+            <span className="font-mono text-[11px] font-semibold tracking-wider text-[#111111]">WEB</span>
+          </div>
+
+          <div className="flex flex-1 flex-col items-center gap-1">
+            <span className="font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-neutral-400">
+              USB-C · MIDI
+            </span>
+            <div className="flex w-full items-center gap-1.5">
+              <div className="h-px flex-1 bg-black/15" />
+              <ArrowLeftRightIcon className="size-3.5 shrink-0 text-neutral-400" />
+              <div className="h-px flex-1 bg-black/15" />
+            </div>
+            <span className="font-mono text-[9px] tracking-[0.08em] text-neutral-400">SYSEX</span>
+          </div>
+
+          <div className="flex items-center gap-2 rounded-lg border border-black/[0.08] bg-white px-3 py-2 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <span className="size-2 rounded-full bg-[#5394b5]" />
+            <span className="font-mono text-[11px] font-semibold tracking-wider text-[#111111]">EP-133</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (id === "export") {
+    return (
+      <div className="flex h-44 flex-col items-center justify-center gap-4 border-b border-black/[0.06] bg-[#f5f5f4] px-6">
+        <div className="grid w-full max-w-[260px] grid-cols-16 gap-1">
+          {EXPORT_STEPS.map((active, index) => (
+            <span
+              key={index}
+              className={`h-6 rounded-[2px] ${
+                index === 0 ? "bg-[#f05a24]" : active ? "bg-[#111111]" : "bg-black/[0.08]"
+              }`}
+            />
+          ))}
+        </div>
+
+        <div className="flex items-center gap-2 font-mono text-[11px] font-medium text-neutral-600">
+          <span className="rounded border border-black/[0.1] bg-white px-2 py-0.5">.WAV</span>
+          <span className="rounded border border-black/[0.1] bg-white px-2 py-0.5">.MID</span>
+          <span className="rounded border border-black/[0.1] bg-white px-2 py-0.5">46.875 kHz</span>
+        </div>
+      </div>
     );
   }
 
   return (
-    <Image
-      src={`/icons/agents/${id}.png`}
-      alt=""
-      width={16}
-      height={16}
-      className="size-4 shrink-0 rounded-[3px] object-contain"
-    />
+    <div className="flex h-44 items-center justify-center border-b border-black/[0.06] bg-[#141416] px-6">
+      <div className="w-full max-w-[270px] space-y-2.5 font-mono text-[11px] leading-relaxed">
+        <div className="text-neutral-400">@bpm 92 @swing 58</div>
+        <div className="text-white">
+          kick <span className="text-[#f05a24]">x</span> . . . <span className="text-[#f05a24]">x</span> . . .{" "}
+          <span className="text-[#f05a24]">x</span> . . . <span className="text-[#f05a24]">x</span> . . .
+        </div>
+        <div className="flex items-center gap-2 pt-1 text-[10.5px] text-neutral-400">
+          <span className="size-1.5 rounded-full bg-[#3fa96b]" />
+          <span>synced · 35 MCP tools</span>
+        </div>
+      </div>
+    </div>
   );
 }
 
 export function LandingPage() {
   const [locale, setLocale] = useState<Locale>("zh-CN");
-  const [workbenchTab, setWorkbenchTab] = useState<WorkbenchTabId>("beat");
-  const [isGuide, setIsGuide] = useState(true);
+  const [activeViewId, setActiveViewId] = useState<StudioViewId>("beat");
   const [highlightedPad, setHighlightedPad] = useState<string | null>(null);
-  const [activeClientId, setActiveClientId] = useState<string>("agent-prompt");
+  const [activeClientId, setActiveClientId] = useState<string>("codex");
   const [copied, setCopied] = useState(false);
 
   const seq = useDemoSequencer();
   const copy = SITE_COPY[locale];
+
+  const activeTabIndex = Math.max(
+    0,
+    copy.showcase.tabs.findIndex((t) => t.id === activeViewId),
+  );
+  const activeTab = copy.showcase.tabs[activeTabIndex] ?? copy.showcase.tabs[0];
   const currentClient = copy.setup.clients.find((c) => c.id === activeClientId) ?? copy.setup.clients[0];
 
   const handleCopy = async () => {
@@ -88,10 +109,10 @@ export function LandingPage() {
   };
 
   return (
-    <div className="min-h-dvh flex flex-col">
-      {/* Sticky Architectural Top Nav */}
-      <header className="sticky top-0 z-30 border-b border-te-ink/12 bg-ground/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+    <div className="min-h-dvh flex flex-col bg-white text-[#111111]">
+      {/* Minimal Sticky Header */}
+      <header className="sticky top-0 z-30 border-b border-black/[0.06] bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
           <Link
             href="/"
             onClick={(e) => {
@@ -100,391 +121,273 @@ export function LandingPage() {
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }
             }}
-            className="group flex items-center no-underline"
+            className="flex items-center no-underline transition-opacity hover:opacity-75"
           >
-            <BrandWordmark height={20} className="transition-opacity group-hover:opacity-75" />
+            <BrandWordmark height={18} />
           </Link>
 
-          <nav className="hidden items-center gap-1 font-mono text-xs font-semibold text-te-ink-2 md:flex">
-            <a href="#sync" className="rounded-[5px] px-2.5 py-1 transition-colors hover:bg-te-ink/5 hover:text-te-ink">
-              {copy.nav.sync}
+          <nav className="hidden items-center gap-7 text-[13px] font-medium text-neutral-500 md:flex">
+            <a href="#studio-views" className="transition-colors hover:text-[#111111]">
+              {copy.nav.studio}
             </a>
-            <a href="#showcase" className="rounded-[5px] px-2.5 py-1 transition-colors hover:bg-te-ink/5 hover:text-te-ink">
-              {copy.nav.showcase}
+            <a href="#capabilities" className="transition-colors hover:text-[#111111]">
+              {copy.nav.capabilities}
             </a>
-            <a href="#modes" className="rounded-[5px] px-2.5 py-1 transition-colors hover:bg-te-ink/5 hover:text-te-ink">
-              {copy.nav.modes}
-            </a>
-            <a href="#setup" className="rounded-[5px] px-2.5 py-1 transition-colors hover:bg-te-ink/5 hover:text-te-ink">
-              {copy.nav.install}
+            <a href="#setup" className="transition-colors hover:text-[#111111]">
+              {copy.nav.mcp}
             </a>
           </nav>
 
-          <div className="flex items-center gap-2">
-            <Link href="/studio" className={buttonVariants({ variant: "primary", size: "sm" })}>
-              <span>{locale === "zh-CN" ? "进入 Studio" : "Launch Studio"}</span>
-              <ArrowRightIcon className="size-3" />
-            </Link>
-
-            <Button
+          <div className="flex items-center gap-3">
+            <button
               type="button"
-              variant="tactile"
-              size="sm"
               onClick={() => setLocale((l) => (l === "zh-CN" ? "en" : "zh-CN"))}
               aria-label="Toggle language"
+              className="rounded-full px-2.5 py-1 font-mono text-[12px] font-medium text-neutral-500 transition-colors hover:bg-black/[0.04] hover:text-[#111111]"
             >
-              <GlobeIcon className="size-3.5 text-te-orange" />
-              {locale === "zh-CN" ? "中文 / EN" : "EN / 中文"}
-            </Button>
+              {locale === "zh-CN" ? "EN" : "中文"}
+            </button>
 
             <a
               href="https://github.com/Loosand/EP133-studio"
               target="_blank"
               rel="noopener noreferrer"
-              className={buttonVariants({ variant: "dark", size: "sm", className: "hidden sm:inline-flex" })}
+              className="hidden text-[13px] font-medium text-neutral-500 transition-colors hover:text-[#111111] sm:inline-block"
             >
-              <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5 fill-current">
-                <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
-              </svg>
-              <span>{copy.nav.github}</span>
+              {copy.nav.github}
             </a>
+
+            <Link
+              href="/studio"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#111111] px-4 text-[13px] font-medium text-white transition-colors hover:bg-neutral-800"
+            >
+              <span>{copy.nav.launch}</span>
+              <ArrowRightIcon className="size-3.5" />
+            </Link>
           </div>
         </div>
       </header>
 
       <main className="flex-1">
-        {/* Hero Section */}
-        <section className="mx-auto grid max-w-6xl items-start gap-8 px-4 pb-14 pt-8 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:pt-12">
-          <div className="space-y-5 lg:col-span-6 lg:pt-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-te-orange/35 bg-te-orange-soft/65 px-3 py-1 font-mono text-[10.5px] font-bold tracking-[0.04em] text-te-ink">
-              <SparklesIcon className="size-3 text-te-orange" />
-              {copy.hero.badge}
-            </span>
-
-            <h1 className="text-3xl font-extrabold leading-[1.12] tracking-[-0.028em] text-te-ink sm:text-4xl lg:text-[43px]">
-              <span className="block">{copy.hero.titleTop}</span>
-              <span className="mt-1.5 block text-te-orange">{copy.hero.titleAccent}</span>
+        {/* Section 1 · Pure-White Hero + Playable EP-133 Stage */}
+        <section className="bg-white px-5 pb-20 pt-14 sm:px-8 sm:pb-28 sm:pt-20">
+          <div className="mx-auto max-w-2xl text-center">
+            <h1 className="text-[34px] font-semibold leading-[1.08] tracking-[-0.035em] text-[#111111] sm:text-[50px]">
+              {copy.hero.title}
             </h1>
+            <p className="mt-4 text-[16px] leading-relaxed text-neutral-500 sm:text-[17px]">{copy.hero.subtitle}</p>
 
-            <p className="max-w-xl text-[15px] leading-relaxed text-te-ink-2">{copy.hero.subtitle}</p>
-
-            {/* Agent Compatibility Chips with Brand Marks */}
-            <div className="flex flex-wrap gap-2">
-              {AGENT_CHIPS.map((agent) => (
-                <span
-                  key={agent.id}
-                  className="inline-flex items-center gap-1.5 rounded-[5px] border border-te-ink/12 bg-paper px-2.5 py-1 font-mono text-[11px] font-semibold text-te-ink shadow-[0_1px_2px_rgba(24,22,20,0.04)]"
-                >
-                  <AgentMark id={agent.id} />
-                  <span>{agent.name}</span>
-                </span>
-              ))}
-            </div>
-
-            <div className="space-y-2.5 pt-1">
-              <div className="flex flex-wrap items-center gap-3">
-                <Link href="/studio" className={buttonVariants({ variant: "primary", size: "lg" })}>
-                  <SparklesIcon className="size-3.5" />
-                  {copy.hero.ctaPrimary}
-                  <ArrowRightIcon className="size-3.5" />
-                </Link>
-
-                <a href="#setup" className={buttonVariants({ variant: "tactile", size: "lg" })}>
-                  <TerminalIcon className="size-3.5" />
-                  {copy.hero.ctaSecondary}
-                </a>
-              </div>
-
-              <div>
-                <a
-                  href={OFFICIAL_EP133_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-te-ink-2 transition-colors hover:text-te-orange"
-                >
-                  <span>{copy.hero.heroHardwareLink}</span>
-                  <ExternalLinkIcon className="size-3" />
-                </a>
-              </div>
-            </div>
-
-            {/* Architectural 4-Column Spec Strip */}
-            <div className="grid grid-cols-2 divide-y divide-te-ink/10 overflow-hidden rounded-lg border border-te-ink/12 bg-paper/95 shadow-[var(--shadow-te-sm)] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-              {copy.hero.stats.map((st) => (
-                <div key={st.k} className="p-3">
-                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.04em] text-te-orange">{st.k}</div>
-                  <div className="mt-1 text-xs font-semibold leading-snug text-te-ink">{st.v}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* 1:1 Authentic EP-133 K.O. II Simulator */}
-          <div className="relative lg:col-span-6">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -inset-3 rounded-2xl bg-[radial-gradient(circle_at_50%_35%,rgba(241,90,34,0.08),transparent_68%)]"
-            />
-            <div className="relative">
-              <HeroEp133Demo
-                locale={locale}
-                playing={seq.playing}
-                loop={seq.loop}
-                bpm={seq.bpm}
-                swing={seq.swing}
-                presetId={seq.presetId}
-                currentStep={seq.currentStep}
-                highlightedPad={highlightedPad}
-                onHighlightPad={setHighlightedPad}
-                onTogglePlay={seq.togglePlay}
-                onToggleLoop={seq.toggleLoop}
-                onChangeBpm={seq.setBpm}
-                onChangeSwing={seq.setSwing}
-                onSelectPreset={(id) => seq.selectPreset(id, false)}
-                onRecordPadHit={seq.recordPadHit}
-                onNavigateWorkbenchTab={setWorkbenchTab}
-              />
-            </div>
-          </div>
-        </section>
-
-        {/* Bidirectional Hardware Sync */}
-        <section id="sync" className="border-t border-te-ink/10 bg-paper/55 py-14 lg:py-16">
-          <div className="mx-auto max-w-6xl space-y-6 px-4 sm:px-6">
-            <div className="max-w-2xl space-y-2">
-              <div className="font-mono text-[10.5px] font-bold uppercase tracking-[0.1em] text-te-orange">
-                {copy.sync.eyebrow}
-              </div>
-              <h2 className="text-2xl font-extrabold tracking-tight text-te-ink sm:text-3xl">{copy.sync.title}</h2>
-              <p className="text-sm leading-relaxed text-te-ink-2">{copy.sync.desc}</p>
-            </div>
-
-            <div className="grid items-stretch gap-4 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
-              {copy.sync.nodes.map((node, idx) => (
-                <div key={node.tag} className="contents">
-                  <Panel className="flex flex-col justify-between p-4 transition-shadow hover:shadow-[var(--shadow-te)]">
-                    <div className="space-y-2">
-                      <span className="inline-block rounded-[4px] bg-te-ink px-2 py-0.5 font-mono text-[9.5px] font-bold text-paper">
-                        {node.tag}
-                      </span>
-                      <h3 className="text-base font-bold text-te-ink">{node.title}</h3>
-                      <p className="text-xs leading-relaxed text-te-ink-2">{node.body}</p>
-                    </div>
-                    <div className="mt-4 flex flex-wrap gap-1.5 border-t border-te-ink/10 pt-3">
-                      {node.chips.map((c) => (
-                        <code
-                          key={c}
-                          className="rounded-[4px] border border-te-ink/12 bg-paper-2 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-te-ink"
-                        >
-                          {c}
-                        </code>
-                      ))}
-                    </div>
-                  </Panel>
-                  {idx < copy.sync.nodes.length - 1 ? (
-                    <div className="hidden md:flex items-center justify-center text-te-orange" aria-hidden="true">
-                      <span className="inline-flex size-7 items-center justify-center rounded-full border border-te-ink/15 bg-paper shadow-[var(--shadow-te-key)]">
-                        <ArrowLeftRightIcon className="size-3.5" />
-                      </span>
-                    </div>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-2">
-              {copy.sync.highlights.map((h) => (
-                <Panel key={h.title} className="p-4 transition-shadow hover:shadow-[var(--shadow-te)]">
-                  <span className="inline-block rounded-[4px] bg-te-orange px-2 py-0.5 font-mono text-[9.5px] font-bold text-te-ink">
-                    {h.badge}
-                  </span>
-                  <h3 className="mt-2 text-sm font-bold text-te-ink">{h.title}</h3>
-                  <p className="mt-1 text-xs leading-relaxed text-te-ink-2">{h.body}</p>
-                </Panel>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Full Interactive 4-View KOII Studio Workbench Replica */}
-        <section id="showcase" className="mx-auto max-w-6xl space-y-6 px-4 py-14 sm:px-6 lg:py-16">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-3xl space-y-2">
-              <div className="font-mono text-[10.5px] font-bold uppercase tracking-[0.1em] text-te-orange">
-                {copy.showcase.eyebrow}
-              </div>
-              <h2 className="text-2xl font-extrabold tracking-tight text-te-ink sm:text-3xl">{copy.showcase.title}</h2>
-              <p className="text-sm leading-relaxed text-te-ink-2">{copy.showcase.desc}</p>
-            </div>
-            <Link href="/studio" className={buttonVariants({ variant: "dark", size: "lg", className: "shrink-0" })}>
-              <span>{locale === "zh-CN" ? "进入完整全屏 Web Studio" : "Open Full-Screen /studio"}</span>
-              <ArrowRightIcon className="size-3.5 text-te-orange" />
-            </Link>
-          </div>
-
-          <InteractiveWorkbench
-            locale={locale}
-            activeTab={workbenchTab}
-            onChangeTab={setWorkbenchTab}
-            isGuide={isGuide}
-            onToggleGuide={() => setIsGuide((v) => !v)}
-            playing={seq.playing}
-            loop={seq.loop}
-            bpm={seq.bpm}
-            swing={seq.swing}
-            currentStep={seq.currentStep}
-            presetId={seq.presetId}
-            patternName={seq.patternName}
-            tracks={seq.tracks}
-            highlightedPad={highlightedPad}
-            onHighlightPad={setHighlightedPad}
-            onTogglePlay={seq.togglePlay}
-            onToggleLoop={seq.toggleLoop}
-            onSelectPreset={seq.selectPreset}
-            onChangeBpm={seq.setBpm}
-            onChangeSwing={seq.setSwing}
-            onUpdateStep={seq.updateStep}
-          />
-        </section>
-
-        {/* Beginner & Pro Signature Modes + Original Hardware Companion */}
-        <section id="modes" className="border-t border-te-ink/10 bg-paper/55 py-14 lg:py-16">
-          <div className="mx-auto max-w-6xl space-y-6 px-4 sm:px-6">
-            <div className="max-w-2xl space-y-2">
-              <div className="font-mono text-[10.5px] font-bold uppercase tracking-[0.1em] text-te-orange">
-                {copy.modes.eyebrow}
-              </div>
-              <h2 className="text-2xl font-extrabold tracking-tight text-te-ink sm:text-3xl">{copy.modes.title}</h2>
-              <p className="text-sm text-te-ink-2">{copy.modes.desc}</p>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              {copy.modes.cards.map((card) => (
-                <Panel key={card.tag} className="p-5 transition-shadow hover:shadow-[var(--shadow-te)]">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-te-orange">
-                    {card.tag}
-                  </span>
-                  <h3 className="mt-1.5 text-base font-bold text-te-ink">{card.title}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-te-ink-2">{card.body}</p>
-                </Panel>
-              ))}
-            </div>
-
-            {/* Official Teenage Engineering Hardware Companion Callout */}
-            <div className="flex flex-col justify-between gap-5 rounded-xl border border-te-ink/15 bg-linear-to-br from-[#231f20] to-[#2e2a28] p-6 text-paper shadow-[var(--shadow-te)] md:flex-row md:items-center">
-              <div className="max-w-2xl space-y-2">
-                <div className="inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-te-orange">
-                  <span className="inline-block size-2 rounded-full bg-te-orange" />
-                  <span>{copy.hardware.eyebrow}</span>
-                </div>
-                <h3 className="text-lg font-bold tracking-tight text-paper sm:text-xl">{copy.hardware.title}</h3>
-                <p className="text-xs leading-relaxed text-paper/78">{copy.hardware.body}</p>
-                <p className="font-mono text-[10.5px] text-paper/55">{copy.hardware.note}</p>
-              </div>
-
-              <a
-                href={OFFICIAL_EP133_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={buttonVariants({ variant: "primary", size: "lg", className: "shrink-0" })}
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+              <Link
+                href="/studio"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#111111] px-6 text-[14px] font-medium text-white transition-colors hover:bg-neutral-800"
               >
-                <span>{copy.hardware.cta}</span>
-                <ExternalLinkIcon className="size-3.5" />
+                <span>{copy.hero.ctaPrimary}</span>
+                <ArrowRightIcon className="size-4" />
+              </Link>
+              <a
+                href="#setup"
+                className="inline-flex h-10 items-center rounded-full border border-black/[0.12] bg-white px-6 text-[14px] font-medium text-[#111111] transition-colors hover:border-black/25 hover:bg-neutral-50"
+              >
+                {copy.hero.ctaSecondary}
               </a>
             </div>
           </div>
+
+          <div className="mx-auto mt-12 max-w-5xl rounded-2xl border border-black/[0.06] bg-[#f5f5f4] px-4 py-10 sm:mt-14 sm:px-10 sm:py-14">
+            <HeroEp133Demo
+              locale={locale}
+              playing={seq.playing}
+              loop={seq.loop}
+              bpm={seq.bpm}
+              swing={seq.swing}
+              presetId={seq.presetId}
+              currentStep={seq.currentStep}
+              highlightedPad={highlightedPad}
+              onHighlightPad={setHighlightedPad}
+              onTogglePlay={seq.togglePlay}
+              onToggleLoop={seq.toggleLoop}
+              onChangeBpm={seq.setBpm}
+              onChangeSwing={seq.setSwing}
+              onSelectPreset={(id) => seq.selectPreset(id, true)}
+              onRecordPadHit={seq.recordPadHit}
+              onNavigateWorkbenchTab={(tab) => setActiveViewId(tab)}
+            />
+          </div>
         </section>
 
-        {/* Setup for Any MCP Agent */}
-        <section id="setup" className="mx-auto max-w-6xl space-y-4 px-4 py-14 sm:px-6 lg:py-16">
-          <div className="max-w-2xl space-y-1.5">
-            <h2 className="text-2xl font-extrabold tracking-tight text-te-ink sm:text-3xl">{copy.setup.title}</h2>
-            <p className="text-sm text-te-ink-2">{copy.setup.desc}</p>
+        {/* Section 2 · Clean 4-View Studio Showcase */}
+        <section id="studio-views" className="border-t border-black/[0.06] bg-white px-5 py-20 sm:px-8 sm:py-28">
+          <div className="mx-auto max-w-6xl">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="max-w-xl">
+                <h2 className="text-2xl font-semibold tracking-[-0.03em] text-[#111111] sm:text-[32px]">
+                  {copy.showcase.title}
+                </h2>
+                <p className="mt-2.5 text-[15px] leading-relaxed text-neutral-500">{copy.showcase.subtitle}</p>
+              </div>
+              <Link
+                href="/studio"
+                className="inline-flex shrink-0 items-center gap-1.5 text-[14px] font-medium text-[#111111] transition-opacity hover:opacity-70"
+              >
+                <span>{copy.showcase.cta}</span>
+                <ArrowRightIcon className="size-4" />
+              </Link>
+            </div>
+
+            <div className="mt-8 flex flex-wrap items-center gap-2" role="tablist" aria-label={copy.showcase.title}>
+              {copy.showcase.tabs.map((tab) => {
+                const isActive = tab.id === activeTab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActiveViewId(tab.id)}
+                    className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors ${
+                      isActive
+                        ? "bg-[#f5f5f4] text-[#111111]"
+                        : "text-neutral-500 hover:bg-black/[0.03] hover:text-[#111111]"
+                    }`}
+                  >
+                    {isActive ? <span className="size-1.5 rounded-full bg-[#f05a24]" aria-hidden="true" /> : null}
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-5 overflow-hidden rounded-2xl border border-black/[0.08] bg-[#1b1b1d] shadow-[0_20px_50px_-24px_rgba(0,0,0,0.22)]">
+              <img src={activeTab.src} alt={activeTab.alt} className="block h-auto w-full" />
+            </div>
+
+            <div className="mt-4 flex items-center justify-between gap-4">
+              <p className="text-sm text-neutral-500">{activeTab.caption}</p>
+              <span className="shrink-0 font-mono text-xs text-neutral-400">
+                {String(activeTabIndex + 1).padStart(2, "0")} / {String(copy.showcase.tabs.length).padStart(2, "0")}
+              </span>
+            </div>
           </div>
+        </section>
 
-          <Tabs
-            value={currentClient.id}
-            onValueChange={(next) => {
-              if (next) setActiveClientId(next);
-            }}
-          >
-            <div className="overflow-hidden rounded-[6px] border border-te-ink/14 bg-white">
-              <TabsList variant="underline" className="flex-wrap gap-5 border-b border-te-ink/10 bg-white px-4">
-                {copy.setup.clients.map((cl) => (
-                  <TabsTab key={cl.id} value={cl.id} variant="underline" className="py-2.5 text-xs">
-                    {cl.label}
-                  </TabsTab>
-                ))}
-              </TabsList>
+        {/* Section 3 · 3 Pragmatic Capabilities */}
+        <section id="capabilities" className="border-t border-black/[0.06] bg-[#fafafa] px-5 py-20 sm:px-8 sm:py-28">
+          <div className="mx-auto max-w-6xl">
+            <h2 className="text-2xl font-semibold tracking-[-0.03em] text-[#111111] sm:text-[32px]">
+              {copy.capabilities.title}
+            </h2>
 
-              {copy.setup.clients.map((cl) => (
-                <TabsPanel key={cl.id} value={cl.id}>
-                  <div className="flex items-start justify-between gap-4 bg-[#f7f6f2] px-4 py-4 sm:px-5">
-                    {cl.id === "agent-prompt" ? (
-                      <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-[13.5px] leading-7 text-te-ink select-all">
-                        {cl.code}
-                      </p>
-                    ) : (
-                      <pre className="min-w-0 flex-1 whitespace-pre-wrap break-words font-mono text-[13px] leading-6 text-te-ink select-all">
-                        <code>{cl.code}</code>
-                      </pre>
-                    )}
-
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => void handleCopy()}
-                      aria-label={copied ? copy.setup.copied : copy.setup.copy}
-                      title={copied ? copy.setup.copied : copy.setup.copy}
-                      className="mt-0.5 shrink-0 text-te-muted"
-                    >
-                      {copied ? <CheckIcon className="size-4 text-good" /> : <CopyIcon className="size-4" />}
-                    </Button>
+            <div className="mt-10 grid gap-6 md:grid-cols-3">
+              {copy.capabilities.items.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex flex-col overflow-hidden rounded-2xl border border-black/[0.07] bg-white"
+                >
+                  <CapabilityVisual id={item.id} />
+                  <div className="p-6">
+                    <h3 className="text-[16px] font-semibold tracking-[-0.015em] text-[#111111]">{item.title}</h3>
+                    <p className="mt-2 text-[14px] leading-relaxed text-neutral-500">{item.body}</p>
                   </div>
-                </TabsPanel>
+                </div>
               ))}
             </div>
+          </div>
+        </section>
 
-            <div className="mt-3 flex items-start gap-2.5 rounded-[6px] border border-dashed border-te-ink/18 bg-white/80 px-4 py-3 text-xs leading-relaxed text-te-ink-2">
-              <InfoIcon className="mt-0.5 size-4 shrink-0 text-te-blue" />
-              <span>{currentClient.note}</span>
+        {/* Section 4 · 1-Line AI Agent Setup */}
+        <section id="setup" className="border-t border-black/[0.06] bg-white px-5 py-20 sm:px-8 sm:py-28">
+          <div className="mx-auto max-w-3xl">
+            <div className="text-center">
+              <h2 className="text-2xl font-semibold tracking-[-0.03em] text-[#111111] sm:text-[32px]">
+                {copy.setup.title}
+              </h2>
+              <p className="mt-2.5 text-[15px] leading-relaxed text-neutral-500">{copy.setup.subtitle}</p>
             </div>
-          </Tabs>
+
+            <div className="mt-8 overflow-hidden rounded-xl border border-black/[0.08] bg-[#f7f7f6]">
+              <div className="flex items-center justify-between gap-3 border-b border-black/[0.07] bg-white px-4 py-2.5">
+                <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label={copy.setup.title}>
+                  {copy.setup.clients.map((client) => {
+                    const isActive = client.id === currentClient.id;
+                    return (
+                      <button
+                        key={client.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        onClick={() => {
+                          setActiveClientId(client.id);
+                          setCopied(false);
+                        }}
+                        className={`rounded-md px-2.5 py-1 font-mono text-[12px] font-medium transition-colors ${
+                          isActive
+                            ? "bg-[#111111] text-white"
+                            : "text-neutral-500 hover:bg-black/[0.04] hover:text-[#111111]"
+                        }`}
+                      >
+                        {client.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => void handleCopy()}
+                  aria-label={copied ? copy.setup.copied : copy.setup.copy}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-black/[0.08] bg-white px-2.5 py-1 font-mono text-[11px] font-medium text-neutral-600 transition-colors hover:border-black/20 hover:text-[#111111]"
+                >
+                  {copied ? (
+                    <>
+                      <CheckIcon className="size-3.5 text-[#3fa96b]" />
+                      <span>{copy.setup.copied}</span>
+                    </>
+                  ) : (
+                    <>
+                      <CopyIcon className="size-3.5" />
+                      <span>{copy.setup.copy}</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <pre className="overflow-x-auto px-5 py-4 font-mono text-[13px] leading-6 text-[#111111] select-all">
+                <code>{currentClient.code}</code>
+              </pre>
+            </div>
+          </div>
         </section>
       </main>
 
-      <footer className="border-t border-te-ink/12 bg-te-chassis/85 py-7">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 text-xs text-te-ink-2 sm:px-6 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0 max-w-xl space-y-1.5">
-            <div>
-              <BrandWordmark height={15} />
-            </div>
-            <p className="text-xs leading-relaxed text-te-ink-2">{copy.footer.tagline}</p>
-            <p className="text-[11px] text-te-muted">{copy.footer.trademark}</p>
+      {/* Section 5 · Minimal Footer */}
+      <footer className="border-t border-black/[0.06] bg-white px-5 py-10 sm:px-8">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+            <BrandWordmark height={15} />
+            <span className="text-[12px] text-neutral-400">{copy.footer.note}</span>
           </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-[11px] text-te-ink lg:justify-end lg:pt-0.5">
-            <Link href="/studio" className="hover:text-te-orange transition-colors">
-              /studio
+
+          <div className="flex flex-wrap items-center gap-5 text-[13px] text-neutral-500">
+            <Link href="/studio" className="transition-colors hover:text-[#111111]">
+              {copy.footer.studioLink}
             </Link>
-            <span className="text-te-ink/25" aria-hidden="true">·</span>
-            <a
-              href={OFFICIAL_EP133_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 hover:text-te-orange transition-colors"
-            >
-              <span>{copy.footer.officialLink}</span>
-              <ExternalLinkIcon className="size-3" />
-            </a>
-            <span className="text-te-ink/25" aria-hidden="true">·</span>
             <a
               href="https://github.com/Loosand/EP133-studio"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline decoration-te-ink/30 underline-offset-4 hover:text-te-orange"
+              className="transition-colors hover:text-[#111111]"
             >
-              {copy.footer.credits}
+              {copy.footer.githubLink}
+            </a>
+            <a
+              href={OFFICIAL_EP133_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 transition-colors hover:text-[#f05a24]"
+            >
+              <span>{copy.footer.officialLink}</span>
+              <ExternalLinkIcon className="size-3" />
             </a>
           </div>
         </div>

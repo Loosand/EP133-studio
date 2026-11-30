@@ -299,6 +299,127 @@ export function scheduleVoiceOnContext(
     case "uiClick":
       playTone(context, dest, "sine", 1450, 720, level * 0.4, 0.035, start, 0.03);
       break;
+    case "lofiLead": {
+      const hz = midiToHz(note ?? 60);
+      const dur = Math.max(0.18, (durationSec ?? 0.35) * 1.15);
+      const osc1 = context.createOscillator();
+      osc1.type = "sine";
+      osc1.frequency.setValueAtTime(hz, start);
+
+      const osc2 = context.createOscillator();
+      osc2.type = "triangle";
+      osc2.frequency.setValueAtTime(hz, start);
+      osc2.detune.setValueAtTime(5, start);
+
+      const mix2 = context.createGain();
+      mix2.gain.value = 0.35;
+
+      const filter = context.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.Q.value = 0.7;
+      filter.frequency.setValueAtTime(1650, start);
+      filter.frequency.exponentialRampToValueAtTime(520, start + Math.min(0.45, dur));
+
+      const env = context.createGain();
+      const atk = Math.min(0.016, dur * 0.15);
+      env.gain.setValueAtTime(0.0001, start);
+      env.gain.linearRampToValueAtTime(level * 0.34, start + atk);
+      env.gain.setValueAtTime(level * 0.28, start + Math.max(atk + 0.02, dur * 0.6));
+      env.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+      osc1.connect(filter);
+      osc2.connect(mix2).connect(filter);
+      filter.connect(env).connect(dest);
+      osc1.start(start);
+      osc2.start(start);
+      osc1.stop(start + dur + 0.04);
+      osc2.stop(start + dur + 0.04);
+      break;
+    }
+    case "shaker":
+      playNoise(context, dest, noiseBuf, "bandpass", 3600, level * 0.22, 0.045, start, 1.4);
+      break;
+    case "lofiPluck": {
+      const notes =
+        chord && chord.length > 0 ? chord : [note ?? 60, (note ?? 60) + 4, (note ?? 60) + 7];
+      const dur = Math.min(0.65, Math.max(0.22, durationSec ?? 0.42));
+      const voiceGain = (level * 0.42) / Math.sqrt(Math.max(1, notes.length));
+      notes.forEach((midi, idx) => {
+        const t = start + idx * 0.012;
+        const hz = midiToHz(midi);
+        const osc1 = context.createOscillator();
+        osc1.type = "triangle";
+        osc1.frequency.setValueAtTime(hz, t);
+
+        const osc2 = context.createOscillator();
+        osc2.type = "sine";
+        osc2.frequency.setValueAtTime(hz, t);
+
+        const mix2 = context.createGain();
+        mix2.gain.value = 0.45;
+
+        const filter = context.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.Q.value = 0.8;
+        filter.frequency.setValueAtTime(2400, t);
+        filter.frequency.exponentialRampToValueAtTime(420, t + Math.min(0.18, dur));
+
+        const env = context.createGain();
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.linearRampToValueAtTime(voiceGain, t + 0.004);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+        osc1.connect(filter);
+        osc2.connect(mix2).connect(filter);
+        filter.connect(env).connect(dest);
+        osc1.start(t);
+        osc2.start(t);
+        osc1.stop(t + dur + 0.04);
+        osc2.stop(t + dur + 0.04);
+      });
+      break;
+    }
+    case "lofiStab": {
+      const notes =
+        chord && chord.length > 0 ? chord : [note ?? 60, (note ?? 60) + 3, (note ?? 60) + 7];
+      const dur = Math.max(0.14, Math.min(0.32, durationSec ?? 0.22));
+      const voiceGain = (level * 0.36) / Math.sqrt(Math.max(1, notes.length));
+      for (const midi of notes) {
+        const hz = midiToHz(midi);
+        const osc1 = context.createOscillator();
+        osc1.type = "sawtooth";
+        osc1.frequency.setValueAtTime(hz, start);
+        osc1.detune.setValueAtTime(-9, start);
+
+        const osc2 = context.createOscillator();
+        osc2.type = "triangle";
+        osc2.frequency.setValueAtTime(hz, start);
+        osc2.detune.setValueAtTime(9, start);
+
+        const filter = context.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.Q.value = 1.6;
+        filter.frequency.setValueAtTime(1950, start);
+        filter.frequency.exponentialRampToValueAtTime(320, start + Math.min(0.17, dur));
+
+        const env = context.createGain();
+        env.gain.setValueAtTime(0.0001, start);
+        env.gain.linearRampToValueAtTime(voiceGain, start + 0.005);
+        env.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(env).connect(dest);
+        osc1.start(start);
+        osc2.start(start);
+        osc1.stop(start + dur + 0.04);
+        osc2.stop(start + dur + 0.04);
+      }
+      break;
+    }
+    case "vinyl":
+      playNoise(context, dest, noiseBuf, "bandpass", 2800, level * 0.08, 0.018, start, 2.5);
+      break;
     default: {
       const hz = midiToHz(note ?? 60);
       playTone(context, dest, "triangle", hz, hz, level * 0.3, 0.2, start);

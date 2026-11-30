@@ -13,10 +13,8 @@
 
   body {
     margin: 0;
-    background-color: var(--color-ground);
-    background-image: radial-gradient(var(--color-ground-dot) 1px, transparent 1.4px);
-    background-size: 16px 16px;
-    color: var(--color-te-ink);
+    background-color: #ffffff;
+    color: #111111;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }

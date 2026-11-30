@@ -2,81 +2,58 @@ export type Locale = "zh-CN" | "en";
 
 export const OFFICIAL_EP133_URL = "https://teenage.engineering/products/ep-133";
 
+export type StudioViewId = "beat" | "song" | "sounds" | "guide";
+
 export interface SiteCopy {
   nav: {
-    sync: string;
-    showcase: string;
-    modes: string;
-    install: string;
+    studio: string;
+    capabilities: string;
+    mcp: string;
+    launch: string;
     github: string;
   };
   hero: {
-    badge: string;
-    titleTop: string;
-    titleAccent: string;
+    title: string;
     subtitle: string;
     ctaPrimary: string;
     ctaSecondary: string;
-    heroHardwareLink: string;
-    agentSupport: string;
-    stats: ReadonlyArray<{ k: string; v: string }>;
-  };
-  sim: {
     hint: string;
-    kbdLabel: string;
-    kbdOn: string;
-    play: string;
-    stop: string;
-    swing: string;
-    presets: ReadonlyArray<{ id: string; label: string; bpm: number; swing: number }>;
-    agentTraceLabel: string;
-    sentTag: string;
-  };
-  sync: {
-    eyebrow: string;
-    title: string;
-    desc: string;
-    nodes: ReadonlyArray<{ tag: string; title: string; body: string; chips: readonly string[] }>;
-    highlights: ReadonlyArray<{ badge: string; title: string; body: string }>;
   };
   showcase: {
-    eyebrow: string;
     title: string;
-    desc: string;
+    subtitle: string;
+    cta: string;
     tabs: ReadonlyArray<{
-      id: string;
+      id: StudioViewId;
       label: string;
-      title: string;
       caption: string;
       src: string;
       alt: string;
     }>;
   };
-  modes: {
-    eyebrow: string;
+  capabilities: {
     title: string;
-    desc: string;
-    cards: ReadonlyArray<{ tag: string; title: string; body: string }>;
+    items: ReadonlyArray<{
+      id: "hardware" | "export" | "agent";
+      title: string;
+      body: string;
+    }>;
   };
   setup: {
-    eyebrow: string;
     title: string;
-    desc: string;
+    subtitle: string;
     copied: string;
     copy: string;
-    clients: ReadonlyArray<{ id: string; label: string; note: string; code: string }>;
-  };
-  hardware: {
-    eyebrow: string;
-    title: string;
-    body: string;
-    cta: string;
-    note: string;
+    clients: ReadonlyArray<{
+      id: string;
+      label: string;
+      code: string;
+    }>;
   };
   footer: {
-    tagline: string;
-    credits: string;
-    trademark: string;
+    note: string;
+    studioLink: string;
+    githubLink: string;
     officialLink: string;
   };
 }
@@ -84,170 +61,93 @@ export interface SiteCopy {
 export const SITE_COPY: Record<Locale, SiteCopy> = {
   "zh-CN": {
     nav: {
-      sync: "真机互通",
-      showcase: "工作台预览",
-      modes: "特色模式",
-      install: "1 分钟接入",
+      studio: "工作台",
+      capabilities: "核心能力",
+      mcp: "MCP 接入",
+      launch: "进入 Studio",
       github: "GitHub",
     },
     hero: {
-      badge: "100% 免费开源 · 纯网页采样器 & AI MIDI 工作站",
-      titleTop: "零下载浏览器里的 EP-133 工作站",
-      titleAccent: "做音乐、写游戏、接 AI Agent 一站搞定",
-      subtitle:
-        "无需实体琴也能体验原汁原味的 1:1 节奏编排；为 Vibe Coding 与游戏开发者提供结构化 MIDI / 无缝循环 WAV / WebAudio SFX 生成导出；有实体 EP-133 时通过浏览器 Web MIDI 一插即连，零环境部署。",
-      ctaPrimary: "进入免费 Web Studio",
-      ctaSecondary: "本地 MCP 接入教程",
-      heroHardwareLink: "体验完想入一台真机？前往 Teenage Engineering 官方产品页",
-      agentSupport: "纯网页零下载 · 导出 .WAV / .MID / 游戏 JS 代码 · Chrome Web MIDI 直连真机",
-      stats: [
-        { k: "纯网页 /studio", v: "零安装全屏工作站 + 本地存档" },
-        { k: "游戏 & AI 写曲", v: "Chiptune / SFX + BYOK 对话" },
-        { k: "无损导出", v: "无缝循环 .WAV / 标准 .MID" },
-        { k: "Web MIDI 直连", v: "有真机插 USB-C 即双向同步" },
-      ],
-    },
-    sim: {
-      hint: "真机面板即时试听 · 点击打击垫或直接播放预置律动",
-      kbdLabel: "键盘打鼓",
-      kbdOn: "123 / QWE / ASD / ZXC 已启用",
-      play: "播放演示",
-      stop: "停止",
-      swing: "Swing",
-      presets: [
-        { id: "boombap", label: "Boom Bap 90", bpm: 90, swing: 62 },
-        { id: "house", label: "Four-on-Floor 118", bpm: 118, swing: 50 },
-        { id: "lofi", label: "Lo-Fi 84", bpm: 84, swing: 58 },
-      ],
-      agentTraceLabel: "AGENT MCP 调用流",
-      sentTag: "已通过 WebAudio 触发（连真机时走 USB-C MIDI）",
-    },
-    sync: {
-      eyebrow: "双向硬件同步 · BIDIRECTIONAL SYNC",
-      title: "Agent × 浏览器工作台 × EP-133 三端无缝互通",
-      desc: "不依赖特定厂商云端：任意本地或远程 MCP Agent 写好节奏，网页瞬间可视化并驱动硬件，你在物理 EP-133 上拍出的每一次鼓击也会毫秒级回传到电脑监视器。",
-      nodes: [
-        {
-          tag: "01 · ANY AI AGENT",
-          title: "任意 MCP Agent 编曲与调音",
-          body: "使用简洁的 `@bpm 92 @swing 58` 记号写鼓点、跨段落叠加编曲、做音色设计或瞬态切片，所有出错位置都会精准定位到行列反馈给 Agent 自我修正。",
-          chips: ["check_pattern", "play / loop", "design_sound", "chop_source"],
-        },
-        {
-          tag: "02 · EP-133 STUDIO WEB",
-          title: "1:1 真机面板 & 极简步进工作台",
-          body: "45px 单行顶栏配 4 大视图。软件发出的音符在模拟器上亮信号橙（#f15a22），键盘也能用 123/QWE/ASD/ZXC 直接打鼓写入格子。",
-          chips: ["1:1 EP-133", "Grid / Score / Text", "66 图标图鉴", "MIDI / MusicXML"],
-        },
-        {
-          tag: "03 · EP-133 HARDWARE",
-          title: "USB-C 真机 MIDI + 实时音频回传",
-          body: "按小节边界无缝切换新循环（音乐从不中断）；物理拍垫在界面亮青蓝（#5394b5），OS 2.5+ 还可通过 USB-C 直接在网页拉起实时频谱表与全机备份。",
-          chips: ["USB MIDI I/O", "小节无缝切换", "SysEx 999 槽位", "全机安全备份"],
-        },
-      ],
-      highlights: [
-        {
-          badge: "无感切段",
-          title: "小节边界无缝热切换（Live Loop Edit）",
-          body: "Agent 或你在网格上修改了任何一拍，新节奏会在当前小节播完的瞬间丝滑顶替上一段——做现场即兴实验时律动永不卡顿。",
-        },
-        {
-          badge: "离线可用",
-          title: "没带真机也能靠 WebAudio 合成器写歌",
-          body: "在飞机上或咖啡馆切换至「浏览器模拟器」模式，照样可用合成鼓与 Bass 试听全套节奏、打谱导出 MIDI / MusicXML。",
-        },
-      ],
+      title: "浏览器里的 EP-133 工作站",
+      subtitle: "零安装 1:1 可弹奏采样器，直连真机与 AI Agent。",
+      ctaPrimary: "进入 Studio",
+      ctaSecondary: "接入 AI Agent",
+      hint: "点击打击垫试听 · 拖动旋钮调 BPM / Swing",
     },
     showcase: {
-      eyebrow: "交互工作台 · STUDIO WORKBENCH",
-      title: "不用安装软件，直接在首页把玩完整 4 视图前端工作台",
-      desc: "按 1:1 真机质感复刻步进音序器、Song 多轨时间线、46.875 kHz 实时合成实验室与官方 Super Segment 屏幕图鉴——并与上方 EP-133 面板毫秒级同步。",
+      title: "一套工作台，覆盖完整创作流",
+      subtitle: "45px 极简顶栏，切换步进编曲、多轨时间线、46.875 kHz 合成与屏幕图鉴。",
+      cta: "打开完整 Studio",
       tabs: [
         {
-          id: "overview",
-          label: "Beat 主工作台",
-          title: "45px 单行顶栏 + 全按键活化真机 + 步进音序器",
-          caption: "闲置 USB 频谱默认收起、1–9 精细力度与 MIDI/XML 导出收拢于紧凑菜单，音轨悬停与真机打击垫双向高亮。",
-          src: "/screenshots/overview.png",
-          alt: "KOII Studio Beat 工作台：1:1 EP-133 模拟器、步进音序器与单行顶部工具栏",
-        },
-        {
-          id: "guide",
-          label: "教程 & 66 图标图鉴",
-          title: "内置 5 节新手实战课 + 官方 Super Segment 屏幕图鉴",
-          caption: "鼠标悬停或点击任意词条，上方黑底官方段码屏即刻点亮对应发光区域；一键加载 Boom Bap / 4/4 拍示例即刻试听。",
-          src: "/screenshots/guide-atlas.png",
-          alt: "KOII Studio 互动教程抽屉与 EP-133 Super Segment 66 图标互动图鉴",
-        },
-        {
-          id: "sounds",
-          label: "Sounds 音色设计台",
-          title: "46.875 kHz 多层合成器、录音切片（Chop）与整套鼓组生成",
-          caption: "支持模拟/FM/弹拨/物理建模/噪声与采样混合层、Vary ×6 随机灵感、Morph 融合、OS 2.5 自动瞬态切片与真机工程包安装。",
-          src: "/screenshots/sounds.png",
-          alt: "KOII Studio Sounds 音色工作台与打击垫映射界面",
+          id: "beat",
+          label: "Beat 编曲",
+          caption: "1:1 真机面板与多轨步进音序器实时联动，支持键盘打鼓与即时试听。",
+          src: "/screenshots/zh-CN/overview.png",
+          alt: "EP-133 Studio Beat 编曲工作台界面",
         },
         {
           id: "song",
-          label: "Song 编曲时间线",
-          title: "横向段落排列 × 纵向声部叠加 + 一键导出 MIDI / 乐谱",
-          caption: "拖拽或点击即可把不同 Pattern 叠进同一个 Scene 竖列，支持文字表达式联动编排与一键导出 DAW 标准 MIDI / MusicXML。",
-          src: "/screenshots/song.png",
-          alt: "KOII Studio Song 编曲时间线与多轨导出界面",
+          label: "Song 编排",
+          caption: "纵向叠加声部、横向排列段落，支持一键导出标准 MIDI 与 MusicXML。",
+          src: "/screenshots/zh-CN/song.png",
+          alt: "EP-133 Studio Song 编排时间线界面",
+        },
+        {
+          id: "sounds",
+          label: "Sound 音色",
+          caption: "46.875 kHz 多层合成器、瞬态自动切片与 12 打击垫音色映射。",
+          src: "/screenshots/zh-CN/sounds.png",
+          alt: "EP-133 Studio Sound 音色设计界面",
+        },
+        {
+          id: "guide",
+          label: "Guide 图鉴",
+          caption: "内置 5 节互动实战课与官方 Super Segment 66 图标点亮速查。",
+          src: "/screenshots/zh-CN/guide-atlas.png",
+          alt: "EP-133 Studio 互动教程与屏幕图鉴界面",
         },
       ],
     },
-    modes: {
-      eyebrow: "新手 & 专业模式 · DUAL MODES",
-      title: "一套硬件底座，照顾零基础小白也尊重资深制作人",
-      desc: "基于 Teenage Engineering 官方手册深度打磨的交互细节：",
-      cards: [
+    capabilities: {
+      title: "为真机玩家、开发者与 AI 准备",
+      items: [
         {
-          tag: "MODE 01 · 新手模式",
-          title: "悬停按键百科 + 术语小气泡 + 5 节闯关课",
-          body: "按需浮现的真机按键说明，把 `Commit`、`Swing`、`ADSR`、`One-Shot/Key/Legato` 翻译成大白话并标注真机组合键。",
+          id: "hardware",
+          title: "USB-C 真机双向同步",
+          body: "通过 Chrome Web MIDI 即插即连 EP-133，写入采样前自动全机备份校验。",
         },
         {
-          tag: "MODE 02 · 专业模式",
-          title: "一键隐藏全部提示，零噪音极简工作区",
-          body: "熟悉 EP-133 后点击顶栏「新手 / 专业」切换开关，导览条、? 气泡与按键百科全部隐身，只留纯粹的高密度网格与波形。",
+          id: "export",
+          title: "零安装引擎与无损导出",
+          body: "内置 222 个 CC0 采样与 WebAudio 合成，直接导出无缝循环 .WAV 与 .MID。",
         },
         {
-          tag: "ENGINE · 音频安全",
-          title: "46,875 Hz 原生采样率 + 写入前自动全机备份",
-          body: "通过逆向 EP-133 私有 USB SysEx 协议，强制全机备份后才允许上传自定义采样，只改自己上传过的槽位并核对校验和。",
-        },
-        {
-          tag: "OPEN · 多语言 & Remote MCP",
-          title: "强类型中英双语 + 35 个 Remote MCP 工具",
-          body: "通过 Cloudflare Remote MCP（Streamable HTTP + WebSocket）直连浏览器工作台与 USB EP-133，零本地安装即可被任意 AI Agent 实时控制；源码完全开源（MIT 协议）。",
+          id: "agent",
+          title: "AI Agent 实时编曲",
+          body: "通过 Remote MCP 用简洁记号写鼓点与音色，在小节边界无感热切换。",
         },
       ],
     },
     setup: {
-      eyebrow: "SETUP · 零安装接入",
-      title: "接入你的 AI Agent",
-      desc: "无需克隆仓库或编译 Rust：在 Chrome 打开 /studio，点击顶栏 MCP 开启 Cloudflare 中继并复制你的会话地址，粘贴到下方任意客户端即可实时联动网页与真机。",
+      title: "一行命令接入 AI Agent",
+      subtitle: "打开 Studio 顶栏 MCP 开启中继，复制你的会话地址即可联动网页与真机。",
       copied: "已复制",
       copy: "复制",
       clients: [
         {
           id: "codex",
           label: "Codex CLI",
-          note: "1. 在 /studio 点开顶栏 MCP 抽屉并「开启中继」；2. 粘贴以下一条命令注册：",
           code: `codex mcp add ep133-studio --url "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<你的会话Token>"`,
         },
         {
           id: "claude-code",
-          label: "Claude CLI",
-          note: "在终端通过一行命令直接接入浏览器工作台：",
+          label: "Claude Code",
           code: `claude mcp add --transport http ep133-studio "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<你的会话Token>"`,
         },
         {
           id: "mcp-json",
           label: "Cursor / JSON",
-          note: "添加到 Cursor / Antigravity / Windsurf 的 Remote MCP 配置文件：",
           code: `{
   "mcpServers": {
     "ep133-studio": {
@@ -257,198 +157,104 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
   }
 }`,
         },
-        {
-          id: "web-only",
-          label: "纯网页直开",
-          note: "无需安装任何环境，内置 222 个 CC0 / MIT 授权音色与 Chrome Web MIDI 真机驱动：",
-          code: `https://ep133-studio.vercel.app/studio`,
-        },
       ],
     },
-    hardware: {
-      eyebrow: "ORIGINAL HARDWARE · 支持原厂硬件",
-      title: "喜欢这种节奏手感？支持 Teenage Engineering 原厂实体机",
-      body: "网页模拟器适合零门槛尝鲜与快速出灵感，但实体 EP-133 K.O. II 的压感机械按键、金属推子、内置麦克风与 128 MB 便携采样体验无可替代。买回真机后，插上 USB-C 即可直接接入本工具的完整 MCP 编曲与 46.875 kHz 音色设计工作流。",
-      cta: "前往 Teenage Engineering 官方购买页",
-      note: "独立开源伴侣项目 · 直达原厂官网，无加价 / 非官方代理",
-    },
     footer: {
-      tagline: "100% 免费开源的浏览器节奏工作站、游戏音效实验室与 AI MIDI 伴侣工具。",
-      credits: "MIT 开源协议 · 上游致谢 benjaminr/mcp-koii 与 kmorrill/ep-series-sysex",
-      trademark: "EP-133 Studio 为免费、非商业化学习与创意实验开源项目，与 Teenage Engineering AB 无隶属、合作或官方背书关系。",
-      officialLink: "Teenage Engineering 官方 EP-133",
+      note: "MIT 开源项目 · 非 Teenage Engineering 官方产品",
+      studioLink: "进入 Studio",
+      githubLink: "GitHub",
+      officialLink: "Teenage Engineering 原厂 EP-133",
     },
   },
   en: {
     nav: {
-      sync: "Hardware Sync",
-      showcase: "Workbench",
-      modes: "Modes",
-      install: "1-Min Setup",
+      studio: "Studio",
+      capabilities: "Features",
+      mcp: "MCP",
+      launch: "Launch Studio",
       github: "GitHub",
     },
     hero: {
-      badge: "100% FREE OPEN SOURCE · PURE-WEB SAMPLER & AI MIDI STUDIO",
-      titleTop: "Zero-Install EP-133 Web Workstation",
-      titleAccent: "For Beatmakers, Game Devs & Any AI Agent",
-      subtitle:
-        "No hardware required: play a responsive 1:1 WebAudio beat & synth studio right in your browser, export seamless .WAV loops, standard .MID & WebAudio SFX snippets for Vibe Coding games—or plug in a real EP-133 over Chrome Web MIDI.",
-      ctaPrimary: "Launch Free Web Studio",
-      ctaSecondary: "Local MCP Setup",
-      heroHardwareLink: "Want the real hardware? View EP-133 at Teenage Engineering",
-      agentSupport: "Pure Browser · Seamless .WAV / .MID / Game JS Export · Chrome Web MIDI Sync",
-      stats: [
-        { k: "Full /studio", v: "Zero-install 100dvh Web DAW" },
-        { k: "Game & Vibe Coding", v: "Chiptune, SFX & BYOK AI Copilot" },
-        { k: "Direct Exports", v: "Seamless .WAV Loops & .MID" },
-        { k: "Web MIDI Ready", v: "Plug USB-C Hardware Anytime" },
-      ],
-    },
-    sim: {
-      hint: "Live WebAudio EP-133 Demo · Click pads or play presets right here",
-      kbdLabel: "QWERTY",
-      kbdOn: "123 / QWE / ASD / ZXC Active",
-      play: "Play Demo",
-      stop: "Stop",
-      swing: "Swing",
-      presets: [
-        { id: "boombap", label: "Boom Bap 90", bpm: 90, swing: 62 },
-        { id: "house", label: "Four-on-Floor 118", bpm: 118, swing: 50 },
-        { id: "lofi", label: "Lo-Fi 84", bpm: 84, swing: 58 },
-      ],
-      agentTraceLabel: "LIVE AGENT MCP FEED",
-      sentTag: "Triggered in WebAudio (USB-C MIDI when connected locally)",
-    },
-    sync: {
-      eyebrow: "BIDIRECTIONAL HARDWARE SYNC",
-      title: "Agent × Studio Workbench × Physical EP-133 in Lockstep",
-      desc: "Not tied to any single cloud vendor: any local or remote MCP agent writes rhythms and designs sounds while you watch live on the 1:1 surface—or jam directly on hardware with instant feedback.",
-      nodes: [
-        {
-          tag: "01 · ANY AI AGENT",
-          title: "Compose & Shape Sounds via MCP",
-          body: "Your AI agent authors strict notation (`@bpm 92 @swing 58`), layers multi-part arrangements, designs custom synths, and chops loops—receiving line/column errors when checking.",
-          chips: ["check_pattern", "play / loop", "design_sound", "chop_source"],
-        },
-        {
-          tag: "02 · EP-133 STUDIO WEB",
-          title: "1:1 Tactile Unit & Step Sequencer",
-          body: "Clean 45px single-row shell across 4 views. Agent & browser hits flash TE orange (#f15a22), QWERTY keys trigger pads directly, and Step Grid / Score / Text stay synchronized.",
-          chips: ["1:1 EP-133", "Grid / Score / Text", "66-Icon Atlas", "MIDI / MusicXML"],
-        },
-        {
-          tag: "03 · EP-133 HARDWARE",
-          title: "USB-C MIDI + Live Audio Return",
-          body: "Pattern edits swap cleanly on bar boundaries without stopping the groove. Physical pad taps light hardware blue (#5394b5), while OS 2.5+ streams live USB-C audio & safe backups.",
-          chips: ["USB MIDI I/O", "Bar-Boundary Switch", "999 Sample Slots", "Checksum Backups"],
-        },
-      ],
-      highlights: [
-        {
-          badge: "SEAMLESS",
-          title: "Zero-Interruption Bar-Boundary Handoff",
-          body: "Iterate with your agent while the beat loops: every updated pass swaps seamlessly at beat 1 of the next bar.",
-        },
-        {
-          badge: "OFFLINE READY",
-          title: "Full WebAudio Drum & Bass Synth Fallback",
-          body: "Travel light without your EP-133 hardware—switch to Browser Simulator to audition grooves, browse lessons, and export MIDI / MusicXML.",
-        },
-      ],
+      title: "EP-133 Studio, right in your browser",
+      subtitle: "Zero-install 1:1 playable sampler, USB-C hardware sync, and Remote MCP for AI Agents.",
+      ctaPrimary: "Launch Studio",
+      ctaSecondary: "Connect Agent",
+      hint: "Tap pads to play · Drag knobs for BPM & Swing",
     },
     showcase: {
-      eyebrow: "INTERACTIVE STUDIO WORKBENCH",
-      title: "Play the Full 4-View Studio Bench Right Here in Your Browser",
-      desc: "An interactive frontend replica of Beat Sequencer + AI MCP Console, Song Multi-Lane Arranger, 46.875 kHz Synth Lab, and Official Super Segment Icon Atlas—synced live with the 1:1 EP-133 unit above.",
+      title: "One clean workspace for the entire flow",
+      subtitle: "Switch between step sequencing, song arrangement, 46.875 kHz sound design, and the screen atlas.",
+      cta: "Open Full Studio",
       tabs: [
         {
-          id: "overview",
-          label: "Beat Workbench",
-          title: "45px Single-Row Header + Active Hardware Unit + Step Sequencer",
-          caption:
-            "Idle USB meter stays collapsed, 1–9 velocities and MIDI/XML export tuck into clean menus, and hovering tracks illuminates matching hardware pads.",
-          src: "/screenshots/overview.png",
-          alt: "KOII Studio Beat view showing 1:1 EP-133 hardware unit and clean Step Grid",
-        },
-        {
-          id: "guide",
-          label: "Lessons & 66-Icon Atlas",
-          title: "5 Playable Beginner Lessons + Interactive Super Segment Atlas",
-          caption:
-            "Click or hover any display icon chip to light that exact segment on the authentic EP-133 SVG screen, or load playable Boom Bap / 4-on-floor demos in one click.",
-          src: "/screenshots/guide-atlas.png",
-          alt: "KOII Studio interactive lessons drawer and Super Segment 66-icon atlas",
-        },
-        {
-          id: "sounds",
-          label: "Sound Designer",
-          title: "46.875 kHz Multi-Layer Synth, Auto-Chop & 12-Pad Kit Maker",
-          caption:
-            "Layer analog, FM, pluck, modal, metal, noise, and sample engines, run Vary ×6 with locks, morph designs, slice via onsets, and install Project packs.",
-          src: "/screenshots/sounds.png",
-          alt: "KOII Studio Sound Designer and Pad Map view",
+          id: "beat",
+          label: "Beat",
+          caption: "1:1 hardware surface synchronized live with the multi-track step sequencer.",
+          src: "/screenshots/en/overview.png",
+          alt: "EP-133 Studio Beat workbench interface",
         },
         {
           id: "song",
-          label: "Song Arranger",
-          title: "Column Sections × Stacked Pattern Lanes + MIDI / MusicXML Export",
-          caption:
-            "Drag or append patterns into vertical sections, layer instruments cleanly, sync with text expressions, and export standard .mid or printable MusicXML.",
-          src: "/screenshots/song.png",
-          alt: "KOII Studio Song timeline arranger and export view",
+          label: "Song",
+          caption: "Stack patterns across vertical sections and export standard MIDI or MusicXML.",
+          src: "/screenshots/en/song.png",
+          alt: "EP-133 Studio Song arranger interface",
+        },
+        {
+          id: "sounds",
+          label: "Sound",
+          caption: "46.875 kHz multi-layer synth, transient auto-chop, and 12-pad kit mapping.",
+          src: "/screenshots/en/sounds.png",
+          alt: "EP-133 Studio Sound Designer interface",
+        },
+        {
+          id: "guide",
+          label: "Guide",
+          caption: "5 playable beginner lessons paired with the interactive 66-icon Super Segment atlas.",
+          src: "/screenshots/en/guide-atlas.png",
+          alt: "EP-133 Studio interactive lessons and screen atlas",
         },
       ],
     },
-    modes: {
-      eyebrow: "BEGINNER FRIENDLY × PRO PRECISION",
-      title: "One Bench for First-Day Explorers and Hardware Veterans",
-      desc: "Refined against the official Teenage Engineering EP-133 documentation:",
-      cards: [
+    capabilities: {
+      title: "Built for hardware players, devs, and agents",
+      items: [
         {
-          tag: "MODE 01 · GUIDE MODE",
-          title: "On-Demand Hardware Key Guide + 5 Interactive Lessons",
-          body: "Hover any key on the simulated EP-133 to inspect its official role & combos, click ? badges for plain explanations, or step through hands-on lessons.",
+          id: "hardware",
+          title: "Bidirectional USB-C Sync",
+          body: "Plug in your EP-133 via Chrome Web MIDI with automatic checksum-guarded backups.",
         },
         {
-          tag: "MODE 02 · PRO MODE",
-          title: "One Toggle to Hide Every Hint for Pure Production",
-          body: "Flip Guide → Pro in the top bar and all banners, tooltips, and inspectors vanish immediately—leaving a razor-sharp hardware workspace.",
+          id: "export",
+          title: "Zero-Install Audio & Export",
+          body: "222 built-in CC0 samples and WebAudio synthesis, exporting seamless .WAV loops and .MID.",
         },
         {
-          tag: "SAFE · HARDWARE PROTOCOL",
-          title: "46,875 Hz Native Sample Engine & Mandatory Backup Guards",
-          body: "Uses the reverse-engineered USB SysEx protocol responsibly: requires full device backup before uploads and checksum-verifies every slot write.",
-        },
-        {
-          tag: "OPEN · 35 REMOTE MCP TOOLS",
-          title: "Bilingual (EN / zh-CN) + Zero-Install Remote MCP",
-          body: "Bridges external AI Agents cleanly via Cloudflare Remote MCP (Streamable HTTP + WebSocket) straight to the live browser Studio and USB EP-133, under MIT.",
+          id: "agent",
+          title: "Live AI Agent Control",
+          body: "Drive beats and sound design over Remote MCP with glitch-free bar-boundary switching.",
         },
       ],
     },
     setup: {
-      eyebrow: "SETUP · ZERO INSTALL",
-      title: "Connect Your AI Agent",
-      desc: "No Rust compilation required: open /studio in Chrome, click MCP in the topbar to connect the Cloudflare relay, and paste your session URL into any client below.",
+      title: "Connect your AI Agent in one line",
+      subtitle: "Open MCP in the Studio top bar, start the relay, and paste your session URL below.",
       copied: "Copied",
       copy: "Copy",
       clients: [
         {
           id: "codex",
           label: "Codex CLI",
-          note: "1. Open /studio -> click MCP -> Connect Relay. 2. Run this one-line registration:",
           code: `codex mcp add ep133-studio --url "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<YOUR_SESSION_TOKEN>"`,
         },
         {
           id: "claude-code",
-          label: "Claude CLI",
-          note: "Register the Remote MCP endpoint in one terminal command:",
+          label: "Claude Code",
           code: `claude mcp add --transport http ep133-studio "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<YOUR_SESSION_TOKEN>"`,
         },
         {
           id: "mcp-json",
           label: "Cursor / JSON",
-          note: "Add to Cursor, Antigravity, or Windsurf Remote MCP config:",
           code: `{
   "mcpServers": {
     "ep133-studio": {
@@ -458,27 +264,13 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
   }
 }`,
         },
-        {
-          id: "web-only",
-          label: "Open Studio",
-          note: "Run immediately in Chrome with 222 built-in CC0/MIT samples and Web MIDI:",
-          code: `https://ep133-studio.vercel.app/studio`,
-        },
       ],
     },
-    hardware: {
-      eyebrow: "ORIGINAL HARDWARE",
-      title: "Enjoying the workflow? Support the real EP-133 K.O. II",
-      body: "The browser studio is built for instant exploration and rapid sketching, while the physical EP-133 K.O. II delivers tactile pressure-sensitive keys, a milled fader, built-in mic, and portable sampling. Plug it in via USB-C anytime to unlock the full MCP hardware workflow.",
-      cta: "Official EP-133 Page at Teenage Engineering",
-      note: "Independent open-source companion · Direct link to Teenage Engineering's official store",
-    },
     footer: {
-      tagline: "100% free, open-source browser beat workstation, game SFX lab & AI MIDI companion.",
-      credits: "MIT License · Based on benjaminr/mcp-koii & kmorrill/ep-series-sysex",
-      trademark:
-        "EP-133 Studio is an independent, free, educational open-source project and is not affiliated with or endorsed by Teenage Engineering AB.",
-      officialLink: "Official EP-133 Hardware",
+      note: "MIT Open Source · Not affiliated with Teenage Engineering AB",
+      studioLink: "Studio",
+      githubLink: "GitHub",
+      officialLink: "Teenage Engineering EP-133",
     },
   },
 };
