@@ -28,16 +28,16 @@ See [DEVICE.md](docs/en/DEVICE.md) for USB-C MIDI / SysEx setup details and [WEB
 ## Getting started (Zero Install)
 
 1. **Open the Studio in Chrome**: visit [ep133.app/studio](https://ep133.app/studio). Play right away with the 222 built-in CC0/MIT samples, or plug in your EP-133 K.O. II via USB-C and grant Web MIDI SysEx access.
-2. **Enable Remote MCP**: click **MCP** in the topbar, click **Connect Relay**, and copy your unique Remote MCP endpoint URL (`https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<TOKEN>`). Keep the Studio tab open while your Agent works.
+2. **Enable Remote MCP**: click **MCP** in the topbar, click **Connect Relay**, and copy your unique Remote MCP endpoint URL (`https://mcp.ep133.app/mcp/<TOKEN>`). Keep the Studio tab open while your Agent works.
 3. **Register in your AI client**:
 
    - **Codex CLI**:
      ```bash
-     codex mcp add ep133-studio --url "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<YOUR_SESSION_TOKEN>"
+     codex mcp add ep133-studio --url "https://mcp.ep133.app/mcp/<YOUR_SESSION_TOKEN>"
      ```
    - **Claude Code**:
      ```bash
-     claude mcp add --transport http ep133-studio "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<YOUR_SESSION_TOKEN>"
+     claude mcp add --transport http ep133-studio "https://mcp.ep133.app/mcp/<YOUR_SESSION_TOKEN>"
      ```
    - **Cursor / Antigravity / Windsurf (`mcpServers` JSON)**:
      ```json
@@ -45,7 +45,7 @@ See [DEVICE.md](docs/en/DEVICE.md) for USB-C MIDI / SysEx setup details and [WEB
        "mcpServers": {
          "ep133-studio": {
            "type": "http",
-           "url": "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<YOUR_SESSION_TOKEN>"
+           "url": "https://mcp.ep133.app/mcp/<YOUR_SESSION_TOKEN>"
          }
        }
      }

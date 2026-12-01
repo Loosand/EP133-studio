@@ -28,16 +28,16 @@
 ## 快速开始（零安装）
 
 1. **打开纯网页工作台**：在 Chrome / Edge / Arc 打开 [ep133.app/studio](https://ep133.app/studio)。无需真机即可用内置 222 个 CC0/MIT 音色编鼓试听；插上 USB-C 即可直连 EP-133 读写槽位。
-2. **开启 Remote MCP 中继**：点击顶栏右上角 **MCP** 按钮 → 点击 **「开启中继」**，复制生成的高熵接入地址（`https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<Token>`）。Agent 执行期间保持标签页打开即可。
+2. **开启 Remote MCP 中继**：点击顶栏右上角 **MCP** 按钮 → 点击 **「开启中继」**，复制生成的高熵接入地址（`https://mcp.ep133.app/mcp/<Token>`）。Agent 执行期间保持标签页打开即可。
 3. **接入你的 AI Agent**：
 
    - **Codex CLI**：
      ```bash
-     codex mcp add ep133-studio --url "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<你的会话Token>"
+     codex mcp add ep133-studio --url "https://mcp.ep133.app/mcp/<你的会话Token>"
      ```
    - **Claude Code**：
      ```bash
-     claude mcp add --transport http ep133-studio "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<你的会话Token>"
+     claude mcp add --transport http ep133-studio "https://mcp.ep133.app/mcp/<你的会话Token>"
      ```
    - **Cursor / Antigravity / Windsurf (`mcpServers` JSON)**：
      ```json
@@ -45,7 +45,7 @@
        "mcpServers": {
          "ep133-studio": {
            "type": "http",
-           "url": "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<你的会话Token>"
+           "url": "https://mcp.ep133.app/mcp/<你的会话Token>"
          }
        }
      }

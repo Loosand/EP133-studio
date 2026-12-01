@@ -3,6 +3,12 @@
   "name": "ep133-mcp-relay",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-30",
+  "routes": [
+    {
+      "pattern": "mcp.ep133.app",
+      "custom_domain": true
+    }
+  ],
   "observability": {
     "enabled": true,
     "traces": {

@@ -312,7 +312,7 @@ export function RemoteMcpDrawer() {
               type="url"
               value={relayUrl}
               onChange={(e) => setRelayUrl(e.target.value)}
-              placeholder="https://ep133-mcp-relay.loosandzzz.workers.dev"
+              placeholder="https://mcp.ep133.app"
               className="w-full py-1.5 text-[11px]"
             />
           </section>

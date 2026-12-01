@@ -138,12 +138,12 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
         {
           id: "codex",
           label: "Codex CLI",
-          code: `codex mcp add ep133-studio --url "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<你的会话Token>"`,
+          code: `codex mcp add ep133-studio --url "https://mcp.ep133.app/mcp/<你的会话Token>"`,
         },
         {
           id: "claude-code",
           label: "Claude Code",
-          code: `claude mcp add --transport http ep133-studio "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<你的会话Token>"`,
+          code: `claude mcp add --transport http ep133-studio "https://mcp.ep133.app/mcp/<你的会话Token>"`,
         },
         {
           id: "mcp-json",
@@ -152,7 +152,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
   "mcpServers": {
     "ep133-studio": {
       "type": "http",
-      "url": "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<你的会话Token>"
+      "url": "https://mcp.ep133.app/mcp/<你的会话Token>"
     }
   }
 }`,
@@ -245,12 +245,12 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
         {
           id: "codex",
           label: "Codex CLI",
-          code: `codex mcp add ep133-studio --url "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<YOUR_SESSION_TOKEN>"`,
+          code: `codex mcp add ep133-studio --url "https://mcp.ep133.app/mcp/<YOUR_SESSION_TOKEN>"`,
         },
         {
           id: "claude-code",
           label: "Claude Code",
-          code: `claude mcp add --transport http ep133-studio "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<YOUR_SESSION_TOKEN>"`,
+          code: `claude mcp add --transport http ep133-studio "https://mcp.ep133.app/mcp/<YOUR_SESSION_TOKEN>"`,
         },
         {
           id: "mcp-json",
@@ -259,7 +259,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
   "mcpServers": {
     "ep133-studio": {
       "type": "http",
-      "url": "https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<YOUR_SESSION_TOKEN>"
+      "url": "https://mcp.ep133.app/mcp/<YOUR_SESSION_TOKEN>"
     }
   }
 }`,
