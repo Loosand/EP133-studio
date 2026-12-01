@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ep133-studio.vercel.app";
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ep133.app";
 
 export default function robots(): MetadataRoute.Robots {
   return {

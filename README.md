@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://ep133-studio.vercel.app">
+  <a href="https://ep133.app">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/logo-dark.svg" />
       <source media="(prefers-color-scheme: light)" srcset="./docs/assets/logo.svg" />
@@ -9,7 +9,7 @@
 </p>
 <p align="center">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-231f20?style=flat-square" /></a>
-  <a href="https://ep133-studio.vercel.app"><img alt="Online Preview" src="https://img.shields.io/badge/preview-ep133--studio.vercel.app-f15a22?style=flat-square" /></a>
+  <a href="https://ep133.app"><img alt="Online Preview" src="https://img.shields.io/badge/preview-ep133.app-f15a22?style=flat-square" /></a>
   <a href="README.zh-CN.md"><img alt="简体中文" src="https://img.shields.io/badge/docs-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-5394b5?style=flat-square" /></a>
 </p>
 
@@ -17,7 +17,7 @@
 
 An open-source, browser-first 1:1 workbench, 46.875 kHz sound designer, and Remote MCP companion for your Teenage Engineering EP-133 K.O. II.
 
-Run directly in Chrome at **[ep133-studio.vercel.app/studio](https://ep133-studio.vercel.app/studio)** (zero install, 222 built-in CC0/MIT samples, Web MIDI + OPFS backup), or connect **Codex**, **Claude Code**, **Cursor**, **Antigravity**, or **Windsurf** via Cloudflare Remote MCP (`apps/mcp-relay`) so AI Agents compose beats in [step notation](docs/en/NOTATION.md), edit [layered instruments](docs/en/SOUND_DESIGN.md), and drive your live Studio & USB hardware in real time.
+Run directly in Chrome at **[ep133.app/studio](https://ep133.app/studio)** (zero install, 222 built-in CC0/MIT samples, Web MIDI + OPFS backup), or connect **Codex**, **Claude Code**, **Cursor**, **Antigravity**, or **Windsurf** via Cloudflare Remote MCP (`apps/mcp-relay`) so AI Agents compose beats in [step notation](docs/en/NOTATION.md), edit [layered instruments](docs/en/SOUND_DESIGN.md), and drive your live Studio & USB hardware in real time.
 
 See [DEVICE.md](docs/en/DEVICE.md) for USB-C MIDI / SysEx setup details and [WEB_FIRST_ARCHITECTURE.md](docs/architecture/WEB_FIRST_ARCHITECTURE.md) for the pure-browser + Remote MCP architecture.
 
@@ -27,7 +27,7 @@ See [DEVICE.md](docs/en/DEVICE.md) for USB-C MIDI / SysEx setup details and [WEB
 
 ## Getting started (Zero Install)
 
-1. **Open the Studio in Chrome**: visit [ep133-studio.vercel.app/studio](https://ep133-studio.vercel.app/studio). Play right away with the 222 built-in CC0/MIT samples, or plug in your EP-133 K.O. II via USB-C and grant Web MIDI SysEx access.
+1. **Open the Studio in Chrome**: visit [ep133.app/studio](https://ep133.app/studio). Play right away with the 222 built-in CC0/MIT samples, or plug in your EP-133 K.O. II via USB-C and grant Web MIDI SysEx access.
 2. **Enable Remote MCP**: click **MCP** in the topbar, click **Connect Relay**, and copy your unique Remote MCP endpoint URL (`https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<TOKEN>`). Keep the Studio tab open while your Agent works.
 3. **Register in your AI client**:
 
@@ -86,7 +86,7 @@ hat:   x.x.x.x.|x.x.x.x.|x.x.x.x.|x.x.x.xX
 |-----------|---------|
 | **[apps/studio](apps/studio)** | Pure-browser React 19 + TypeScript + Tailwind v4 hardware workbench (`koii-wasm`, 222 CC0/MIT samples, Web MIDI, Remote MCP bridge) |
 | **[apps/mcp-relay](apps/mcp-relay)** | Cloudflare Workers + Durable Objects Streamable HTTP Remote MCP relay forwarding Agent tool calls over WebSocket to Studio |
-| **[apps/site](apps/site)** | Next.js project homepage hosting the unified `/studio` production build ([ep133-studio.vercel.app](https://ep133-studio.vercel.app)) |
+| **[apps/site](apps/site)** | Next.js project homepage hosting the unified `/studio` production build ([ep133.app](https://ep133.app)) |
 | **[packages](packages)** | Shared frontend workspace packages (`core`, `hardware`, `ui`) |
 | **[crates](crates)** | Rust core crates: notation and sequencer, 46.875 kHz DSP and sample editing, Sans-IO USB SysEx protocol/WAV, and WASM bindings |
 

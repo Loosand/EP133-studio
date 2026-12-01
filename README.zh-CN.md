@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://ep133-studio.vercel.app">
+  <a href="https://ep133.app">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/logo-dark.svg" />
       <source media="(prefers-color-scheme: light)" srcset="./docs/assets/logo.svg" />
@@ -9,7 +9,7 @@
 </p>
 <p align="center">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-231f20?style=flat-square" /></a>
-  <a href="https://ep133-studio.vercel.app"><img alt="Online Preview" src="https://img.shields.io/badge/preview-ep133--studio.vercel.app-f15a22?style=flat-square" /></a>
+  <a href="https://ep133.app"><img alt="Online Preview" src="https://img.shields.io/badge/preview-ep133.app-f15a22?style=flat-square" /></a>
   <a href="README.md"><img alt="English" src="https://img.shields.io/badge/docs-English-5394b5?style=flat-square" /></a>
 </p>
 
@@ -17,7 +17,7 @@
 
 开源、纯网页主力（Web-First）的 Teenage Engineering EP-133 K.O. II 1:1 交互工作台、46.875 kHz 音色设计引擎与 Remote MCP 协同伴侣。
 
-打开 Chrome 访问 **[ep133-studio.vercel.app/studio](https://ep133-studio.vercel.app/studio)** 即可**零安装开箱使用**（内置 222 个 CC0/MIT 授权采样、Web MIDI 直连真机与 OPFS 备份）；也可通过 Cloudflare Remote MCP 中继（`apps/mcp-relay`）接入 **Codex**、**Claude Code**、**Cursor**、**Antigravity** 或 **Windsurf**，让 AI Agent 用紧凑[文本音符记号](docs/zh-CN/NOTATION.md)写鼓点、调[多层音色](docs/zh-CN/SOUND_DESIGN.md)，并实时联动网页界面与实体真机。
+打开 Chrome 访问 **[ep133.app/studio](https://ep133.app/studio)** 即可**零安装开箱使用**（内置 222 个 CC0/MIT 授权采样、Web MIDI 直连真机与 OPFS 备份）；也可通过 Cloudflare Remote MCP 中继（`apps/mcp-relay`）接入 **Codex**、**Claude Code**、**Cursor**、**Antigravity** 或 **Windsurf**，让 AI Agent 用紧凑[文本音符记号](docs/zh-CN/NOTATION.md)写鼓点、调[多层音色](docs/zh-CN/SOUND_DESIGN.md)，并实时联动网页界面与实体真机。
 
 完整硬件连接细节见 [DEVICE.md](docs/zh-CN/DEVICE.md)，架构演进设计见 [WEB_FIRST_ARCHITECTURE.md](docs/architecture/WEB_FIRST_ARCHITECTURE.md)。
 
@@ -27,7 +27,7 @@
 
 ## 快速开始（零安装）
 
-1. **打开纯网页工作台**：在 Chrome / Edge / Arc 打开 [ep133-studio.vercel.app/studio](https://ep133-studio.vercel.app/studio)。无需真机即可用内置 222 个 CC0/MIT 音色编鼓试听；插上 USB-C 即可直连 EP-133 读写槽位。
+1. **打开纯网页工作台**：在 Chrome / Edge / Arc 打开 [ep133.app/studio](https://ep133.app/studio)。无需真机即可用内置 222 个 CC0/MIT 音色编鼓试听；插上 USB-C 即可直连 EP-133 读写槽位。
 2. **开启 Remote MCP 中继**：点击顶栏右上角 **MCP** 按钮 → 点击 **「开启中继」**，复制生成的高熵接入地址（`https://ep133-mcp-relay.loosandzzz.workers.dev/mcp/<Token>`）。Agent 执行期间保持标签页打开即可。
 3. **接入你的 AI Agent**：
 
@@ -86,7 +86,7 @@ hat:   x.x.x.x.|x.x.x.x.|x.x.x.x.|x.x.x.xX
 |------|------|
 | **[apps/studio](apps/studio)** | 纯浏览器 React 19 + TypeScript + Tailwind v4 真机工作台（`koii-wasm`、222 CC0/MIT 采样库、Web MIDI、Remote MCP 桥接） |
 | **[apps/mcp-relay](apps/mcp-relay)** | Cloudflare Workers + Durable Objects 极薄 Remote MCP 中继，经 WebSocket 将外部 Agent 工具调用实时转发给网页端 |
-| **[apps/site](apps/site)** | Next.js 项目官网与 `/studio` 统一生产构建承接入口（[ep133-studio.vercel.app](https://ep133-studio.vercel.app)） |
+| **[apps/site](apps/site)** | Next.js 项目官网与 `/studio` 统一生产构建承接入口（[ep133.app](https://ep133.app)） |
 | **[packages](packages)** | 共享前端工作区包（`core`、`hardware`、`ui`） |
 | **[crates](crates)** | Rust 核心库：记谱引擎和音序器、46.875 kHz 合成与采样编辑、Sans-IO USB SysEx 协议/WAV 及 WASM 绑定 |
 
